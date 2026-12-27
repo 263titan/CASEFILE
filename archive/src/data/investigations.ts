@@ -1,3 +1,4 @@
+import { isPubliclyPublishable } from "./publication-eligibility";
 export type Investigation = {
   id: string;
   slug: string;
@@ -20,15 +21,9 @@ const records = Object.values(
 ) as Investigation[];
 
 // The public site is a release surface, not a research workspace.
-// Drafts, approved-but-not-yet-published dossiers, and fictional examples
-// remain in the repository but are never included in the generated archive.
-export const investigations = records.filter(
-  (item) =>
-    item.status === "Published" &&
-    item.fictional === false &&
-    item.review?.status === "approved" &&
-    typeof item.published === "string"
-);
+// Discover records from the dossier directory; publish only records that pass
+// the shared, fail-closed editorial eligibility policy.
+export const investigations = records.filter(isPubliclyPublishable);
 
 export function getInvestigation(slug: string) {
   return investigations.find((item) => item.slug === slug);
