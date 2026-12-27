@@ -7,7 +7,7 @@ interface Props {
 const { title, description = "Independent open-source investigations. Evidence first. Conclusions second.", indexable: indexableProp } = Astro.props;
 const currentPath = Astro.url.pathname;
 const baseUrl = import.meta.env.BASE_URL;
-const indexablePage = indexableProp ?? !currentPath.endsWith("/editor/");
+const indexablePage = indexableProp ?? true;
 ---
 <!doctype html>
 <html lang="en">
@@ -30,8 +30,7 @@ const indexablePage = indexableProp ?? !currentPath.endsWith("/editor/");
       <nav aria-label="Main navigation">
         <a href={baseUrl} aria-current={currentPath === baseUrl || currentPath === "/" ? "page" : undefined}>Archive</a>
         <a href={`${baseUrl}intelligence/`} aria-current={currentPath.startsWith(`${baseUrl}intelligence/`) ? "page" : undefined}>Intelligence</a>
-        <a href={`${baseUrl}editor/`}>Dossier editor</a>
-        <a href={`${baseUrl}methodology/`}>Methodology</a>
+        <a href={`${baseUrl}methodology/`} aria-current={currentPath.startsWith(`${baseUrl}methodology/`) ? "page" : undefined}>Methodology</a>
         <a href="https://github.com/virtuewise/CASEFILE" target="_blank" rel="noreferrer">Research repository ↗</a>
       </nav>
     </header>
