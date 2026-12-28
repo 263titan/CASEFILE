@@ -1,0 +1,23 @@
+FROM node:26-alpine
+
+ENV NODE_ENV=production
+WORKDIR /app
+
+COPY platform/auth/package.json ./package.json
+RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund \
+    && npm cache clean --force
+
+COPY platform/auth/ ./platform/auth/
+COPY platform/security/ ./platform/security/
+COPY platform/data/migrations/ ./platform/data/migrations/
+COPY workbench/ ./workbench/
+
+ENV PORT=3000
+EXPOSE 3000
+
+USER node
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+
+CMD ["node", "platform/auth/server.mjs"]
