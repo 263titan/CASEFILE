@@ -197,27 +197,20 @@ export function createWorkspaceInvitationService({
     },
 
     async exchangeToken({ token } = {}) {
-      const hash = tokenHash(token);
+      const invitationHash = tokenHash(token);
       const cookieToken = randomBytes(32).toString("base64url");
-      const cookieHash = tokenHash(cookieToken);
+      const sessionHash = tokenHash(cookieToken);
       const sessionId = randomUUID();
       const now = clock();
       const expiresAt = new Date(now.getTime() + INVITATION_SESSION_MS);
-      try {
-        const result = await pool.query(
-          "SELECT casefile_exchange_workspace_invitation($1, $2, $3::uuid, $4, $5) AS exchanged",
-          [hash, cookieHash, sessionId, now, expiresAt],
-        );
-        if (result.rows[0]?.exchanged !== true) {
-          throw fail("INVALID_INVITATION_TOKEN", "Workspace invitation is invalid or expired");
-        }
-        return cookieToken;
-      } catch (cause) {
-        if (cause?.code === "22023") {
-          throw fail("INVALID_INVITATION_TOKEN", "Workspace invitation is invalid or expired");
-        }
-        throw cause;
+      const result = await pool.query(
+        "SELECT casefile_exchange_workspace_invitation($1, $2, $3::uuid, $4, $5) AS exchanged",
+        [invitationHash, sessionHash, sessionId, now, expiresAt],
+      );
+      if (result.rows[0]?.exchanged !== true) {
+        throw fail("INVALID_INVITATION_TOKEN", "Workspace invitation is invalid or expired");
       }
+      return cookieToken;
     },
 
     async preview({ request, cookieToken } = {}) {
