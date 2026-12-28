@@ -1,27 +1,35 @@
 # PostgreSQL private persistence migration
 
-This migration defines the first durable relational boundary for the private Obsidian Record workbench. It is a **deployment foundation**, not a connected or provisioned database.
+This migration defines the first durable relational boundary for the private Obsidian
+Record workbench. It is a **deployment foundation**, not a connected or provisioned
+database.
 
 ## Scope
 
 - Individual and team workspace records, plus role-bearing memberships.
 - Tenant-scoped research records with optimistic revision columns.
-- Private Evidence Vault manifests, with immutable artifact identity and custody-event append rules.
+- Private Evidence Vault manifests, with immutable artifact identity and custody-event
+  append rules.
 - Workspace-scoped append-only audit events.
 - PostgreSQL row-level security (RLS) policies for all five tables.
 - Server-set actor context and active-membership checks.
-- Database guards preventing silent workspace ownership transfer, owner-membership demotion, and
-membership identity changes. The membership trigger uses a narrowly scoped `SECURITY DEFINER`
-function with a fixed `search_path` so it can verify workspace ownership despite row-level security.
+- Database guards preventing silent workspace ownership transfer, owner-membership
+  demotion, and membership identity changes. The membership trigger uses a narrowly scoped
+  `SECURITY DEFINER` function with a fixed `search_path` so it can verify workspace
+  ownership despite row-level security.
 
-PostgreSQL 15 or later is required. Apply this migration to a dedicated private database only. Never point the public Astro archive or static-site build at this database.
+PostgreSQL 15 or later is required. Apply this migration to a dedicated private database
+only. Never point the public Astro archive or static-site build at this database.
 
 ## Deployment prerequisites
 
-1. Provision a private PostgreSQL database with encrypted connections, encrypted storage, backups and tested restore procedures.
-2. Create a dedicated non-owner application role. It must not be a superuser, table owner, or have BYPASSRLS.
+1. Provision a private PostgreSQL database with encrypted connections, encrypted storage,
+   backups and tested restore procedures.
+2. Create a dedicated non-owner application role. It must not be a superuser, table owner,
+   or have BYPASSRLS.
 3. Apply the migration using a separate schema-owner/migration identity.
-4. Grant the application role only the required privileges. Example role setup (adapt login and secret management to the hosting provider):
+4. Grant the application role only the required privileges. Example role setup (adapt login
+   and secret management to the hosting provider):
 
 ```sql
 CREATE ROLE casefile_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
@@ -39,11 +47,14 @@ GRANT SELECT, INSERT, UPDATE ON casefile_evidence_vault_records TO casefile_app;
 GRANT SELECT, INSERT ON casefile_audit_events TO casefile_app;
 ```
 
-The runtime role has no table deletion or audit mutation privileges. Do not grant ownership, BYPASSRLS, or direct database access to browser clients.
+The runtime role has no table deletion or audit mutation privileges. Do not grant
+ownership, BYPASSRLS, or direct database access to browser clients.
 
 ## Request transaction boundary
 
-The server must verify the identity-provider session, load the current active workspace membership, authorize the requested action, then begin a database transaction. Set the verified actor as a transaction-local value before any tenant query:
+The server must verify the identity-provider session, load the current active workspace
+membership, authorize the requested action, then begin a database transaction. Set the
+verified actor as a transaction-local value before any tenant query:
 
 ```sql
 BEGIN;
@@ -52,64 +63,104 @@ SET LOCAL casefile.actor_id = 'verified-user-uuid';
 COMMIT;
 ```
 
-The API must never copy an actor ID, role, or workspace membership from an untrusted browser payload. Clear context automatically at transaction end by using SET LOCAL; never use session-wide SET on pooled connections.
+The API must never copy an actor ID, role, or workspace membership from an untrusted
+browser payload. Clear context automatically at transaction end by using SET LOCAL; never
+use session-wide SET on pooled connections.
 
-RLS checks active membership against the target row's workspace. Helper
-functions use SECURITY DEFINER with a fixed search_path and must be owned
-by the migration/schema owner. They expose only boolean authorization checks.
-The membership table is intentionally not FORCE ROW LEVEL SECURITY, allowing
-the narrowly scoped helper to inspect membership without recursive RLS
-evaluation. The application role must not own the table.
+RLS checks active membership against the target row's workspace. Helper functions use
+SECURITY DEFINER with a fixed search_path and must be owned by the migration/schema owner.
+They expose only boolean authorization checks. The membership table is intentionally not
+FORCE ROW LEVEL SECURITY, allowing the narrowly scoped helper to inspect membership without
+recursive RLS evaluation. The application role must not own the table.
 
-**RLS is defense in depth, not a substitute for parameterized SQL or safe server code.** A SQL injection running with the application role could alter transaction-local settings. Prevent injection, keep credentials server-only, and test tenant isolation with the actual production role.
+**RLS is defense in depth, not a substitute for parameterized SQL or safe server code.** A
+SQL injection running with the application role could alter transaction-local settings.
+Prevent injection, keep credentials server-only, and test tenant isolation with the actual
+production role.
 
 ## Workspace creation
 
-Create a workspace and its first active owner membership in one server-side transaction. The workspace insert policy requires owner_id to equal the verified transaction actor. The membership insert policy permits the matching actor to create exactly their own active owner membership only when the workspace row confirms them as its owner. Subsequent membership changes require an active owner or administrator.
+Create a workspace and its first active owner membership in one server-side transaction.
+The workspace insert policy requires owner_id to equal the verified transaction actor. The
+membership insert policy permits the matching actor to create exactly their own active
+owner membership only when the workspace row confirms them as its owner. Subsequent
+membership changes require an active owner or administrator.
 
 ## Evidence and audit invariants
 
-- Evidence storage bytes remain in a private object store; this schema stores only a manifest and opaque storage key.
+- Evidence storage bytes remain in a private object store; this schema stores only a
+  manifest and opaque storage key.
 - SHA-256, byte length and storage key are pinned to manifest columns.
-- An evidence metadata update must preserve all manifest fields and append exactly one custody event while incrementing the record version exactly once.
-- Research record create/update operations insert their audit event in the same PostgreSQL transaction; an audit insert failure rolls back the research mutation. Evidence manifest/custody adapters must follow the same atomicity rule.
-- Audit events cannot be updated, deleted or truncated by ordinary database operations; the trigger rejects mutations.
-- Database superusers and schema owners remain privileged operators. Use separate credentials, controlled break-glass procedures and external backup/audit controls.
+- An evidence metadata update must preserve all manifest fields and append exactly one
+  custody event while incrementing the record version exactly once.
+- Research record create/update operations insert their audit event in the same PostgreSQL
+  transaction; an audit insert failure rolls back the research mutation. Evidence
+  manifest/custody adapters must follow the same atomicity rule.
+- Audit events cannot be updated, deleted or truncated by ordinary database operations; the
+  trigger rejects mutations.
+- Database superusers and schema owners remain privileged operators. Use separate
+  credentials, controlled break-glass procedures and external backup/audit controls.
 
 ## Not yet implemented
 
-This migration does not provision PostgreSQL, connect an identity provider, configure private object storage, supply malware scanning, or expose HTTP routes. The application-facing PostgreSQL research adapter is implemented separately in
-`platform/data/postgres-adapter.mjs`. It accepts a node-postgres-compatible pool and requires the
-host application to inject and securely configure that driver. No real uploads or analyst records
-should be entered until those components are connected and tested. It also does not claim to provide
-tamper-proof logs against database superusers.
+This migration does not provision PostgreSQL, connect an identity provider, configure
+private object storage, supply malware scanning, or expose HTTP routes. The
+application-facing PostgreSQL research adapter is implemented separately in
+`platform/data/postgres-adapter.mjs`. It accepts a node-postgres-compatible pool and
+requires the host application to inject and securely configure that driver. No real uploads
+or analyst records should be entered until those components are connected and tested. It
+also does not claim to provide tamper-proof logs against database superusers.
 
-Before production use, complete live PostgreSQL integration tests for two-tenant isolation, role matrices, concurrent optimistic updates, rollback behavior, audit atomicity and failure rollback, connection-pool context reset, and evidence custody append races. Adapter contract tests alone do not prove database behavior. Validate backups/restores and storage encryption operationally.
+Before production use, complete live PostgreSQL integration tests for two-tenant isolation,
+role matrices, concurrent optimistic updates, rollback behavior, audit atomicity and
+failure rollback, connection-pool context reset, and evidence custody append races. Adapter
+contract tests alone do not prove database behavior. Validate backups/restores and storage
+encryption operationally.
 
 
 ## Identity, account-linking and workspace-invitation migrations
 
 Apply migrations in strict order:
 
-- `004_identity_sessions.sql`: internal CASEFILE users, provider-subject mappings and encrypted application sessions.
-- `005_explicit_identity_linking.sql`: time-limited dual-proof identity-link attempts and append-only identity-link events.
-- `006_workspace_invitations.sql`: role-limited workspace invitations, temporary invitation sessions, token exchange, verified-email acceptance and bounded expiry cleanup.
+- `004_identity_sessions.sql`: internal CASEFILE users, provider-subject mappings and
+  encrypted application sessions.
+- `005_explicit_identity_linking.sql`: time-limited dual-proof identity-link attempts and
+  append-only identity-link events.
+- `006_workspace_invitations.sql`: role-limited workspace invitations, temporary invitation
+  sessions, token exchange, verified-email acceptance and bounded expiry cleanup.
 
-Migration 006 creates `casefile_workspace_invitations` with RLS restricted to active workspace owners and administrators. It stores only a SHA-256 hash of the invitation token. `casefile_workspace_invitation_sessions` stores only a hash of the ten-minute HttpOnly browser capability. The raw invitation URL token and cookie token are never stored.
+Migration 006 creates `casefile_workspace_invitations` with RLS restricted to active
+workspace owners and administrators. It stores only a SHA-256 hash of the invitation token.
+`casefile_workspace_invitation_sessions` stores only a hash of the ten-minute HttpOnly
+browser capability. The raw invitation URL token and cookie token are never stored.
 
-The four invitation SECURITY DEFINER functions must be owned by the schema/migration owner and use their fixed `search_path`:
+The four invitation SECURITY DEFINER functions must be owned by the schema/migration owner
+and use their fixed `search_path`:
 
-- `casefile_exchange_workspace_invitation(text, text, uuid, timestamptz, timestamptz)`: validates a pending invitation token and creates a short-lived hashed browser session.
-- `casefile_preview_workspace_invitation(text)`: exposes only the pending invitation details to a holder of that short-lived session.
-- `casefile_accept_workspace_invitation(text, uuid, text, uuid, uuid, text)`: verifies the trusted actor context and invited verified email, locks the invitation/session, inserts the requested non-owner membership, consumes the session, accepts the invitation, and writes the workspace audit event atomically.
-- `casefile_prune_workspace_invitations(timestamptz, integer)`: expires pending invitations and removes expired/old consumed invitation sessions in bounded batches.
+- `casefile_exchange_workspace_invitation(text, text, uuid, timestamptz, timestamptz)`:
+  validates a pending invitation token and creates a short-lived hashed browser session.
+- `casefile_preview_workspace_invitation(text)`: exposes only the pending invitation
+  details to a holder of that short-lived session.
+- `casefile_accept_workspace_invitation(text, uuid, text, uuid, uuid, text)`: verifies the
+  trusted actor context and invited verified email, locks the invitation/session, inserts
+  the requested non-owner membership, consumes the session, accepts the invitation, and
+  writes the workspace audit event atomically.
+- `casefile_prune_workspace_invitations(timestamptz, integer)`: expires pending invitations
+  and removes expired/old consumed invitation sessions in bounded batches.
 
 The private runtime role requires:
 
-- SELECT, INSERT and UPDATE on `casefile_workspace_invitations` (subject to owner/administrator RLS).
+- SELECT, INSERT and UPDATE on `casefile_workspace_invitations` (subject to
+  owner/administrator RLS).
 - SELECT, INSERT, UPDATE and DELETE on `casefile_workspace_invitation_sessions`.
 - EXECUTE on the four functions above.
 
-Do not grant the runtime role table ownership or BYPASSRLS. Do not expose either invitation table through PostgREST or browser credentials. The acceptance function is the only route that creates an invited user's membership; a successful login or a matching email address alone never grants access.
+Do not grant the runtime role table ownership or BYPASSRLS. Do not expose either invitation
+table through PostgREST or browser credentials. The acceptance function is the only route
+that creates an invited user's membership; a successful login or a matching email address
+alone never grants access.
 
-PostgreSQL integration tests must run after migrations 001 through 006 and the tenant-isolation role/grant setup. They verify token exchange, preview, exact verified-email binding, single acceptance, session consumption, audit creation and replay rejection.
+PostgreSQL integration tests must run after migrations 001 through 006 and the
+tenant-isolation role/grant setup. They verify token exchange, preview, exact
+verified-email binding, single acceptance, session consumption, audit creation and replay
+rejection.
