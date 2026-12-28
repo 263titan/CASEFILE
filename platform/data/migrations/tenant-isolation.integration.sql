@@ -20,7 +20,8 @@ INSERT INTO casefile_workspace_memberships
   ('11111111-aaaa-4aaa-8aaa-111111111111', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'owner', 'active', now()),
   ('22222222-aaaa-4aaa-8aaa-222222222222', '22222222-2222-4222-8222-222222222222', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'owner', 'active', now()),
   ('11111111-bbbb-4bbb-8bbb-111111111111', '11111111-1111-4111-8111-111111111111', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'administrator', 'active', now()),
-  ('11111111-cccc-4ccc-8ccc-111111111111', '11111111-1111-4111-8111-111111111111', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'reviewer', 'active', now());
+  ('11111111-cccc-4ccc-8ccc-111111111111', '11111111-1111-4111-8111-111111111111', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'reviewer', 'active', now()),
+  ('11111111-9999-4999-8999-111111111111', '11111111-1111-4111-8111-111111111111', '99999999-9999-4999-8999-999999999999', 'investigator', 'active', now());
 
 INSERT INTO casefile_research_records
   (workspace_id, investigation_id, record_id, record_type, revision, payload, created_at, updated_at)
@@ -29,6 +30,16 @@ VALUES
    '{"type":"investigation","id":"case-a","workspaceId":"11111111-1111-4111-8111-111111111111","investigationId":"case-a","revision":1}'::jsonb, now(), now()),
   ('22222222-2222-4222-8222-222222222222', 'case-b', 'case-b', 'investigation', 1,
    '{"type":"investigation","id":"case-b","workspaceId":"22222222-2222-4222-8222-222222222222","investigationId":"case-b","revision":1}'::jsonb, now(), now());
+
+INSERT INTO casefile_intelligence_reviews
+  (workspace_id, investigation_id, revision, snapshot, review_queue, source_health_history, updated_by)
+VALUES
+  ('11111111-1111-4111-8111-111111111111', 'case-a', 1,
+   '{"schemaVersion":1,"generatedAt":"2026-12-28T10:00:00.000Z"}'::jsonb,
+   '{"schemaVersion":1,"generatedAt":"2026-12-28T10:00:00.000Z","entries":[]}'::jsonb,
+   NULL, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+
+GRANT SELECT, INSERT, UPDATE ON casefile_intelligence_reviews TO casefile_runtime;
 
 SET ROLE casefile_runtime;
 
@@ -166,6 +177,63 @@ BEGIN
   END;
 END
 $$;
+ROLLBACK;
+
+-- Reviewer can update only the assigned tenant's intelligence queue and append its audit event.
+BEGIN;
+SELECT set_config('casefile.actor_id', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', true);
+UPDATE casefile_intelligence_reviews
+   SET revision = revision + 1,
+       review_queue = '{"schemaVersion":1,"generatedAt":"2026-12-28T10:00:00.000Z","entries":[{"status":"dismissed"}]}'::jsonb,
+       updated_by = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+       updated_at = clock_timestamp()
+ WHERE workspace_id = '11111111-1111-4111-8111-111111111111'
+   AND investigation_id = 'case-a'
+   AND revision = 1;
+INSERT INTO casefile_audit_events
+  (id, workspace_id, actor_id, action, resource_type, resource_id, occurred_at, request_id, summary, metadata)
+VALUES
+  ('33333333-3333-4333-8333-333333333333',
+   '11111111-1111-4111-8111-111111111111',
+   'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+   'intelligence.review.decided', 'intelligence_review_queue', 'case-a',
+   now(), 'integration-review-request', 'Analyst review decision',
+   '{"targetId":"source:item","decision":"dismiss"}'::jsonb);
+DO $
+BEGIN
+  IF (SELECT revision FROM casefile_intelligence_reviews
+      WHERE workspace_id = '11111111-1111-4111-8111-111111111111'
+        AND investigation_id = 'case-a') <> 2 THEN
+    RAISE EXCEPTION 'Reviewer could not persist a revisioned intelligence decision';
+  END IF;
+  IF (SELECT count(*) FROM casefile_audit_events
+      WHERE action = 'intelligence.review.decided') <> 1 THEN
+    RAISE EXCEPTION 'Reviewer decision audit event was not persisted';
+  END IF;
+END
+$;
+COMMIT;
+
+-- Investigator may read intelligence state but cannot decide reviews.
+BEGIN;
+SELECT set_config('casefile.actor_id', '99999999-9999-4999-8999-999999999999', true);
+DO $
+BEGIN
+  IF (SELECT count(*) FROM casefile_intelligence_reviews) <> 1 THEN
+    RAISE EXCEPTION 'Investigator cannot read intelligence state';
+  END IF;
+  BEGIN
+    UPDATE casefile_intelligence_reviews
+       SET revision = revision + 1,
+           updated_by = '99999999-9999-4999-8999-999999999999'
+     WHERE workspace_id = '11111111-1111-4111-8111-111111111111'
+       AND investigation_id = 'case-a';
+    RAISE EXCEPTION 'Investigator unexpectedly changed review decisions';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END
+$;
 ROLLBACK;
 
 RESET ROLE;
