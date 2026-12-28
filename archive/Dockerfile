@@ -19,7 +19,8 @@ RUN apk upgrade --no-cache
 COPY archive/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=101:101 --from=build /workspace/archive/dist/ /usr/share/nginx/html/
 
-RUN chown -R 101:101 /var/cache/nginx /var/run /var/log/nginx /usr/share/nginx/html
+RUN chown -R 101:101 /var/cache/nginx /var/run /var/log/nginx /usr/share/nginx/html \
+    && chown 101:101 /run
 
 EXPOSE 8080
 
