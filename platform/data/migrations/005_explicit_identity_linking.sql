@@ -52,6 +52,33 @@ CREATE TABLE casefile_identity_link_events (
 CREATE UNIQUE INDEX casefile_identity_link_events_attempt
   ON casefile_identity_link_events (attempt_id);
 
+CREATE FUNCTION casefile_identity_link_has_workspace_data(primary_user uuid, secondary_user uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $identity_link_guard$
+DECLARE
+  actor uuid;
+BEGIN
+  actor := NULLIF(current_setting('casefile.actor_id', true), '')::uuid;
+  IF actor IS NULL OR actor <> primary_user THEN
+    RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'identity link actor mismatch';
+  END IF;
+
+  RETURN EXISTS (
+    SELECT 1 FROM public.casefile_workspace_memberships AS membership
+    WHERE membership.user_id = secondary_user
+  ) OR EXISTS (
+    SELECT 1 FROM public.casefile_workspaces AS workspace
+    WHERE workspace.owner_id = secondary_user
+  );
+END;
+$identity_link_guard$;
+
+REVOKE ALL ON FUNCTION casefile_identity_link_has_workspace_data(uuid, uuid) FROM PUBLIC;
+
 REVOKE ALL ON casefile_identity_link_attempts FROM PUBLIC;
 REVOKE ALL ON casefile_identity_link_events FROM PUBLIC;
 
