@@ -108,7 +108,9 @@ test("private account screen, login redirect, profile and logout are mounted", a
     assert.match(html, /Create your account/);
     assert.match(html, /Researcher/);
     assert.match(html, /Sign out/);
+    assert.match(html, /Create private workspace/);
     assert.match(account.headers.get("cache-control"), /no-store/);
+    assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspaces")).length, 0);
 
     const login = await fetch(origin + "/auth/start/github?mode=signup", { redirect: "manual" });
     assert.equal(login.status, 303);
@@ -150,6 +152,25 @@ test("workspace creation is an explicit same-origin action and creates owner mem
     assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspaces")).length, 1);
     assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspace_memberships")).length, 1);
     assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_audit_events")).length, 1);
+  });
+});
+
+test("rejects cross-origin and over-posted workspace creation", async () => {
+  const harness = createHarness();
+  await withServer(harness.app, async (origin) => {
+    const crossOrigin = await fetch(origin + "/api/workspaces", {
+      method: "POST",
+      headers: { origin: "https://attacker.example", "content-type": "application/json" },
+      body: JSON.stringify({ name: "Private" }),
+    });
+    assert.equal(crossOrigin.status, 403);
+    const overPosted = await fetch(origin + "/api/workspaces", {
+      method: "POST",
+      headers: { origin: appBaseUrl, "content-type": "application/json" },
+      body: JSON.stringify({ name: "Private", role: "owner", workspaceId: "attacker-choice" }),
+    });
+    assert.equal(overPosted.status, 400);
+    assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspaces")).length, 0);
   });
 });
 
