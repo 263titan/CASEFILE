@@ -67,7 +67,7 @@ async function withActor(pool, userId, operation) {
   }
 }
 
-export function createAccountLinkingService({ pool, clock = () => new Date() } = {}) {
+export function createAccountLinkingService({ pool, catalogue = [], clock = () => new Date() } = {}) {
   if (!pool || typeof pool.query !== "function" || typeof pool.connect !== "function") {
     throw new TypeError("A PostgreSQL pool is required");
   }
@@ -75,7 +75,10 @@ export function createAccountLinkingService({ pool, clock = () => new Date() } =
   return Object.freeze({
     async begin({ request, provider } = {}) {
       const providerConfig = PROVIDERS[provider];
-      if (!providerConfig) throw error("INVALID_LINK_PROVIDER", "This sign-in method cannot be linked");
+      const configuredMethod = catalogue.find((method) => method.id === provider && method.enabled === true);
+      if (!providerConfig || !configuredMethod) {
+        throw error("INVALID_LINK_PROVIDER", "This sign-in method is not configured for linking");
+      }
       const session = await getSession(request);
       const primarySubject = session.user.sub;
       const primaryUserId = await resolveInternalUser(request, pool);
@@ -140,7 +143,7 @@ export function createAccountLinkingService({ pool, clock = () => new Date() } =
       const session = await getSession(request);
       const primaryUserId = await resolveInternalUser(request, pool);
       const result = await pool.query(
-        "SELECT id, expected_provider, expires_at FROM casefile_identity_link_attempts " +
+        "SELECT id, expected_provider, primary_subject, expires_at FROM casefile_identity_link_attempts " +
         "WHERE id = $1::uuid AND primary_user_id = $2::uuid AND primary_subject = $3 " +
         "AND status = 'pending_primary_confirmation' AND expires_at > $4 LIMIT 1",
         [attemptId, primaryUserId, session.user.sub, clock()],
@@ -149,6 +152,7 @@ export function createAccountLinkingService({ pool, clock = () => new Date() } =
       return Object.freeze({
         id: result.rows[0].id,
         provider: result.rows[0].expected_provider,
+        primaryProvider: providerForSubject(result.rows[0].primary_subject),
         expiresAt: result.rows[0].expires_at,
       });
     },
