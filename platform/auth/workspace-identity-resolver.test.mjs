@@ -41,7 +41,7 @@ test("resolves identity only from a server-verified Auth0 subject", async () => 
   });
   assert.equal(result.ok, false);
   assert.equal(result.error, "forbidden");
-  assert.equal(pool.calls[0].values[0], "github|123");
+  assert.equal(pool.calls.find((call) => call.sql.startsWith("SELECT pg_advisory_xact_lock")).values[0], "github|github|123");
 });
 
 test("rejects absent sessions and never uses email as an identity fallback", async () => {
