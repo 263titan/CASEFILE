@@ -77,6 +77,32 @@ Generate the Auth0 session secret with:
 openssl rand -hex 64
 ```
 
+## Authorized collection ingestion
+
+The collector's raw snapshot is not published as public data and is not automatically
+assigned to an arbitrary user's workspace. A trusted private worker can ingest a validated
+snapshot into an explicitly selected investigation:
+
+```sh
+CASEFILE_COLLECTION_ACTOR_ID="<internal-user-uuid>" \
+DATABASE_URL="<private-postgres-url>" PGSSL=require \
+node platform/auth/ingest-collection.mjs \
+  --snapshot="/secure/path/collection.json" \
+  --workspace-id="<authorized-workspace-uuid>" \
+  --investigation-id="<investigation-id>"
+```
+
+The actor must already have an active membership in the target workspace with a role
+permitted to ingest intelligence (owner, administrator or reviewer). The worker validates
+the snapshot, resolves membership from PostgreSQL under transaction-local actor context,
+and uses the same trusted intelligence repository as the authenticated API. It cannot
+create a workspace or membership. The target workspace and investigation are explicit
+runtime inputs, not hardcoded dossier identifiers.
+
+This command is a server-side worker entry point, not an HTTP route. Run it only inside a
+trusted private environment with restricted database credentials. Use a dedicated
+automation account rather than a personal analyst identity for unattended collection.
+
 ## Auth0 application configuration
 
 Create a Regular Web Application. Register exact callback and logout URLs:
