@@ -181,6 +181,14 @@ export function createCasefileAuthServer({
   app.get("/health", healthRateLimit, (_req, res) => {
     res.set("cache-control", "no-store").status(200).json({ status: "ok" });
   });
+  app.get("/ready", healthRateLimit, async (_req, res) => {
+    try {
+      await pool.query("SELECT 1");
+      return res.set("cache-control", "no-store").status(200).json({ status: "ready" });
+    } catch {
+      return res.set("cache-control", "no-store").status(503).json({ status: "unavailable" });
+    }
+  });
 
   app.use((error, _req, res, next) => {
     // Never return provider errors, tokens, database messages or stack traces.
