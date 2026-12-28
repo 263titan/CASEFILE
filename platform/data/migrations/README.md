@@ -163,3 +163,17 @@ PostgreSQL integration tests must run after migrations 001 through 006 and the
 tenant-isolation role/grant setup. They verify token exchange, preview, exact
 verified-email binding, single acceptance, session consumption, audit creation and replay
 rejection.
+
+## AI investigation findings migration
+
+- `007_ai_investigation_findings.sql`: stores evidence-manifest-validated AI findings
+  in a workspace-scoped table. Findings are immutable and remain
+  `human-review-required`; analyst decisions belong in the separate review workflow.
+- Row-level security checks the transaction-local verified actor and active workspace
+  membership. Insert permission is limited to owner, administrator, investigator and
+  editor roles. Workspace members may read findings.
+- The server adapter inserts the finding and its append-only workspace audit event in
+  one transaction. If audit insertion fails, the finding insert rolls back.
+- Grant the private runtime role `SELECT, INSERT` on
+  `casefile_ai_investigation_findings`. Do not grant UPDATE, DELETE, ownership or
+  BYPASSRLS. Existing audit-event grants remain `SELECT, INSERT` only.
