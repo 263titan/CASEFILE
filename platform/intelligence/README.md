@@ -189,9 +189,10 @@ Migration `003_intelligence_collection_history.sql` adds two append-only stores:
 
 Collection timestamps, crawl telemetry, and catalogue-wide version/release metadata are excluded
 from the item fingerprint. Titles, URLs, summaries, tags, assessment, publisher provenance, and
-the structured vulnerability record remain part of the fingerprint, so a changed CVE record is
-reviewed again without needlessly resetting every unchanged record when the catalogue version advances. If substantive source content changes under the same item ID, the new queue entry
-returns to pending. Duplicate decisions are restored only while their target remains unchanged and
+the structured vulnerability record remain part of the fingerprint. A changed CVE record is
+reviewed again without needlessly resetting every unchanged record when the catalogue version
+advances. If substantive source content changes under the same item ID, the new queue entry returns
+to pending. Duplicate decisions are restored only while their target remains unchanged and
 present. Review decisions and collection history are committed with the current inbox revision and
 audit event in the same database transaction; any failure rolls the whole operation back.
 
