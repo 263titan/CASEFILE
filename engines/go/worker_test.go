@@ -64,9 +64,11 @@ func TestExecuteRejectsPayloadMismatchAndMissingHandler(t *testing.T) {
 }
 
 func TestExecutePropagatesCancellation(t *testing.T) {
+	job := validJob()
+	job.PayloadBytes = 0
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := Execute(ctx, validJob(), nil, func(context.Context, []byte) ([]byte, error) {
+	if _, err := Execute(ctx, job, nil, func(context.Context, []byte) ([]byte, error) {
 		t.Fatal("handler must not run for canceled job")
 		return nil, nil
 	}); !errors.Is(err, context.Canceled) {
@@ -76,6 +78,7 @@ func TestExecutePropagatesCancellation(t *testing.T) {
 
 func TestExecuteEnforcesCooperativeDeadline(t *testing.T) {
 	job := validJob()
+	job.PayloadBytes = 0
 	job.Timeout = 100 * time.Millisecond
 	_, err := Execute(context.Background(), job, nil, func(ctx context.Context, _ []byte) ([]byte, error) {
 		<-ctx.Done()
