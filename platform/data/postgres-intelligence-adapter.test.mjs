@@ -164,6 +164,17 @@ function collectionSnapshot(generatedAt, title = "Public advisory requiring revi
   };
 }
 
+function withCatalogueMetadata(snapshot, catalogueVersion, catalogueReleasedAt) {
+  snapshot.items[0].provenance = {
+    method: "public-json-catalogue",
+    feedUrl: "https://publisher.example.test/catalogue.json",
+    publisher: "Publisher",
+    catalogueVersion,
+    catalogueReleasedAt,
+  };
+  return snapshot;
+}
+
 function emptyCollectionSnapshot(generatedAt) {
   const snapshot = collectionSnapshot(generatedAt);
   snapshot.items = [];
@@ -228,8 +239,10 @@ test("identical collection retries are idempotent and do not rewind analyst stat
   assert.ok(pool.calls.some((call) => call.text === "COMMIT"));
 });
 
-test("preserves decisions when only collection timestamps change across runs", async () => {
-  const previousSnapshot = collectionSnapshot("2026-12-28T10:00:00.000Z");
+test("preserves decisions when collection timestamps and catalogue release metadata change", async () => {
+  const previousSnapshot = withCatalogueMetadata(
+    collectionSnapshot("2026-12-28T10:00:00.000Z"), "2026.12.23", "2026-12-23T00:00:00.000Z",
+  );
   const previousQueue = decideIntelligenceReview(createIntelligenceReviewQueue(previousSnapshot), {
     itemId: previousSnapshot.items[0].id,
     analystId: actorId,
@@ -239,7 +252,9 @@ test("preserves decisions when only collection timestamps change across runs", a
   });
   const previousHealth = createSourceHealthHistory(previousSnapshot);
   const current = collectionRow(previousSnapshot, previousQueue, 1, previousHealth);
-  const nextSnapshot = collectionSnapshot("2026-12-28T10:30:00.000Z");
+  const nextSnapshot = withCatalogueMetadata(
+    collectionSnapshot("2026-12-28T10:30:00.000Z"), "2026.12.28", "2026-12-28T00:00:00.000Z",
+  );
   const nextQueue = {
     ...createIntelligenceReviewQueue(nextSnapshot),
     entries: [{
