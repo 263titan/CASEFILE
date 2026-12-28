@@ -40,3 +40,6 @@ jobs:
 
       - name: Build private runtime container
         run: docker build --pull --tag casefile-private-workbench:${{ github.sha }} --file platform/auth/Dockerfile .
+
+      - name: Verify private runtime module graph
+        run: docker run --rm --entrypoint node casefile-private-workbench:${{ github.sha }} --input-type=module -e "await import('./platform/auth/app.mjs'); await import('./platform/data/postgres-adapter.mjs');"
