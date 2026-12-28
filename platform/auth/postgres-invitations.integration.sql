@@ -85,6 +85,8 @@ SELECT casefile_accept_workspace_invitation(
   'invitation-integration-accept'
 );
 
+RESET ROLE;
+
 DO $invitation_accept_integration$
 BEGIN
   IF NOT EXISTS (
@@ -112,7 +114,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'accepting an invitation must consume the temporary browser session';
   END IF;
+END;
+$invitation_accept_integration$;
 
+SET LOCAL ROLE casefile_runtime;
+SELECT set_config('casefile.actor_id', '62222222-2222-4222-8222-222222222222', true);
+
+DO $invitation_replay_integration$
+BEGIN
   BEGIN
     PERFORM casefile_accept_workspace_invitation(
       'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
@@ -150,7 +159,7 @@ BEGIN
     RAISE EXCEPTION 'email mismatch must not create a workspace membership';
   END IF;
 END;
-$invitation_accept_integration$;
+$invitation_replay_integration$;
 
 RESET ROLE;
 ROLLBACK;
