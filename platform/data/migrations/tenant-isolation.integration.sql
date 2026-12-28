@@ -1,4 +1,4 @@
--- Live RLS regression suite. Run after migrations 001 through 005 as a
+-- Live RLS regression suite. Run after migrations 001 through 006 as a
 -- database administrator. The application role is deliberately not an owner.
 CREATE ROLE casefile_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 
@@ -18,6 +18,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON casefile_auth_sessions TO casefile_runti
 GRANT SELECT, INSERT, UPDATE ON casefile_identity_link_attempts TO casefile_runtime;
 GRANT INSERT ON casefile_identity_link_events TO casefile_runtime;
 GRANT EXECUTE ON FUNCTION casefile_identity_link_has_workspace_data(uuid, uuid) TO casefile_runtime;
+GRANT SELECT, INSERT, UPDATE ON casefile_workspace_invitations TO casefile_runtime;
+GRANT EXECUTE ON FUNCTION casefile_accept_workspace_invitation(char(64), char(64), uuid, text) TO casefile_runtime;
 
 -- Migration 004 requires every new workspace owner/member to have an internal
 -- CASEFILE user row. These are isolated test identities, not real accounts.
@@ -60,7 +62,68 @@ VALUES
 
 GRANT SELECT, INSERT, UPDATE ON casefile_intelligence_reviews TO casefile_runtime;
 
+-- Invitation acceptance is bound to the verified actor, one-time token
+-- digest, verified email digest, expiry, and explicit role. It creates only
+-- the invited membership and an append-only audit event.
+INSERT INTO casefile_workspace_invitations
+  (id, workspace_id, invitee_email_hash, token_hash, role, status, invited_by, expires_at, request_id)
+VALUES
+  ('66666666-6666-4666-8666-666666666666',
+   '11111111-1111-4111-8111-111111111111',
+   repeat('b', 64), repeat('a', 64), 'investigator', 'pending',
+   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', now() + interval '1 hour', 'ci-invitation-acceptance');
+
 SET ROLE casefile_runtime;
+-- Accept the invitation as the invited account. The function is the
+-- only path that permits an invitee without an existing membership to join.
+BEGIN;
+SELECT set_config('casefile.actor_id', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', true);
+DO $
+DECLARE
+  accepted_workspace uuid;
+  accepted_role text;
+BEGIN
+  SELECT workspace_id, assigned_role INTO accepted_workspace, accepted_role
+  FROM casefile_accept_workspace_invitation(
+    repeat('a', 64)::char(64),
+    repeat('b', 64)::char(64),
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    'ci-invitation-acceptance'
+  );
+  IF accepted_workspace <> '11111111-1111-4111-8111-111111111111'
+    OR accepted_role <> 'investigator' THEN
+    RAISE EXCEPTION 'Invitation acceptance returned an unexpected workspace or role';
+  END IF;
+  IF (SELECT count(*) FROM casefile_workspace_memberships
+      WHERE workspace_id = accepted_workspace
+        AND user_id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+        AND role = 'investigator' AND status = 'active') <> 1 THEN
+    RAISE EXCEPTION 'Invitation did not create exactly the authorized active membership';
+  END IF;
+END
+$;
+COMMIT;
+
+-- A replayed token or mismatched email digest must not create another membership.
+BEGIN;
+SELECT set_config('casefile.actor_id', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', true);
+DO $
+BEGIN
+  BEGIN
+    PERFORM * FROM casefile_accept_workspace_invitation(
+      repeat('a', 64)::char(64),
+      repeat('c', 64)::char(64),
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      'ci-invitation-replay'
+    );
+    RAISE EXCEPTION 'Mismatched invitation email unexpectedly accepted';
+  EXCEPTION WHEN no_data_found THEN
+    NULL;
+  END;
+END
+$;
+ROLLBACK;
+
 
 -- An active Tenant A owner sees exactly Tenant A, not Tenant B.
 BEGIN;
