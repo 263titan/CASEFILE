@@ -85,3 +85,31 @@ should be entered until those components are connected and tested. It also does 
 tamper-proof logs against database superusers.
 
 Before production use, complete live PostgreSQL integration tests for two-tenant isolation, role matrices, concurrent optimistic updates, rollback behavior, audit atomicity and failure rollback, connection-pool context reset, and evidence custody append races. Adapter contract tests alone do not prove database behavior. Validate backups/restores and storage encryption operationally.
+
+
+## Identity, account-linking and workspace-invitation migrations
+
+Apply migrations in strict order:
+
+- `004_identity_sessions.sql`: internal CASEFILE users, provider-subject mappings and encrypted application sessions.
+- `005_explicit_identity_linking.sql`: time-limited dual-proof identity-link attempts and append-only identity-link events.
+- `006_workspace_invitations.sql`: role-limited workspace invitations, temporary invitation sessions, token exchange, verified-email acceptance and bounded expiry cleanup.
+
+Migration 006 creates `casefile_workspace_invitations` with RLS restricted to active workspace owners and administrators. It stores only a SHA-256 hash of the invitation token. `casefile_workspace_invitation_sessions` stores only a hash of the ten-minute HttpOnly browser capability. The raw invitation URL token and cookie token are never stored.
+
+The four invitation SECURITY DEFINER functions must be owned by the schema/migration owner and use their fixed `search_path`:
+
+- `casefile_exchange_workspace_invitation(text, text, uuid, timestamptz, timestamptz)`: validates a pending invitation token and creates a short-lived hashed browser session.
+- `casefile_preview_workspace_invitation(text)`: exposes only the pending invitation details to a holder of that short-lived session.
+- `casefile_accept_workspace_invitation(text, uuid, text, uuid, uuid, text)`: verifies the trusted actor context and invited verified email, locks the invitation/session, inserts the requested non-owner membership, consumes the session, accepts the invitation, and writes the workspace audit event atomically.
+- `casefile_prune_workspace_invitations(timestamptz, integer)`: expires pending invitations and removes expired/old consumed invitation sessions in bounded batches.
+
+The private runtime role requires:
+
+- SELECT, INSERT and UPDATE on `casefile_workspace_invitations` (subject to owner/administrator RLS).
+- SELECT, INSERT, UPDATE and DELETE on `casefile_workspace_invitation_sessions`.
+- EXECUTE on the four functions above.
+
+Do not grant the runtime role table ownership or BYPASSRLS. Do not expose either invitation table through PostgREST or browser credentials. The acceptance function is the only route that creates an invited user's membership; a successful login or a matching email address alone never grants access.
+
+PostgreSQL integration tests must run after migrations 001 through 006 and the tenant-isolation role/grant setup. They verify token exchange, preview, exact verified-email binding, single acceptance, session consumption, audit creation and replay rejection.
