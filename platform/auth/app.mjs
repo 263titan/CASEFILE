@@ -97,6 +97,8 @@ export function createCasefileAuthServer({
   const workspaceReadRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
   const workspaceWriteRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
   const healthRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
+  const workbenchPageRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
+  const workbenchAssetRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 180, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
   app.disable("x-powered-by");
   app.use((_req, res, next) => {
     res.set({
@@ -151,7 +153,7 @@ export function createCasefileAuthServer({
     service: workspaceInvitationService,
     appBaseUrl: appBaseUrl.origin,
   });
-  app.get("/", async (req, res, next) => {
+  app.get("/", workbenchPageRateLimit, async (req, res, next) => {
     try {
       const session = await req.auth0?.client?.getSession();
       if (!session?.user || typeof session.user.sub !== "string") {
@@ -180,11 +182,11 @@ export function createCasefileAuthServer({
       return next(error);
     }
   });
-  app.get("/styles.css", (_req, res, next) => {
+  app.get("/styles.css", workbenchAssetRateLimit, (_req, res, next) => {
     res.set({ "cache-control": "public, max-age=300", "content-type": "text/css; charset=utf-8" });
     return res.sendFile(join(WORKBENCH_DIR, "styles.css"), (error) => { if (error) next(error); });
   });
-  app.get("/app.js", (_req, res, next) => {
+  app.get("/app.js", workbenchAssetRateLimit, (_req, res, next) => {
     res.set({ "cache-control": "no-store", "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff" });
     return res.sendFile(join(WORKBENCH_DIR, "app.js"), (error) => { if (error) next(error); });
   });
