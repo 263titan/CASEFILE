@@ -26,9 +26,7 @@ export function renderAccountPage({ catalogue = [], mode = "login", notice = "",
   const signedIn = user && typeof user.sub === "string";
   const userLabel = signedIn ? (typeof user.name === "string" && user.name.trim() ? user.name : typeof user.email === "string" ? user.email : "Verified CASEFILE account") : "";
   const workspaceItems = workspaces.map((workspace) => `<li><span><strong>${escapeHtml(workspace.name)}</strong><small>${escapeHtml(workspace.kind)} workspace</small></span><em>${escapeHtml(workspace.role)}</em></li>`).join("");
-  const workspacePanel = workspaces.length
-    ? `<section class="workspace-panel"><h2>Your workspaces</h2><ul>${workspaceItems}</ul></section>`
-    : `<section class="workspace-panel"><h2>No workspace memberships yet</h2><p>Create your own private workspace, or accept an invitation from an authorized workspace owner. Signing in alone does not add you to another person's investigations.</p><form method="post" action="/api/workspaces"><label for="workspace-name">Private workspace name</label><input id="workspace-name" name="name" maxlength="120" required autocomplete="off"><button type="submit">Create private workspace</button></form></section>`;
+  const workspacePanel = `<section class="workspace-panel"><h2>Your workspaces</h2>${workspaces.length ? `<ul>${workspaceItems}</ul>` : `<p>You have no active workspace memberships yet. Create a private workspace or accept an invitation from an authorized owner.</p>`}<form method="post" action="/api/workspaces"><label for="workspace-name">Private workspace name</label><input id="workspace-name" name="name" maxlength="120" required autocomplete="off"><button type="submit">Create private workspace</button></form></section>`;
   const methods = catalogue.filter((method) => method.id !== "username-password");
   const buttons = methods.map((method) => {
     const label = labels[method.id] ?? method.label;
