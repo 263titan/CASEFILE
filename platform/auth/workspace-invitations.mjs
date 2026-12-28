@@ -203,10 +203,18 @@ export function createWorkspaceInvitationService({
       const sessionId = randomUUID();
       const now = clock();
       const expiresAt = new Date(now.getTime() + INVITATION_SESSION_MS);
-      const result = await pool.query(
-        "SELECT casefile_exchange_workspace_invitation($1, $2, $3::uuid, $4, $5) AS exchanged",
-        [invitationHash, sessionHash, sessionId, now, expiresAt],
-      );
+      let result;
+      try {
+        result = await pool.query(
+          "SELECT casefile_exchange_workspace_invitation($1, $2, $3::uuid, $4, $5) AS exchanged",
+          [invitationHash, sessionHash, sessionId, now, expiresAt],
+        );
+      } catch (cause) {
+        if (cause?.code === "22023") {
+          throw fail("INVALID_INVITATION_TOKEN", "Workspace invitation is invalid or expired");
+        }
+        throw cause;
+      }
       if (result.rows[0]?.exchanged !== true) {
         throw fail("INVALID_INVITATION_TOKEN", "Workspace invitation is invalid or expired");
       }
@@ -252,13 +260,27 @@ export function createWorkspaceInvitationService({
       const membershipId = randomUUID();
       const auditId = randomUUID();
       const requestId = randomUUID();
-      const workspaceId = await withActor(pool, userId, async (client) => {
-        const result = await client.query(
-          "SELECT casefile_accept_workspace_invitation($1, $2::uuid, $3, $4::uuid, $5::uuid, $6) AS workspace_id",
-          [hash, userId, email, membershipId, auditId, requestId],
-        );
-        return result.rows[0]?.workspace_id;
-      });
+      let workspaceId;
+      try {
+        workspaceId = await withActor(pool, userId, async (client) => {
+          const result = await client.query(
+            "SELECT casefile_accept_workspace_invitation($1, $2::uuid, $3, $4::uuid, $5::uuid, $6) AS workspace_id",
+            [hash, userId, email, membershipId, auditId, requestId],
+          );
+          return result.rows[0]?.workspace_id;
+        });
+      } catch (cause) {
+        if (cause?.code === "22023") {
+          throw fail("INVALID_INVITATION_TOKEN", "Workspace invitation is invalid or expired");
+        }
+        if (cause?.code === "42501") {
+          throw fail("INVITATION_ACCEPTANCE_FORBIDDEN", "The authenticated account does not match this invitation");
+        }
+        if (cause?.code === "23505") {
+          throw fail("ALREADY_WORKSPACE_MEMBER", "This account already has a membership in the workspace");
+        }
+        throw cause;
+      }
       if (!UUID.test(workspaceId)) throw fail("INVITATION_ACCEPTANCE_FAILED", "Workspace invitation could not be accepted");
       return Object.freeze({ workspaceId });
     },
