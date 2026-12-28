@@ -27,8 +27,8 @@ function sessionSubject(session) {
 }
 
 function providerFor(session, subject) {
-  const explicit = session?.user?.identities?.[0]?.provider;
-  if (typeof explicit === "string" && /^[a-z0-9_-]{1,64}$/i.test(explicit)) return explicit;
+  // The verified OIDC subject is the canonical external identity. Do not use
+  // identities[0], which may change order when a provider account is linked.
   const separator = subject.indexOf("|");
   const provider = separator > 0 ? subject.slice(0, separator) : "oidc";
   if (!/^[a-z0-9_-]{1,64}$/i.test(provider)) throw fail("Identity provider claim is invalid");
