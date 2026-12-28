@@ -85,7 +85,7 @@ export function createWorkspaceInvitationService({
     throw new TypeError("A trusted workspace request resolver is required");
   }
   const base = new URL(appBaseUrl);
-  if (base.protocol !== "https:" && base.hostname !== "localhost") {
+  if (base.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(base.hostname)) {
     throw new TypeError("Workspace invitations require an HTTPS application origin");
   }
 
