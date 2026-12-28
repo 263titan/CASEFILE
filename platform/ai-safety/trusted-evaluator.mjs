@@ -27,9 +27,10 @@ export function createTrustedSafetyEvaluator({ endpoint, tokenProvider, evaluato
         body: JSON.stringify({ interactionId, stage, content }),
       });
       if (!response.ok) throw new Error("trusted evaluator rejected the request");
-      const declaredLength = Number(response.headers.get("content-length") ?? 0);
-      if (declaredLength > 16384) throw new Error("trusted evaluator response too large");
-      const payload = await response.json();
+      const raw = await response.text();
+      if (Buffer.byteLength(raw, "utf8") > 16384) throw new Error("trusted evaluator response too large");
+      let payload;
+      try { payload = JSON.parse(raw); } catch { throw new Error("trusted evaluator returned invalid JSON"); }
       if (!payload || typeof payload !== "object" || Array.isArray(payload)
         || !["benign", "dual-use", "disallowed", "uncertain"].includes(payload.riskClass)
         || !Number.isFinite(payload.confidence) || payload.confidence < 0 || payload.confidence > 1
