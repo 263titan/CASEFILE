@@ -183,7 +183,6 @@ export function createCasefileAuthServer({
   app.use(express.static(WORKBENCH_DIR, {
     index: false,
     dotfiles: "deny",
-    fallthrough: false,
     maxAge: "5m",
     setHeaders(res) {
       res.set("x-content-type-options", "nosniff");
