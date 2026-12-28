@@ -145,6 +145,7 @@ export function createIntelligenceRepository({ adapter } = {}) {
       const saved = await adapter.saveReviewDecision({
         workspaceId: scope.workspaceId,
         investigationId: scope.investigationId,
+        actorId: scope.actorId,
         expectedRevision,
         reviewQueue: clone(reviewQueue),
         auditEvent: clone(auditEvent),
