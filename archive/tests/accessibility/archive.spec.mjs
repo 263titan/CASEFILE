@@ -6,6 +6,8 @@ const routes = ["/", "/breach-check/", "/intelligence/", "/methodology/", "/crim
 for (const route of routes) {
   test(`axe WCAG 2.2 AA scan: ${route}`, async ({ page }) => {
     await page.goto(route);
+    // Scan the final visual state, not an in-flight reveal transition.
+    await page.addStyleTag({ content: ".reveal-on-scroll { opacity: 1 !important; transform: none !important; transition: none !important; }" });
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
       .analyze();
