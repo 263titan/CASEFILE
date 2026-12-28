@@ -63,7 +63,7 @@ jobs:
 
       - name: Upload Playwright report on failure
         if: failure()
-        uses: actions/upload-artifact@ea4d4a8a3b1e4e6a4e6e3c4b0c2a8d9d # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: casefile-accessibility-report
           path: archive/test-results/
