@@ -110,3 +110,84 @@ test("rejects summary counters that disagree with collected records", () => {
   value.summary.itemsCollected = 99;
   assert.throws(() => validateIntelligenceSnapshot(value), /summary does not match/);
 });
+
+test("validates complete CISA KEV catalogue metadata and structured vulnerability records", () => {
+  const value = snapshot();
+  value.sources[0].sourceId = "cisa-kev";
+  value.sources[0].catalogue = {
+    title: "CISA Catalog of Known Exploited Vulnerabilities",
+    version: "2026.12.23",
+    releasedAt: "2026-12-23T17:48:01.474Z",
+    declaredCount: 1,
+    validatedCount: 1,
+  };
+  value.items[0] = {
+    id: "cisa-kev:CVE-2026-12345",
+    sourceId: "cisa-kev",
+    title: "CVE-2026-12345: Example vulnerability",
+    url: "https://nvd.nist.gov/vuln/detail/CVE-2026-12345",
+    publishedAt: "2026-12-20T00:00:00.000Z",
+    collectedAt: "2026-12-24T12:00:00.000Z",
+    tags: ["known-exploited-vulnerability"],
+    assessment: "documented",
+    provenance: {
+      method: "public-json-catalogue",
+      feedUrl: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+      catalogueVersion: "2026.12.23",
+    },
+    vulnerability: {
+      cveID: "CVE-2026-12345",
+      vendorProject: "Example Vendor",
+      product: "Example Product",
+      vulnerabilityName: "Example vulnerability",
+      dateAdded: "2026-12-20",
+      shortDescription: "Observed exploitation.",
+      requiredAction: "Apply the vendor update.",
+      dueDate: "2027-01-10",
+      knownRansomwareCampaignUse: "Unknown",
+      notes: "Update available.",
+      cwes: ["CWE-79"],
+    },
+  };
+  assert.equal(validateIntelligenceSnapshot(value), value);
+});
+
+test("rejects incomplete CISA KEV metadata and missing structured CVE details", () => {
+  const base = snapshot();
+  base.sources[0].sourceId = "cisa-kev";
+  base.sources[0].catalogue = {
+    title: "CISA Catalog of Known Exploited Vulnerabilities",
+    version: "2026.12.23",
+    releasedAt: "2026-12-23T17:48:01.474Z",
+    declaredCount: 1,
+    validatedCount: 1,
+  };
+  base.items[0].sourceId = "cisa-kev";
+  base.items[0].id = "cisa-kev:CVE-2026-12345";
+  base.items[0].provenance = {
+    method: "public-json-catalogue",
+    catalogueVersion: "2026.12.23",
+  };
+  base.items[0].vulnerability = {
+    cveID: "CVE-2026-12345",
+    vendorProject: "Example Vendor",
+    product: "Example Product",
+    vulnerabilityName: "Example vulnerability",
+    dateAdded: "2026-12-20",
+    shortDescription: "Observed exploitation.",
+    requiredAction: "Apply update.",
+    dueDate: "2027-01-10",
+    knownRansomwareCampaignUse: "Unknown",
+    notes: "Update available.",
+    cwes: [],
+  };
+  const missingRecord = structuredClone(base);
+  delete missingRecord.items[0].vulnerability.requiredAction;
+  assert.throws(() => validateIntelligenceSnapshot(missingRecord), /requiredAction/);
+  const mismatchedCount = structuredClone(base);
+  mismatchedCount.sources[0].catalogue.declaredCount = 2;
+  assert.throws(() => validateIntelligenceSnapshot(mismatchedCount), /metadata or record counts/);
+  const missingCatalogue = structuredClone(base);
+  delete missingCatalogue.sources[0].catalogue;
+  assert.throws(() => validateIntelligenceSnapshot(missingCatalogue), /metadata or record counts/);
+});
