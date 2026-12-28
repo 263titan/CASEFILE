@@ -9,6 +9,19 @@ const actorId = "22222222-2222-4222-8222-222222222222";
 const investigationId = "case-001";
 const snapshot = { schemaVersion: 1, generatedAt: "2026-12-28T10:00:00.000Z", items: [] };
 const reviewQueue = { schemaVersion: 1, generatedAt: snapshot.generatedAt, entries: [] };
+const reviewItem = {
+  id: "source:item", sourceId: "source", title: "Test advisory", url: "https://example.com/item",
+  tags: [], assessment: "unverified", collectedAt: snapshot.generatedAt, publishedAt: null,
+  provenance: { method: "public-feed", feedUrl: "https://example.com/feed", publisher: "Example" },
+};
+const dismissedQueue = {
+  schemaVersion: 1, generatedAt: snapshot.generatedAt,
+  entries: [{ itemId: reviewItem.id, status: "dismissed", item: reviewItem, decisions: [{
+    id: "review:source:item:2026-12-28T10:01:00.000Z:" + actorId,
+    itemId: reviewItem.id, analystId: actorId, decision: "dismiss", status: "dismissed",
+    rationale: "Out of scope.", decidedAt: "2026-12-28T10:01:00.000Z",
+  }] }],
+};
 const row = {
   workspace_id: workspaceId, investigation_id: investigationId, revision: 1,
   snapshot, review_queue: reviewQueue, source_health_history: null, updated_by: actorId,
@@ -48,7 +61,7 @@ test("loads intelligence state with both workspace and investigation predicates"
 });
 
 test("atomically updates the review queue and appends a tenant-attributed audit row", async () => {
-  const updated = { ...row, revision: 2, review_queue: { ...reviewQueue, entries: [{ id: "x" }] } };
+  const updated = { ...row, revision: 2, review_queue: dismissedQueue };
   const pool = fakePool([{ rows: [updated] }, { rows: [] }]);
   const adapter = createPostgresIntelligenceAdapter({ pool });
   const saved = await adapter.saveReviewDecision({
@@ -71,7 +84,7 @@ test("atomically updates the review queue and appends a tenant-attributed audit 
 
 test("rolls back the queue update if audit append fails", async () => {
   const auditError = Object.assign(new Error("audit unavailable"), { code: "08006" });
-  const pool = fakePool([{ rows: [row] }, auditError]);
+  const pool = fakePool([{ rows: [row] }, { rows: [] }, auditError]);
   const adapter = createPostgresIntelligenceAdapter({ pool });
   await assert.rejects(adapter.saveReviewDecision({
     workspaceId, investigationId, actorId, expectedRevision: 1,
