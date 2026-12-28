@@ -376,6 +376,7 @@ jobs:
       - name: Require every CI domain to pass
         env:
           WORKBENCH_RESULT: ${{ needs.workbench.result }}
+          AUTH_RUNTIME_RESULT: ${{ needs.auth-runtime.result }}
           AUTHORIZATION_RESULT: ${{ needs.authorization.result }}
           EVIDENCE_VAULT_RESULT: ${{ needs.evidence-vault.result }}
           RESEARCH_DATA_RESULT: ${{ needs.research-data.result }}
@@ -388,7 +389,7 @@ jobs:
           POSTGRES_INTEGRATION_RESULT: ${{ needs.postgres-integration.result }}
         run: |
           set -euo pipefail
-          for result in "$WORKBENCH_RESULT" "$AUTHORIZATION_RESULT" "$EVIDENCE_VAULT_RESULT" "$RESEARCH_DATA_RESULT" "$INTELLIGENCE_RESULT" "$CONTRACTS_RESULT" "$VALIDATOR_RESULT" "$ARCHIVE_RESULT" "$AI_SAFETY_RESULT" "$GOVERNANCE_RESULT" "$POSTGRES_INTEGRATION_RESULT"; do
+          for result in "$WORKBENCH_RESULT" "$AUTH_RUNTIME_RESULT" "$AUTHORIZATION_RESULT" "$EVIDENCE_VAULT_RESULT" "$RESEARCH_DATA_RESULT" "$INTELLIGENCE_RESULT" "$CONTRACTS_RESULT" "$VALIDATOR_RESULT" "$ARCHIVE_RESULT" "$AI_SAFETY_RESULT" "$GOVERNANCE_RESULT" "$POSTGRES_INTEGRATION_RESULT"; do
             if [ "$result" != "success" ]; then
               printf 'A required CI domain did not pass: %s\\n' "$result" >&2
               exit 1
