@@ -229,14 +229,23 @@ identities; do not migrate membership by email matching.
 - `GET /api/workspaces/:workspaceId/investigations` lists persisted investigations with bounded keyset pagination.
 - `POST /api/workspaces/:workspaceId/investigations` creates a draft investigation. The server generates the UUID and reference code, derives actor attribution from the trusted context, and writes through the PostgreSQL research adapter and append-only audit path.
 - `GET /api/workspaces/:workspaceId/investigations/:investigationId` retrieves a single investigation scoped to the same workspace.
-- `GET /api/workspaces/:workspaceId/investigations/:investigationId/intelligence` retrieves a persisted, provenance-preserving intelligence inbox for an authorized investigation. Optional filters are `status`, `text`, `sourceId` and `topic`.
-- `POST /api/workspaces/:workspaceId/investigations/:investigationId/intelligence/decisions` records an analyst decision (`accept-as-lead`, `dismiss` or `mark-duplicate`) with an expected revision and rationale. The server derives analyst identity and decision time; revision conflicts return HTTP 409.
+- `GET /api/workspaces/:workspaceId/investigations/:investigationId/intelligence`
+  retrieves a persisted, provenance-preserving inbox for an authorized investigation.
+  Optional filters are `status`, `text`, `sourceId` and `topic`.
+- `POST /api/workspaces/:workspaceId/investigations/:investigationId/intelligence/decisions`
+  records an analyst decision (`accept-as-lead`, `dismiss` or `mark-duplicate`) with
+  an expected revision and rationale. The server derives analyst identity and decision
+  time; revision conflicts return HTTP 409.
 
 Every route independently resolves the authenticated internal user and current membership for the requested workspace. The repository rechecks the trusted request context and role action. The database adapter predicates by workspace and investigation and runs with transaction-local actor context under RLS.
 
 Creation accepts only a title, optional description and optional reference code. Browser-supplied IDs, roles, workspace IDs and attribution fields are rejected. The create endpoint requires same-origin JSON and is rate-limited.
 
-The workbench renders its investigation register from the list API and creates drafts through the POST API. No dossier fixture IDs or investigation rows are hardcoded in the UI. Source, evidence, claim, chronology, entity and task UI/data flows remain subsequent integrations; the Intelligence inbox specimen is still explicitly fictional.
+The workbench renders its investigation register from the list API and creates drafts
+through the POST API. No dossier fixture IDs or investigation rows are hardcoded in the UI.
+The Intelligence inbox reads persisted workspace collection snapshots and review decisions
+through the private API. Collection artifact ingestion into a workspace remains a separate
+operational integration; source, evidence, claim, chronology, entity and task flows follow.
 
 ## Container packaging and workbench serving
 
