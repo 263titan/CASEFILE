@@ -21,6 +21,7 @@ COPY archive/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=101:101 --from=build /workspace/archive/dist/ /usr/share/nginx/html/
 
 RUN chown -R 101:101 /usr/share/nginx/html \
+    && chown 101:101 /tmp \
     && nginx -t
 
 EXPOSE 8080
