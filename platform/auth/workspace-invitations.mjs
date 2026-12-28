@@ -203,32 +203,20 @@ export function createWorkspaceInvitationService({
       const sessionId = randomUUID();
       const now = clock();
       const expiresAt = new Date(now.getTime() + INVITATION_SESSION_MS);
-      const client = await pool.connect();
-      let began = false;
       try {
-        await client.query("BEGIN");
-        began = true;
-        const invitation = await client.query(
-          "SELECT id FROM casefile_workspace_invitations WHERE token_hash = $1 " +
-          "AND status = 'pending' AND expires_at > $2 FOR UPDATE",
-          [hash, now],
+        const result = await pool.query(
+          "SELECT casefile_exchange_workspace_invitation($1, $2, $3::uuid, $4, $5) AS exchanged",
+          [hash, cookieHash, sessionId, now, expiresAt],
         );
-        if (!invitation.rows.length) {
+        if (result.rows[0]?.exchanged !== true) {
           throw fail("INVALID_INVITATION_TOKEN", "Workspace invitation is invalid or expired");
         }
-        await client.query(
-          "INSERT INTO casefile_workspace_invitation_sessions (id, invitation_id, token_hash, created_at, expires_at) " +
-          "VALUES ($1::uuid, $2::uuid, $3, $4, $5)",
-          [sessionId, invitation.rows[0].id, cookieHash, now, expiresAt],
-        );
-        await client.query("COMMIT");
-        began = false;
         return cookieToken;
       } catch (cause) {
-        if (began) await client.query("ROLLBACK").catch(() => {});
+        if (cause?.code === "22023") {
+          throw fail("INVALID_INVITATION_TOKEN", "Workspace invitation is invalid or expired");
+        }
         throw cause;
-      } finally {
-        client.release();
       }
     },
 
@@ -363,20 +351,11 @@ export function createWorkspaceInvitationService({
       if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10000) {
         throw new TypeError("Workspace invitation cleanup limit is invalid");
       }
-      const now = clock();
-      const invitations = await pool.query(
-        "WITH expired AS (SELECT id FROM casefile_workspace_invitations " +
-        "WHERE status = 'pending' AND expires_at <= $1 ORDER BY expires_at LIMIT $2 FOR UPDATE SKIP LOCKED) " +
-        "UPDATE casefile_workspace_invitations AS invitation SET status = 'expired' " +
-        "FROM expired WHERE invitation.id = expired.id RETURNING invitation.id",
-        [now, limit],
+      const result = await pool.query(
+        "SELECT casefile_prune_workspace_invitations($1, $2) AS pruned",
+        [clock(), limit],
       );
-      const sessions = await pool.query(
-        "DELETE FROM casefile_workspace_invitation_sessions " +
-        "WHERE expires_at <= $1 OR (consumed_at IS NOT NULL AND consumed_at <= $1 - interval '1 day')",
-        [now],
-      );
-      return (invitations.rowCount ?? invitations.rows.length) + (sessions.rowCount ?? 0);
+      return Number(result.rows[0]?.pruned ?? 0);
     },
   });
 }
