@@ -204,5 +204,5 @@ export function createCasefileAuthServer({
     return res.status(503).send("The identity service could not complete this request. Please try again.");
   });
 
-  return Object.freeze({ app, pool, catalogue, sessionStore, resolveWorkspaceRequest });
+  return Object.freeze({ app, pool, catalogue, sessionStore, resolveWorkspaceRequest, accountLinkingService });
 }
