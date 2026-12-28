@@ -246,7 +246,7 @@ export function createWorkspaceInvitationService({
       if (!result.rows.length) throw fail("INVALID_INVITATION_TOKEN", "Workspace invitation is invalid or expired");
       const row = result.rows[0];
       return Object.freeze({
-        workspaceName: row.name,
+        workspaceName: row.workspace_name,
         role: row.role,
         expiresAt: row.expires_at,
         invitedEmail: row.email_normalized,
