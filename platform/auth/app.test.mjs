@@ -137,6 +137,8 @@ test("private workbench is served only after exact workspace membership is verif
     const script = await fetch(origin + "/app.js");
     assert.equal(script.status, 200);
     assert.match(await script.text(), /loadAuthenticatedWorkspaceContext/);
+    const unguardedDocument = await fetch(origin + "/index.html");
+    assert.equal(unguardedDocument.status, 404);
   });
 });
 test("private account screen, login redirect, profile and logout are mounted", async () => {
