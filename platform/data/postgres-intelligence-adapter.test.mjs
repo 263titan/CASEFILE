@@ -89,7 +89,7 @@ test("rolls back the queue update if audit append fails", async () => {
   const adapter = createPostgresIntelligenceAdapter({ pool });
   await assert.rejects(adapter.saveReviewDecision({
     workspaceId, investigationId, actorId, expectedRevision: 1,
-    reviewQueue, updatedBy: actorId, auditEvent: event,
+    reviewQueue: dismissedQueue, updatedBy: actorId, auditEvent: event,
   }), auditError);
   assert.ok(pool.calls.some((call) => call.text === "ROLLBACK"));
 });
