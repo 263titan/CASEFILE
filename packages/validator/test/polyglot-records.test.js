@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import { validateEngineRecords } from "../src/polyglot-records.js";
 
 const fixtureUrl = new URL("../../../engines/fixtures/record-validation.tsv", import.meta.url);
