@@ -254,29 +254,102 @@ function parseFeed(xml, source, allowedHosts, collectedAt) {
 }
 
 function parseKev(json, source, collectedAt) {
-  if (!json || !Array.isArray(json.vulnerabilities)) {
+  if (!json || typeof json !== "object" || Array.isArray(json)
+    || !Array.isArray(json.vulnerabilities)) {
     throw new TypeError("CISA KEV payload does not contain a vulnerabilities array");
   }
-  return json.vulnerabilities.slice(0, MAX_ITEMS_PER_SOURCE).flatMap((entry) => {
-    if (!entry || typeof entry.cveID !== "string" || !/^CVE-\d{4}-\d{4,}$/i.test(entry.cveID)
-      || typeof entry.vulnerabilityName !== "string" || !entry.vulnerabilityName.trim()) return [];
-    return [{
-      id: `${source.id}:${entry.cveID.toUpperCase()}`,
+  if (json.vulnerabilities.length > MAX_ITEMS_PER_SOURCE) {
+    throw new RangeError("CISA KEV catalogue exceeds the configured per-source record limit");
+  }
+  for (const field of ["title", "catalogVersion", "dateReleased"]) {
+    if (typeof json[field] !== "string" || !json[field].trim()) {
+      throw new TypeError(`CISA KEV catalogue metadata is missing ${field}`);
+    }
+  }
+  if (!/^\d{4}\.\d{2}\.\d{2}$/.test(json.catalogVersion)
+    || !parseTimestamp(json.dateReleased)) {
+    throw new TypeError("CISA KEV catalogue metadata is invalid");
+  }
+  if (json.count !== json.vulnerabilities.length) {
+    throw new TypeError("CISA KEV catalogue count does not match its vulnerability records");
+  }
+  const seen = new Set();
+  const items = json.vulnerabilities.map((entry, index) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new TypeError(`CISA KEV record ${index} is not an object`);
+    }
+    const cveID = typeof entry.cveID === "string" ? entry.cveID.toUpperCase() : "";
+    if (!/^CVE-\d{4}-\d{4,}$/.test(cveID) || seen.has(cveID)) {
+      throw new TypeError(`CISA KEV record ${index} has an invalid or duplicate CVE identifier`);
+    }
+    seen.add(cveID);
+    for (const field of ["vendorProject", "product", "vulnerabilityName", "shortDescription", "requiredAction", "notes"]) {
+      if (typeof entry[field] !== "string" || !entry[field].trim()) {
+        throw new TypeError(`CISA KEV record ${cveID} is missing ${field}`);
+      }
+    }
+    for (const field of ["dateAdded", "dueDate"]) {
+      const value = entry[field];
+      const parsedDate = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
+        ? new Date(`${value}T00:00:00.000Z`) : null;
+      if (!parsedDate || !Number.isFinite(parsedDate.getTime())
+        || parsedDate.toISOString().slice(0, 10) !== value) {
+        throw new TypeError(`CISA KEV record ${cveID} has an invalid ${field}`);
+      }
+    }
+    if (!["Known", "Unknown"].includes(entry.knownRansomwareCampaignUse)
+      || !Array.isArray(entry.cwes)
+      || entry.cwes.some((cwe) => typeof cwe !== "string" || !/^CWE-\d+$/.test(cwe))) {
+      throw new TypeError(`CISA KEV record ${cveID} has invalid ransomware-use or CWE metadata`);
+    }
+    if (entry.forensicTriage !== undefined
+      && !["Yes", "No", "Unknown"].includes(entry.forensicTriage)) {
+      throw new TypeError(`CISA KEV record ${cveID} has invalid forensic triage metadata`);
+    }
+    const vulnerability = {
+      cveID,
+      vendorProject: entry.vendorProject,
+      product: entry.product,
+      vulnerabilityName: entry.vulnerabilityName,
+      dateAdded: entry.dateAdded,
+      shortDescription: entry.shortDescription,
+      requiredAction: entry.requiredAction,
+      dueDate: entry.dueDate,
+      knownRansomwareCampaignUse: entry.knownRansomwareCampaignUse,
+      notes: entry.notes,
+      cwes: [...entry.cwes],
+      ...(entry.forensicTriage === undefined ? {} : { forensicTriage: entry.forensicTriage }),
+    };
+    return {
+      id: `${source.id}:${cveID}`,
       sourceId: source.id,
       sourceName: source.name,
       publisher: source.publisher,
       authority: source.authority,
       jurisdiction: source.jurisdiction,
-      title: `${entry.cveID.toUpperCase()}: ${cleanText(entry.vulnerabilityName)}`,
-      url: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(entry.cveID.toUpperCase())}`,
-      publishedAt: parseTimestamp(entry.dateAdded),
-      summary: cleanText(`${entry.shortDescription ?? ""} Vendor: ${entry.vendorProject ?? "Unknown"}. Product: ${entry.product ?? "Unknown"}. Required action: ${entry.requiredAction ?? "Review advisory"}.`),
-      tags: ["known-exploited-vulnerability", "government", "vulnerability"],
+      title: `${cveID}: ${vulnerability.vulnerabilityName}`,
+      url: `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cveID)}`,
+      publishedAt: parseTimestamp(`${entry.dateAdded}T00:00:00.000Z`),
+      summary: cleanText(`${vulnerability.shortDescription} Vendor: ${vulnerability.vendorProject}. Product: ${vulnerability.product}. Required action: ${vulnerability.requiredAction} Due: ${vulnerability.dueDate}. Ransomware use: ${vulnerability.knownRansomwareCampaignUse}.`),
+      tags: ["known-exploited-vulnerability", "government", "vulnerability",
+        ...(vulnerability.knownRansomwareCampaignUse === "Known" ? ["ransomware"] : [])],
       assessment: "documented",
       collectedAt,
-      provenance: { method: "public-json-catalogue", feedUrl: source.url, publisher: source.publisher },
-    }];
+      vulnerability,
+      provenance: { method: "public-json-catalogue", feedUrl: source.url, publisher: source.publisher,
+        catalogueVersion: json.catalogVersion, catalogueReleasedAt: parseTimestamp(json.dateReleased) },
+    };
   });
+  return {
+    items,
+    catalogue: {
+      title: json.title,
+      version: json.catalogVersion,
+      releasedAt: parseTimestamp(json.dateReleased),
+      declaredCount: json.count,
+      validatedCount: items.length,
+    },
+  };
 }
 
 function robotsPatternMatches(pattern, path) {
@@ -456,14 +529,18 @@ export async function collectIntelligence({
         });
         const contentType = (result.response.headers.get("content-type") ?? "").toLowerCase();
         let items;
+        let catalogue;
         if (source.kind === "json" || contentType.includes("application/json")) {
-          items = parseKev(JSON.parse(result.body), source, collectedAt);
+          const parsed = parseKev(JSON.parse(result.body), source, collectedAt);
+          items = parsed.items;
+          catalogue = parsed.catalogue;
         } else {
           items = parseFeed(result.body, source, allowedHosts, collectedAt);
         }
         return {
           result: {
             sourceId: source.id,
+            ...(catalogue ? { catalogue } : {}),
             status: "ok",
             count: items.length,
             httpStatus: result.response.status,
@@ -499,7 +576,9 @@ export async function collectIntelligence({
 
   const seen = new Set();
   let items = results.flatMap((result) => result.items).filter((item) => {
-    const key = normalizeDedupeUrl(item.url);
+    // Every validated KEV CVE is a distinct catalogue record. Do not let a
+    // matching URL in another feed silently suppress a vulnerability record.
+    const key = item.sourceId === "cisa-kev" ? item.id : normalizeDedupeUrl(item.url);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

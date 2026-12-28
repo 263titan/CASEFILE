@@ -183,6 +183,10 @@ test("normalizes the CISA KEV JSON catalogue as documented vulnerability records
     url: "https://feed.example.test/kev.json", authority: "government",
   };
   const payload = {
+    title: "CISA Catalog of Known Exploited Vulnerabilities",
+    catalogVersion: "2026.12.23",
+    dateReleased: "2026-12-23T17:48:01.4745Z",
+    count: 1,
     vulnerabilities: [{
       cveID: "CVE-2026-12345",
       vulnerabilityName: "Example vulnerability",
@@ -191,10 +195,11 @@ test("normalizes the CISA KEV JSON catalogue as documented vulnerability records
       dateAdded: "2026-12-20",
       shortDescription: "A vulnerability used in observed exploitation.",
       requiredAction: "Apply the vendor update.",
-    }, {
-      cveID: "invalid-id",
-      vulnerabilityName: "Ignore malformed record",
-      dateAdded: "not-a-date",
+      dueDate: "2027-01-10",
+      knownRansomwareCampaignUse: "Known",
+      notes: "N".repeat(1_400),
+      cwes: ["CWE-79"],
+      forensicTriage: "Yes",
     }],
   };
   const result = await collectIntelligence({
@@ -211,6 +216,65 @@ test("normalizes the CISA KEV JSON catalogue as documented vulnerability records
   assert.equal(result.items[0].provenance.method, "public-json-catalogue");
   assert.equal(result.items[0].publishedAt, "2026-12-20T00:00:00.000Z");
   assert.equal(result.items[0].collectedAt, "2026-12-22T12:00:00.000Z");
+  assert.equal(result.sources[0].catalogue.version, "2026.12.23");
+  assert.equal(result.sources[0].catalogue.releasedAt, "2026-12-23T17:48:01.474Z");
+  assert.equal(result.items[0].provenance.catalogueReleasedAt, "2026-12-23T17:48:01.474Z");
+  assert.equal(result.sources[0].catalogue.declaredCount, 1);
+  assert.deepEqual(result.items[0].vulnerability, {
+    cveID: "CVE-2026-12345",
+    vendorProject: "Example Vendor",
+    product: "Example Product",
+    vulnerabilityName: "Example vulnerability",
+    dateAdded: "2026-12-20",
+    shortDescription: "A vulnerability used in observed exploitation.",
+    requiredAction: "Apply the vendor update.",
+    dueDate: "2027-01-10",
+    knownRansomwareCampaignUse: "Known",
+    notes: "N".repeat(1_400),
+    cwes: ["CWE-79"],
+    forensicTriage: "Yes",
+  });
+  assert.ok(result.items[0].tags.includes("ransomware"));
+});
+
+test("fails the complete CISA KEV source when any record is malformed or silently incomplete", async () => {
+  const kevSource = {
+    ...source, id: "cisa-kev-test", name: "CISA KEV", kind: "json",
+    url: "https://feed.example.test/kev.json", authority: "government",
+  };
+  const valid = {
+    title: "CISA Catalog of Known Exploited Vulnerabilities",
+    catalogVersion: "2026.12.23",
+    dateReleased: "2026-12-23T17:48:01.4745Z",
+    count: 1,
+    vulnerabilities: [{
+      cveID: "CVE-2026-12345", vulnerabilityName: "Example vulnerability",
+      vendorProject: "Example Vendor", product: "Example Product",
+      dateAdded: "2026-12-20", shortDescription: "Observed exploitation.",
+      requiredAction: "Apply the update.", dueDate: "2027-01-10",
+      knownRansomwareCampaignUse: "Unknown", notes: "Vendor update available.",
+      cwes: [],
+    }],
+  };
+  for (const mutate of [
+    (value) => { value.count = 2; },
+    (value) => { value.vulnerabilities[0].cveID = "invalid"; },
+    (value) => { delete value.vulnerabilities[0].dueDate; },
+    (value) => { value.vulnerabilities[0].knownRansomwareCampaignUse = "Maybe"; },
+    (value) => { value.vulnerabilities[0].dateAdded = "2026-02-31"; },
+    (value) => { value.vulnerabilities.push({ ...value.vulnerabilities[0] }); value.count = 2; },
+  ]) {
+    const payload = structuredClone(valid);
+    mutate(payload);
+    const result = await collectIntelligence({
+      sources: [kevSource],
+      fetchImpl: async () => new Response(JSON.stringify(payload), { status: 200, headers: { "content-type": "application/json" } }),
+      enrich: false,
+    });
+    assert.equal(result.summary.sourcesSucceeded, 0);
+    assert.equal(result.summary.itemsCollected, 0);
+    assert.equal(result.errors.length, 1);
+  }
 });
 
 test("uses explicit per-source feed limits without removing the global hard cap", async () => {
@@ -385,4 +449,37 @@ test("does not retry TLS certificate failures", async () => {
   assert.equal(calls, 1);
   assert.equal(result.sources[0].attempts, 1);
   assert.equal(result.errors[0].errorCode, "network-error");
+});
+
+test("never drops a KEV record when another source reports the same CVE URL", async () => {
+  const cveUrl = "https://nvd.nist.gov/vuln/detail/CVE-2026-12345";
+  const feedSource = { ...source, url: "https://nvd.nist.gov/rss" };
+  const kevSource = {
+    ...source, id: "cisa-kev", name: "CISA KEV", kind: "json",
+    url: "https://feed.example.test/kev.json", authority: "government",
+  };
+  const kevPayload = {
+    title: "CISA Catalog of Known Exploited Vulnerabilities",
+    catalogVersion: "2026.12.23",
+    dateReleased: "2026-12-23T17:48:01.4745Z",
+    count: 1,
+    vulnerabilities: [{
+      cveID: "CVE-2026-12345", vulnerabilityName: "Example vulnerability",
+      vendorProject: "Example Vendor", product: "Example Product",
+      dateAdded: "2026-12-20", shortDescription: "Observed exploitation.",
+      requiredAction: "Apply update.", dueDate: "2027-01-10",
+      knownRansomwareCampaignUse: "Unknown", notes: "Update available.", cwes: [],
+    }],
+  };
+  const duplicateFeed = `<rss><channel><item><title>Related CVE advisory</title><link>${cveUrl}</link></item></channel></rss>`;
+  const result = await collectIntelligence({
+    sources: [feedSource, kevSource],
+    fetchImpl: async (url) => new URL(url).pathname === "/kev.json"
+      ? new Response(JSON.stringify(kevPayload), { status: 200, headers: { "content-type": "application/json" } })
+      : response(duplicateFeed),
+    enrich: false,
+  });
+  assert.equal(result.summary.itemsCollected, 2);
+  assert.equal(result.items.filter((item) => item.sourceId === "cisa-kev").length, 1);
+  assert.equal(result.items.find((item) => item.sourceId === "cisa-kev").vulnerability.cveID, "CVE-2026-12345");
 });
