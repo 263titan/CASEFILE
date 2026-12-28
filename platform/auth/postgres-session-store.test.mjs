@@ -20,10 +20,12 @@ function fakePool() {
         sessions.delete(values[0]);
         return { rows: [] };
       }
-      if (sql.startsWith("DELETE FROM casefile_auth_sessions WHERE ($1")) {
-        for (const [id, row] of sessions) {
-          if ((values[0] && row.idp_sid === values[0]) || (values[1] && row.user_sub === values[1])) sessions.delete(id);
-        }
+      if (sql.startsWith("DELETE FROM casefile_auth_sessions WHERE idp_sid")) {
+        for (const [id, row] of sessions) if (row.idp_sid === values[0]) sessions.delete(id);
+        return { rows: [] };
+      }
+      if (sql.startsWith("DELETE FROM casefile_auth_sessions WHERE user_sub")) {
+        for (const [id, row] of sessions) if (row.user_sub === values[0]) sessions.delete(id);
         return { rows: [] };
       }
       if (sql.startsWith("DELETE FROM casefile_auth_sessions WHERE user_id")) {
