@@ -453,6 +453,7 @@ test("does not retry TLS certificate failures", async () => {
 
 test("never drops a KEV record when another source reports the same CVE URL", async () => {
   const cveUrl = "https://nvd.nist.gov/vuln/detail/CVE-2026-12345";
+  const feedSource = { ...source, url: "https://nvd.nist.gov/rss" };
   const kevSource = {
     ...source, id: "cisa-kev", name: "CISA KEV", kind: "json",
     url: "https://feed.example.test/kev.json", authority: "government",
@@ -472,7 +473,7 @@ test("never drops a KEV record when another source reports the same CVE URL", as
   };
   const duplicateFeed = `<rss><channel><item><title>Related CVE advisory</title><link>${cveUrl}</link></item></channel></rss>`;
   const result = await collectIntelligence({
-    sources: [source, kevSource],
+    sources: [feedSource, kevSource],
     fetchImpl: async (url) => new URL(url).pathname === "/kev.json"
       ? new Response(JSON.stringify(kevPayload), { status: 200, headers: { "content-type": "application/json" } })
       : response(duplicateFeed),
