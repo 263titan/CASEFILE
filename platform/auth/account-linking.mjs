@@ -197,12 +197,11 @@ export function createAccountLinkingService({ pool, clock = () => new Date() } =
           throw error("SECONDARY_ACCOUNT_HAS_MULTIPLE_IDENTITIES", "The second account has other linked identities and needs separate review");
         }
 
-        const memberships = await client.query(
-          "SELECT EXISTS (SELECT 1 FROM casefile_workspace_memberships WHERE user_id = $1::uuid) AS has_memberships, " +
-          "EXISTS (SELECT 1 FROM casefile_workspaces WHERE owner_id = $1::uuid) AS owns_workspaces",
-          [attempt.secondary_user_id],
+        const workspaceData = await client.query(
+          "SELECT casefile_identity_link_has_workspace_data($1::uuid, $2::uuid) AS has_workspace_data",
+          [primaryUserId, attempt.secondary_user_id],
         );
-        if (memberships.rows[0].has_memberships || memberships.rows[0].owns_workspaces) {
+        if (workspaceData.rows[0].has_workspace_data) {
           throw error("SECONDARY_ACCOUNT_HAS_WORKSPACE_DATA", "The second account has workspace access or ownership; transfer it explicitly before linking");
         }
 
