@@ -177,6 +177,7 @@
       <label for="source-title">Source title</label><input id="source-title" maxlength="160" required placeholder="Name of document, page or dataset">
       <label for="source-type">Source type</label><select id="source-type" required><option value="web">Web page</option><option value="document">Document</option><option value="interview">Interview</option><option value="dataset">Dataset</option><option value="media">Media</option><option value="other">Other</option></select>
       <label for="source-url">Source URL (optional)</label><input id="source-url" type="url" maxlength="2048" placeholder="https://…">
+      <p class="footnote">Saving a URL stores source metadata only. This form does not fetch or crawl the page.</p>
       <label for="source-description">Notes (optional)</label><textarea id="source-description" maxlength="5000" rows="3"></textarea>
       <p id="source-feedback" class="form-feedback" role="status"></p>
       <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Save source</button></div>
