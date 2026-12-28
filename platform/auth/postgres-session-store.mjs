@@ -74,17 +74,23 @@ export function createPostgresAuthSessionStore({
     throw fail("Session lifetime must be between 60 seconds and 31 days");
   }
   const key = readKey(encryptionKey);
+  const sessionIdHashKey = createHmac("sha256", key).update("casefile-auth-session-id-hmac-v1").digest();
   const hashId = (id) => {
     if (typeof id !== "string" || id.length < 16 || id.length > 512) throw fail("Session identifier is invalid");
-    return createHmac("sha256", key).update(id, "utf8").digest("hex");
+    return createHmac("sha256", sessionIdHashKey).update(id, "utf8").digest("hex");
   };
   const encrypt = (value) => {
     const nonce = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", key, nonce);
-    const ciphertext = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
+    const serialized = JSON.stringify(value);
+    if (Buffer.byteLength(serialized, "utf8") > 256 * 1024) throw fail("Auth0 session payload exceeds the storage limit");
+    const ciphertext = Buffer.concat([cipher.update(serialized, "utf8"), cipher.final()]);
     return { nonce, ciphertext, tag: cipher.getAuthTag() };
   };
   const decrypt = (row) => {
+    if (!Buffer.isBuffer(row.payload_ciphertext) || row.payload_ciphertext.length > 256 * 1024) {
+      throw fail("Stored Auth0 session payload is invalid");
+    }
     const decipher = createDecipheriv("aes-256-gcm", key, row.payload_nonce);
     decipher.setAuthTag(row.payload_tag);
     const plaintext = Buffer.concat([decipher.update(row.payload_ciphertext), decipher.final()]);
