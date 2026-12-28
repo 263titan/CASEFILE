@@ -50,16 +50,46 @@ jobs:
 
       - name: Smoke-test validator image
         run: docker run --rm --entrypoint node casefile-validator:preflight --version
+      - name: Scan casefile-validator:preflight image for critical and high vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: casefile-validator:preflight
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
 
       - name: Build private authenticated runtime with refreshed base layers
         run: docker build --pull --tag casefile-private-runtime:preflight --file platform/auth/Dockerfile .
 
+      - name: Scan casefile-private-runtime:preflight image for critical and high vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: casefile-private-runtime:preflight
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
       - name: Smoke-test private runtime module graph
         run: docker run --rm --entrypoint node casefile-private-runtime:preflight --input-type=module -e "await import('./platform/auth/app.mjs'); await import('./platform/ai-safety/gateway.mjs'); await import('./platform/ai-investigator/service.mjs'); await import('./platform/data/postgres-adapter.mjs');"
 
       - name: Build archive image with refreshed base layers
         run: docker build --pull --tag casefile-archive:preflight --file archive/Dockerfile .
 
+      - name: Scan casefile-archive:preflight image for critical and high vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          image-ref: casefile-archive:preflight
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
       - name: Start archive image
         run: docker run --detach --name casefile-archive-preflight --publish 8080:8080 casefile-archive:preflight
 
