@@ -68,6 +68,7 @@ jobs:
           ASTRO_TELEMETRY_DISABLED: "1"
           ASTRO_SITE: ${{ steps.pages.outputs.origin }}
           ASTRO_BASE: ${{ steps.pages.outputs.base_path }}
+          PUBLIC_WORKSPACE_URL: ${{ vars.CASEFILE_WORKSPACE_URL }}
 
       - name: Validate generated pages, local links and accessibility structure
         working-directory: archive
