@@ -55,7 +55,11 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinking
             ? "provider-unavailable"
             : req.query.notice === "workspace-created"
               ? "workspace-created"
-              : "";
+              : req.query.notice === "link-secondary-verified"
+                ? "link-secondary-verified"
+                : req.query.notice === "account-linked"
+                  ? "account-linked"
+                  : "";
       res.set({
         "cache-control": "private, no-store, max-age=0",
         "content-type": "text/html; charset=utf-8",
