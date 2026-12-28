@@ -124,12 +124,12 @@ clickable element. Add the provisioned client ID using `data-oai-siwc-button-cli
 
 ## Official OpenAI resources
 
-- Sign in with ChatGPT overview: https://developers.openai.com/siwc
-- Website integration guide: https://developers.openai.com/siwc/website
-- Request a client ID: https://developers.openai.com/siwc/request-client-id
-- Official interest form: https://openai.com/form/sign-in-with-chatgpt-interest/
+- Sign in with ChatGPT overview: [developers.openai.com/siwc](https://developers.openai.com/siwc)
+- Website integration guide: [developers.openai.com/siwc/website](https://developers.openai.com/siwc/website)
+- Request a client ID: [developers.openai.com/siwc/request-client-id](https://developers.openai.com/siwc/request-client-id)
+- Official interest form: [openai.com/form/sign-in-with-chatgpt-interest](https://openai.com/form/sign-in-with-chatgpt-interest/)
 - Open-source ChatGPT plan usage overview:
-  https://developers.openai.com/siwc/token-sharing-open-source
+  [developers.openai.com/siwc/token-sharing-open-source](https://developers.openai.com/siwc/token-sharing-open-source)
 
 ## Submission gate
 
