@@ -94,7 +94,7 @@ function populateEvidenceSelectors() {
 function renderResearchRecordList(type) {
   const container = document.querySelector("#" + type + "-records");
   const count = document.querySelector("#" + type + "-count");
-  const loadMore = document.querySelector("#load-more-" + type + "s");
+  const loadMore = document.querySelector("#load-more-" + researchPaths[type]");
   if (!container) return;
   const records = researchRecords[type];
   container.replaceChildren();
