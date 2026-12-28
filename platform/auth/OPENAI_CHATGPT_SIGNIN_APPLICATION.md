@@ -80,17 +80,16 @@ verified email, or successful login creates workspace membership automatically.
 
 ## Registration details still required
 
-| Field | Current status |
-|---|---|
-| Legal company / applicant entity | Not supplied; do not invent |
-| Work email and authorized contact | Not supplied; do not invent |
-| OpenAI Platform organization | Must be selected by its owner |
-| CASEFILE private production hostname | Not yet deployed/configured |
-| Exact HTTPS callback URL | Blocked until hostname/runtime is established |
-| OpenAI OAuth client ID | Must be provisioned by OpenAI |
-| Token-endpoint authentication method | Must match the method registered by OpenAI |
-| Client secret | Only if OpenAI provisions a confidential client; store in server secret manager |
-| Approved OpenAI branding/assets | Use only after permission and client approval |
+- **Legal company / applicant entity:** Not supplied; do not invent.
+- **Work email and authorized contact:** Not supplied; do not invent.
+- **OpenAI Platform organization:** Must be selected by its owner.
+- **CASEFILE private production hostname:** Not yet deployed or configured.
+- **Exact HTTPS callback URL:** Blocked until the hostname and runtime exist.
+- **OpenAI OAuth client ID:** Must be provisioned by OpenAI.
+- **Token-endpoint authentication method:** Must match the method registered by OpenAI.
+- **Client secret:** Only if OpenAI provisions a confidential client; store it in the
+  server secret manager.
+- **Approved OpenAI branding/assets:** Use only after permission and client approval.
 
 Proposed callback pattern, not a registered URL:
 
