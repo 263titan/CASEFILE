@@ -18,7 +18,13 @@ function fakePool() {
       return {
         async query(sql, values = []) {
           calls.push({ sql, values });
-          if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK" || sql.startsWith("SELECT set_config")) return { rows: [] };
+          if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK"
+            || sql.startsWith("SELECT set_config")
+            || sql.startsWith("SELECT pg_advisory_xact_lock")
+            || sql.startsWith("UPDATE casefile_user_identities SET email")) return { rows: [] };
+          if (sql.startsWith("SELECT mapping.user_id, users.disabled_at")) {
+            return { rows: [{ user_id: "8d7d2c9c-8b91-4a7a-8d2c-7e4d9c2a1234", disabled_at: null }] };
+          }
           if (sql.startsWith("SELECT workspace.id")) return { rows: [] };
           if (sql.startsWith("INSERT INTO casefile_workspaces")) return { rows: [{ id: values[0], name: values[1], kind: "individual", created_at: new Date("2026-12-28T12:00:00.000Z") }] };
           if (sql.startsWith("INSERT INTO casefile_workspace_memberships") || sql.startsWith("INSERT INTO casefile_audit_events")) return { rows: [] };
