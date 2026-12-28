@@ -197,7 +197,7 @@ test("normalizes the CISA KEV JSON catalogue as documented vulnerability records
       requiredAction: "Apply the vendor update.",
       dueDate: "2027-01-10",
       knownRansomwareCampaignUse: "Known",
-      notes: "Apply the vendor security update.",
+      notes: "N".repeat(1_400),
       cwes: ["CWE-79"],
       forensicTriage: "Yes",
     }],
@@ -230,7 +230,7 @@ test("normalizes the CISA KEV JSON catalogue as documented vulnerability records
     requiredAction: "Apply the vendor update.",
     dueDate: "2027-01-10",
     knownRansomwareCampaignUse: "Known",
-    notes: "Apply the vendor security update.",
+    notes: "N".repeat(1_400),
     cwes: ["CWE-79"],
     forensicTriage: "Yes",
   });
