@@ -184,11 +184,11 @@ export function createPostgresAuthSessionStore({
         throw fail("Logout token claims are invalid");
       }
       if (!sid && !sub) return;
-      await pool.query(
-        "DELETE FROM casefile_auth_sessions WHERE ($1::text IS NOT NULL AND idp_sid = $1) " +
-        "OR ($2::text IS NOT NULL AND user_sub = $2)",
-        [sid ?? null, sub ?? null],
-      );
+      if (sid) {
+        await pool.query("DELETE FROM casefile_auth_sessions WHERE idp_sid = $1", [sid]);
+      } else {
+        await pool.query("DELETE FROM casefile_auth_sessions WHERE user_sub = $1", [sub]);
+      }
     },
 
     async deleteAllForUser(userId) {
