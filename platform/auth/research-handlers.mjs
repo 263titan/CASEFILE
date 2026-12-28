@@ -21,6 +21,8 @@ function publicError(error) {
   return { status: 503, code: "research_service_unavailable" };
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -106,6 +108,9 @@ export function createResearchHandlers({ repository, resolveWorkspaceRequest } =
     },
 
     async get(req, res) {
+      if (!UUID.test(req.params.investigationId)) {
+        return sendJson(res, 400, { error: "invalid_investigation_id" });
+      }
       try {
         const decision = await resolveWorkspaceRequest({
           request: req, workspaceId: req.params.workspaceId, action: "investigation.read",
