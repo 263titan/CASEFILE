@@ -20,6 +20,8 @@ export function renderAccountPage({ catalogue = [], mode = "login", notice = "",
       ? "Identity verified. Workspace access is still checked separately."
       : notice === "provider-unavailable"
         ? "That sign-in method is not configured yet."
+        : notice === "workspace-created"
+          ? "Your private workspace has been created."
         : "";
   const signedIn = user && typeof user.sub === "string";
   const userLabel = signedIn ? (typeof user.name === "string" && user.name.trim() ? user.name : typeof user.email === "string" ? user.email : "Verified CASEFILE account") : "";
