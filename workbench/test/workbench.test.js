@@ -93,3 +93,24 @@ test("intelligence inbox is explicit when no workspace collection exists", () =>
   assert.match(html, /Accepting a report creates an unverified lead/i);
   assert.match(readme, /Collection artifact ingestion into/i);
 });
+
+test("caseboard has a canvas, accessible card index and explicit persistence boundary", () => {
+  assert.match(html, /data-view="caseboard"/);
+  assert.match(html, /data-panel="caseboard"/);
+  assert.match(html, /id="caseboard-canvas"/);
+  assert.match(html, /id="caseboard-card-list"/);
+  assert.match(html, /WORKING CANVAS · NOT YET PERSISTED/);
+  assert.match(html, /Do not use it as the sole record of evidence/);
+});
+
+test("caseboard module supports card creation, relationships and pointer movement", async () => {
+  const board = await readFile(join(root, "caseboard.js"), "utf8");
+  const result = spawnSync(process.execPath, ["--check", join(root, "caseboard.js")], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(board, /function addCard/);
+  assert.match(board, /function addLink/);
+  assert.match(board, /pointerdown/);
+  assert.match(board, /pointermove/);
+  assert.match(board, /aria-pressed/);
+  assert.doesNotMatch(board, /localStorage|sessionStorage/);
+});
