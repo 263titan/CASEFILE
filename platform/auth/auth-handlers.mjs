@@ -2,7 +2,7 @@ import { resolveIdentityMethod } from "../security/identity-providers.mjs";
 import { renderAccountPage } from "./account-page.mjs";
 import { listUserWorkspaces } from "./workspace-service.mjs";
 
-const SAFE_RETURN_PATHS = new Set(["/account"]);
+const SAFE_RETURN_PATHS = new Set(["/account", "/invitations/accept"]);
 const LINK_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function safeReturnPath(value) {
@@ -34,6 +34,7 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinking
       const linkAttemptId = typeof req.query.linkAttemptId === "string" && LINK_ID.test(req.query.linkAttemptId)
         ? req.query.linkAttemptId
         : "";
+      const returnTo = safeReturnPath(req.query.returnTo);
       try {
         const session = await req.auth0?.client?.getSession();
         user = session?.user ?? null;
@@ -69,7 +70,7 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinking
         "content-security-policy": "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
       });
       return res.status(200).send(renderAccountPage({
-        catalogue, mode, notice, user, workspaces, linkAttemptId, pendingLink,
+        catalogue, mode, notice, user, workspaces, linkAttemptId, returnTo, pendingLink,
         linkingEnabled: Boolean(accountLinkingService),
       }));
     },
