@@ -5,17 +5,23 @@ import { createCasefileAuthServer } from "./app.mjs";
 const appBaseUrl = "https://workbench.casefile.example";
 
 function fakePool() {
+  const calls = [];
   return {
-    async query(sql) {
+    calls,
+    async query(sql, values = []) {
+      calls.push({ sql, values });
       if (sql === "SELECT 1") return { rows: [{ "?column?": 1 }] };
       if (sql.startsWith("SELECT identity.user_id")) return { rows: [{ user_id: "8d7d2c9c-8b91-4a7a-8d2c-7e4d9c2a1234" }] };
       throw new Error("Unexpected query: " + sql);
     },
     async connect() {
       return {
-        async query(sql) {
+        async query(sql, values = []) {
+          calls.push({ sql, values });
           if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK" || sql.startsWith("SELECT set_config")) return { rows: [] };
           if (sql.startsWith("SELECT workspace.id")) return { rows: [] };
+          if (sql.startsWith("INSERT INTO casefile_workspaces")) return { rows: [{ id: values[0], name: values[1], kind: "individual", created_at: new Date("2026-12-28T12:00:00.000Z") }] };
+          if (sql.startsWith("INSERT INTO casefile_workspace_memberships") || sql.startsWith("INSERT INTO casefile_audit_events")) return { rows: [] };
           throw new Error("Unexpected client query: " + sql);
         },
         release() {},
@@ -123,6 +129,27 @@ test("private account screen, login redirect, profile and logout are mounted", a
       redirect: "manual",
     });
     assert.equal(logout.status, 303);
+  });
+});
+
+test("workspace creation is an explicit same-origin action and creates owner membership", async () => {
+  const harness = createHarness();
+  await withServer(harness.app, async (origin) => {
+    const response = await fetch(origin + "/api/workspaces", {
+      method: "POST",
+      headers: {
+        origin: appBaseUrl,
+        accept: "text/html",
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: "name=My+Private+Workspace",
+      redirect: "manual",
+    });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), "/account?notice=workspace-created");
+    assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspaces")).length, 1);
+    assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspace_memberships")).length, 1);
+    assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_audit_events")).length, 1);
   });
 });
 
