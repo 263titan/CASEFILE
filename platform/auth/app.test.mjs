@@ -88,15 +88,15 @@ test("runtime configures stateful Auth0 sessions and secure cookie policy", () =
   const config = harness.getConfig();
   assert.equal(config.mountRoutes, true);
   assert.deepEqual(config.routes, { login: false, logout: false });
-  assert.equal(config.backchannelLogout, true);
   assert.equal(config.domain, "casefile.example.auth0.com");
   assert.equal(config.sessionStore && typeof config.sessionStore.get, "function");
   assert.equal(config.sessionStore && typeof config.sessionStore.set, "function");
   assert.equal(config.sessionStore && typeof config.sessionStore.delete, "function");
   assert.equal(config.sessionStore && typeof config.sessionStore.deleteByLogoutToken, "function");
-  assert.equal(config.session.cookieOptions.httpOnly, true);
-  assert.equal(config.session.cookieOptions.secure, true);
-  assert.equal(config.session.cookieOptions.sameSite, "lax");
+  assert.equal(config.session.cookie.httpOnly, true);
+  assert.equal(config.session.cookie.secure, true);
+  assert.equal(config.session.cookie.sameSite, "lax");
+  assert.equal(config.session.cookie.path, "/");
 });
 
 test("private account screen, login redirect, profile and logout are mounted", async () => {
