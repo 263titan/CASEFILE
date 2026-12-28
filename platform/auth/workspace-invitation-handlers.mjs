@@ -38,15 +38,15 @@ export function createWorkspaceInvitationHandlers({ service, appBaseUrl } = {}) 
       try {
         if (!sameOrigin(req, base)) return res.status(403).send("Request origin rejected.");
         if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)
-          || Object.keys(req.body).some((key) => !["workspaceId", "email", "role"].includes(key))
-          || typeof req.body.workspaceId !== "string"
+          || Object.keys(req.body).some((key) => !["email", "role"].includes(key))
+          || typeof req.params.workspaceId !== "string"
           || typeof req.body.email !== "string"
           || typeof req.body.role !== "string") {
           return res.status(400).send("Invalid workspace invitation request.");
         }
         const invitation = await service.invite({
           request: req,
-          workspaceId: req.body.workspaceId,
+          workspaceId: req.params.workspaceId,
           email: req.body.email,
           role: req.body.role,
         });
