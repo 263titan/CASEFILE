@@ -5,6 +5,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { appendSourceHealthRun } from "../intelligence/source-health.mjs";
 import { createIntelligenceReviewQueue, validateIntelligenceReviewQueue } from "../intelligence/review.mjs";
+import { validateIntelligenceSnapshot } from "../intelligence/snapshot.mjs";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -233,7 +234,18 @@ export function createPostgresIntelligenceAdapter({ pool } = {}) {
         );
         const current = stateFromRow(loaded.rows[0]);
         if (current) {
+          validateIntelligenceSnapshot(current.snapshot);
           validateIntelligenceReviewQueue(current.reviewQueue);
+          if (current.reviewQueue.generatedAt !== current.snapshot.generatedAt
+            || current.reviewQueue.entries.length !== current.snapshot.items.length) {
+            throw fail("INVALID_DATABASE_RECORD", "Stored review queue does not match its collection snapshot");
+          }
+          const currentItems = new Map(current.snapshot.items.map((item) => [item.id, item]));
+          for (const entry of current.reviewQueue.entries) {
+            if (!currentItems.has(entry.itemId) || JSON.stringify(currentItems.get(entry.itemId)) !== JSON.stringify(entry.item)) {
+              throw fail("INVALID_DATABASE_RECORD", "Stored review item does not match its collection snapshot");
+            }
+          }
           for (const entry of current.reviewQueue.entries) {
             if (entry.status !== "pending") await persistDecisionLedger(client, { workspaceId, investigationId, actorId }, entry);
           }
@@ -287,8 +299,7 @@ export function createPostgresIntelligenceAdapter({ pool } = {}) {
           saved = stateFromRow(updated.rows[0]);
         }
 
-        const preservedDecisionCount = current
-          ? countPreservedDecisions(current.reviewQueue, reviewQueue) : 0;
+        const preservedDecisionCount = reviewQueue.entries.filter((entry) => entry.status !== "pending").length;
         await client.query(
           "INSERT INTO casefile_audit_events " +
           "(id, workspace_id, actor_id, action, resource_type, resource_id, occurred_at, request_id, summary, metadata) " +
