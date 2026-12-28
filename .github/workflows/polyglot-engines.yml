@@ -52,7 +52,7 @@ jobs:
         run: go test -race -count=1 ./...
 
   python:
-    name: Python offline analytics tests
+    name: Python offline analytics tests and benchmarks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container: python:3.15.3
@@ -67,3 +67,6 @@ jobs:
       - name: Run analytics tests
         working-directory: engines/python
         run: python -m pytest -q
+      - name: Run worst-case correlation benchmark
+        working-directory: engines/python
+        run: python benchmarks/correlation.py
