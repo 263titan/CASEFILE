@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import test from "node:test";
 import { createPostgresAuthSessionStore } from "./postgres-session-store.mjs";
 
-function fakePool(clock) {
+function fakePool() {
   const sessions = new Map();
   const identities = new Map();
   const users = new Set();
@@ -180,6 +180,27 @@ test("atomic update renews an existing session but never recreates a logged-out 
   assert.equal(pool.sessions.size, 0);
 });
 
+test("rolling update renews inactivity expiry without extending the absolute lifetime", async () => {
+  let current = initialTime;
+  const pool = fakePool();
+  const store = createPostgresAuthSessionStore({
+    pool,
+    encryptionKey: randomBytes(32),
+    clock: () => current,
+    absoluteDurationSeconds: 3 * 24 * 60 * 60,
+    inactivityDurationSeconds: 60 * 60,
+  });
+  const id = "session-reference-rolling-expiry-123";
+  await store.set(id, stateData);
+  const row = [...pool.sessions.values()][0];
+  const firstExpiry = row.expires_at;
+  current = new Date(initialTime.getTime() + 30 * 60 * 1000);
+  assert.equal(await store.update(id, stateData), true);
+  assert.ok(row.expires_at > firstExpiry);
+  current = new Date(initialTime.getTime() + 3 * 24 * 60 * 60 * 1000);
+  assert.equal(await store.update(id, stateData), false);
+});
+
 test("back-channel logout revokes one sid or all subject sessions when sid is absent", async () => {
   const pool = fakePool();
   const store = createPostgresAuthSessionStore({ pool, encryptionKey: randomBytes(32), clock: () => initialTime });
@@ -196,7 +217,7 @@ test("back-channel logout revokes one sid or all subject sessions when sid is ab
 
 test("prunes expired sessions and supports account-wide revocation", async () => {
   let current = initialTime;
-  const pool = fakePool(() => current);
+  const pool = fakePool();
   const store = createPostgresAuthSessionStore({
     pool,
     encryptionKey: randomBytes(32),
