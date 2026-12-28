@@ -1,0 +1,69 @@
+name: CASEFILE polyglot engine checks
+
+on:
+  pull_request:
+    paths:
+      - "engines/**"
+      - ".github/workflows/polyglot-engines.yml"
+  push:
+    branches: [main]
+    paths:
+      - "engines/**"
+      - ".github/workflows/polyglot-engines.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: casefile-polyglot-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust core validation tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned stable Rust toolchain
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup component add rustfmt --toolchain 1.101.0
+      - name: Test Rust core
+        working-directory: engines/rust
+        run: cargo +1.101.0 test --locked
+
+  go:
+    name: Go worker protocol tests and race detector
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: golang:1.27.5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test worker protocol
+        working-directory: engines/go
+        run: go test -race -count=1 ./...
+
+  python:
+    name: Python offline analytics tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: python:3.15.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install package and test dependencies
+        working-directory: engines/python
+        run: python -m pip install --no-cache-dir '.[test]'
+      - name: Run analytics tests
+        working-directory: engines/python
+        run: python -m pytest -q
