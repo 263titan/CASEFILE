@@ -121,7 +121,8 @@ export function createWorkspaceInvitationService({
       const now = clock();
       const expiresAt = new Date(now.getTime() + INVITATION_LIFETIME_MS);
       const inviteeEmailHash = emailDigest(normalizedEmail);
-      await withActor(pool, context.actorId, async (client) => {
+      try {
+        await withActor(pool, context.actorId, async (client) => {
         await client.query(
           "UPDATE casefile_workspace_invitations SET status = 'expired', updated_at = $3 " +
           "WHERE workspace_id = $1::uuid AND invitee_email_hash = $2 AND status = 'pending' AND expires_at <= $3",
@@ -143,7 +144,13 @@ export function createWorkspaceInvitationService({
             JSON.stringify({ role }),
           ],
         );
-      });
+        });
+      } catch (error) {
+        if (error?.code === "23505") {
+          throw fail("INVITATION_ALREADY_PENDING", "A pending invitation already exists for this address");
+        }
+        throw error;
+      }
 
       const acceptUrl = new URL("/invite/accept?token=" + encodeURIComponent(token), base).href;
       try {
