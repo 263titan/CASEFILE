@@ -73,6 +73,14 @@ test("rejects over-posted or invalid investigation input before authorization", 
   assert.equal(calls.length, 0);
 });
 
+test("rejects malformed investigation IDs before resolving workspace context", async () => {
+  const { handlers, calls } = harness();
+  const res = response();
+  await handlers.get({ params: { workspaceId, investigationId: "not-a-uuid" } }, res);
+  assert.equal(res.statusCode, 400);
+  assert.deepEqual(res.payload, { error: "invalid_investigation_id" });
+  assert.equal(calls.length, 0);
+});
 test("fetches a single investigation within the requested workspace context", async () => {
   const { handlers, calls } = harness();
   const res = response();
