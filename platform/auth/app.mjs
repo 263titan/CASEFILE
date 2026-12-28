@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { createIdentityProviderCatalogue } from "../security/identity-providers.mjs";
 import { createPostgresAuthSessionStore } from "./postgres-session-store.mjs";
 import { createAuthHandlers } from "./auth-handlers.mjs";
+import { createPrivateWorkspace, listUserWorkspaces } from "./workspace-service.mjs";
 
 function required(env, key, minimumLength = 1) {
   const value = env[key];
@@ -67,7 +68,11 @@ export function createCasefileAuthServer({
     res.set({
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
+      "x-frame-options": "DENY",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
       "permissions-policy": "camera=(), microphone=(), geolocation=()",
+      ...(appBaseUrl.protocol === "https:" ? { "strict-transport-security": "max-age=31536000; includeSubDomains" } : {}),
     });
     next();
   });
@@ -95,7 +100,7 @@ export function createCasefileAuthServer({
     },
   }));
 
-  const handlers = createAuthHandlers({ catalogue, appBaseUrl: appBaseUrl.origin });
+  const handlers = createAuthHandlers({ catalogue, appBaseUrl: appBaseUrl.origin, pool });
   app.get("/", (req, res) => res.redirect(303, "/account"));
   app.get("/account.css", (req, res) => {
     res.set("cache-control", "public, max-age=300");
@@ -105,6 +110,32 @@ export function createCasefileAuthServer({
   app.get("/auth/start/:method", handlers.startLogin);
   app.post("/auth/logout", handlers.logout);
   app.get("/api/session", handlers.session);
+  app.get("/api/workspaces", async (req, res) => {
+    try {
+      const workspaces = await listUserWorkspaces({ request: req, pool });
+      return res.set("cache-control", "private, no-store").status(200).json({ data: workspaces });
+    } catch (error) {
+      const status = error.code === "UNAUTHENTICATED" ? 401 : 503;
+      return res.set("cache-control", "no-store").status(status).json({ error: status === 401 ? "unauthenticated" : "workspace_service_unavailable" });
+    }
+  });
+  app.post("/api/workspaces", express.urlencoded({ extended: false, limit: "2kb" }), express.json({ limit: "2kb", strict: true }), async (req, res) => {
+    if (req.get("origin") !== appBaseUrl.origin) return res.status(403).send("Request origin rejected.");
+    if (!req.is("application/json") && !req.is("application/x-www-form-urlencoded")) return res.status(415).send("A supported request content type is required.");
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => key !== "name")) {
+      return res.status(400).send("Workspace request is invalid.");
+    }
+    try {
+      const workspace = await createPrivateWorkspace({ request: req, pool, name: body.name });
+      res.set("cache-control", "private, no-store");
+      if ((req.get("accept") ?? "").includes("text/html")) return res.redirect(303, "/account?notice=workspace-created");
+      return res.status(201).json({ data: workspace });
+    } catch (error) {
+      const status = error.code === "UNAUTHENTICATED" ? 401 : error.code === "INVALID_WORKSPACE_NAME" ? 400 : error.code === "42501" ? 403 : 503;
+      return res.set("cache-control", "no-store").status(status).json({ error: status === 401 ? "unauthenticated" : status === 400 ? "invalid_workspace_name" : status === 403 ? "forbidden" : "workspace_creation_unavailable" });
+    }
+  });
 
   app.get("/health", async (req, res) => {
     try {
