@@ -54,6 +54,8 @@ paste them into source control.
 
 The Auth0 session encryption secret and CASEFILE database encryption key must
 be independently generated and rotated. Do not reuse the same key material.
+Rotating the CASEFILE database key currently invalidates all persisted sessions;
+revoke the session table as part of the rotation window.
 
 Generate a 32-byte database encryption key with:
 
@@ -130,7 +132,7 @@ BYPASSRLS.
 - `GET /api/session`: minimal profile claims only; no tokens.
 - `GET /api/workspaces`: active memberships for the verified internal user only.
 - `POST /api/workspaces`: explicit creation of a private individual workspace, owner membership and audit event in one transaction.
-- `GET /auth/backchannel-logout`: Auth0 SDK route for verified provider logout events.
+- `POST /auth/backchannel-logout`: Auth0 SDK route for verified provider logout events.
 - `GET /health`: database connectivity probe.
 
 The account UI does not collect or transmit passwords. Login and signup
@@ -154,4 +156,6 @@ Before enabling it:
 
 Account linking and workspace invitations remain separate, explicit workflows.
 They are not inferred from login or matching email addresses. Existing
-workspace membership is never granted to a newly registered identity.
+workspace membership is never granted to a newly registered identity. Legacy
+workspace owners and members must be explicitly mapped to verified internal
+user identities; do not migrate membership by email matching.
