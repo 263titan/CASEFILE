@@ -152,7 +152,118 @@ AS $invitation_preview$
   LIMIT 1;
 $invitation_preview$;
 
+CREATE FUNCTION casefile_exchange_workspace_invitation(
+  invitation_token_hash text,
+  session_token_hash text,
+  session_id uuid,
+  session_created_at timestamptz,
+  session_expires_at timestamptz
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $invitation_exchange$
+DECLARE
+  invitation_id uuid;
+BEGIN
+  IF invitation_token_hash !~ '^[0-9a-f]{64}
+
+REVOKE ALL ON casefile_workspace_invitations FROM PUBLIC;
+REVOKE ALL ON casefile_workspace_invitation_sessions FROM PUBLIC;
+REVOKE ALL ON FUNCTION casefile_accept_workspace_invitation(text, uuid, text, uuid, uuid, text) FROM PUBLIC;
+
+COMMIT;
+
+    OR session_token_hash !~ '^[0-9a-f]{64}
+
+REVOKE ALL ON casefile_workspace_invitations FROM PUBLIC;
+REVOKE ALL ON casefile_workspace_invitation_sessions FROM PUBLIC;
+REVOKE ALL ON FUNCTION casefile_accept_workspace_invitation(text, uuid, text, uuid, uuid, text) FROM PUBLIC;
+
+COMMIT;
+
+    OR session_expires_at <= session_created_at
+    OR session_expires_at > session_created_at + interval '10 minutes' THEN
+    RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'workspace invitation token is invalid';
+  END IF;
+
+  SELECT id INTO invitation_id
+  FROM public.casefile_workspace_invitations
+  WHERE token_hash::text = invitation_token_hash
+    AND status = 'pending'
+    AND expires_at > session_created_at
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'workspace invitation is invalid or expired';
+  END IF;
+
+  INSERT INTO public.casefile_workspace_invitation_sessions
+    (id, invitation_id, token_hash, created_at, expires_at)
+  VALUES
+    (session_id, invitation_id, session_token_hash, session_created_at, session_expires_at);
+
+  RETURN true;
+END;
+$invitation_exchange$;
+
+CREATE FUNCTION casefile_prune_workspace_invitations(
+  cleanup_at timestamptz,
+  cleanup_limit integer
+)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $invitation_cleanup$
+DECLARE
+  changed_count integer := 0;
+  invitation_count integer := 0;
+  session_count integer := 0;
+BEGIN
+  IF cleanup_limit < 1 OR cleanup_limit > 10000 THEN
+    RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'workspace invitation cleanup limit is invalid';
+  END IF;
+
+  WITH expired AS (
+    SELECT id FROM public.casefile_workspace_invitations
+    WHERE status = 'pending' AND expires_at <= cleanup_at
+    ORDER BY expires_at LIMIT cleanup_limit FOR UPDATE SKIP LOCKED
+  )
+  UPDATE public.casefile_workspace_invitations AS invitation
+  SET status = 'expired'
+  FROM expired
+  WHERE invitation.id = expired.id;
+  GET DIAGNOSTICS invitation_count = ROW_COUNT;
+
+  WITH expired_sessions AS (
+    SELECT id FROM public.casefile_workspace_invitation_sessions
+    WHERE expires_at <= cleanup_at
+      OR (consumed_at IS NOT NULL AND consumed_at <= cleanup_at - interval '1 day')
+    ORDER BY expires_at LIMIT cleanup_limit FOR UPDATE SKIP LOCKED
+  )
+  DELETE FROM public.casefile_workspace_invitation_sessions AS session
+  USING expired_sessions
+  WHERE session.id = expired_sessions.id;
+  GET DIAGNOSTICS session_count = ROW_COUNT;
+
+  changed_count := invitation_count + session_count;
+  RETURN changed_count;
+END;
+$invitation_cleanup$;
+
+ALTER TABLE casefile_workspace_invitations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE casefile_workspace_invitations FORCE ROW LEVEL SECURITY;
+CREATE POLICY casefile_workspace_invitation_admin_access
+  ON casefile_workspace_invitations
+  FOR ALL
+  USING (casefile_has_workspace_access(workspace_id, ARRAY['owner', 'administrator']))
+  WITH CHECK (casefile_has_workspace_access(workspace_id, ARRAY['owner', 'administrator']));
+
 REVOKE ALL ON FUNCTION casefile_preview_workspace_invitation(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION casefile_exchange_workspace_invitation(text, text, uuid, timestamptz, timestamptz) FROM PUBLIC;
+REVOKE ALL ON FUNCTION casefile_prune_workspace_invitations(timestamptz, integer) FROM PUBLIC;
 
 REVOKE ALL ON casefile_workspace_invitations FROM PUBLIC;
 REVOKE ALL ON casefile_workspace_invitation_sessions FROM PUBLIC;
