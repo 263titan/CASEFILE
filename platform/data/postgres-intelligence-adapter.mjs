@@ -4,7 +4,7 @@
  */
 import { createHash, randomUUID } from "node:crypto";
 import { appendSourceHealthRun } from "../intelligence/source-health.mjs";
-import { createIntelligenceReviewQueue } from "../intelligence/review.mjs";
+import { createIntelligenceReviewQueue, validateIntelligenceReviewQueue } from "../intelligence/review.mjs";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -220,9 +220,11 @@ export function createPostgresIntelligenceAdapter({ pool } = {}) {
           [workspaceId, investigationId],
         );
         const current = stateFromRow(loaded.rows[0]);
+        if (current) validateIntelligenceReviewQueue(current.reviewQueue);
         const reviewQueue = current
           ? reconcileReviewQueue(current.reviewQueue, nextQueue)
           : nextQueue;
+        validateIntelligenceReviewQueue(reviewQueue);
         const runInsert = await client.query(
           "INSERT INTO casefile_intelligence_collection_runs " +
           "(workspace_id, investigation_id, snapshot_digest, generated_at, snapshot, review_queue, created_by) " +
