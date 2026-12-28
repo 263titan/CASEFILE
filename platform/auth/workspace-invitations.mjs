@@ -49,13 +49,14 @@ async function withActor(pool, userId, operation) {
   }
 }
 
-function verifiedSession(request) {
-  return request?.auth0?.client?.getSession().then((session) => {
+async function verifiedSession(request) {
+  const session = await request?.auth0?.client?.getSession();
+  {
     if (typeof session?.user?.sub !== "string" || !session.user.sub.trim()) {
       throw fail("UNAUTHENTICATED", "A verified CASEFILE session is required");
     }
     return session;
-  });
+  }
 }
 
 export function createWorkspaceInvitationService({
@@ -131,6 +132,16 @@ export function createWorkspaceInvitationService({
           "(id, workspace_id, invitee_email_hash, token_hash, role, status, invited_by, expires_at, created_at, updated_at, request_id) " +
           "VALUES ($1::uuid, $2::uuid, $3, $4, $5, 'pending', $6::uuid, $7, $8, $8, $9)",
           [invitationId, workspaceId, inviteeEmailHash, tokenDigest(token), role, context.actorId, expiresAt, now, requestId],
+        );
+        await client.query(
+          "INSERT INTO casefile_audit_events " +
+          "(id, workspace_id, actor_id, action, resource_type, resource_id, occurred_at, request_id, summary, metadata) " +
+          "VALUES ($1::uuid, $2::uuid, $3::uuid, 'membership.invitation.create', 'workspace_invitation', $4, $5, $6, $7, $8::jsonb)",
+          [
+            randomUUID(), workspaceId, context.actorId, invitationId, now, requestId,
+            "Created a workspace invitation",
+            JSON.stringify({ role }),
+          ],
         );
       });
 
