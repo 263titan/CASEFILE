@@ -52,7 +52,9 @@ export async function ensureAuthenticatedIdentity({ request, pool } = {}) {
       [identity.provider, identity.subject],
     );
     if (existing.rows.length > 1) {
-      throw new Error("CASEFILE identity mapping is ambiguous");
+      const error = new Error("CASEFILE identity mapping is ambiguous");
+      error.code = "IDENTITY_MAPPING_AMBIGUOUS";
+      throw error;
     }
 
     let userId;
