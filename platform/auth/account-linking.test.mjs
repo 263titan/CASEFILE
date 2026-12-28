@@ -37,6 +37,7 @@ function fakePool(options = {}) {
         return { rows: [{ user_id: userId }] };
       }
       if (sql.startsWith("UPDATE casefile_identity_link_attempts SET status = 'expired'")) return { rows: [] };
+      if (sql.startsWith("WITH expired AS (SELECT id FROM casefile_identity_link_attempts")) return { rows: [{ id: randomUUID() }], rowCount: 1 };
       if (sql.startsWith("SELECT id FROM casefile_identity_link_attempts")) {
         return { rows: options.activeAttempts ?? [] };
       }
