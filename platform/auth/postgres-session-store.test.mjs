@@ -12,7 +12,7 @@ function fakePool() {
     identities,
     users,
     async query(sql, values = []) {
-      if (sql.startsWith("SELECT payload_nonce")) {
+      if (sql.startsWith("SELECT user_id, payload_nonce")) {
         const row = sessions.get(values[0]);
         return { rows: row && row.expires_at > values[1] ? [row] : [] };
       }
