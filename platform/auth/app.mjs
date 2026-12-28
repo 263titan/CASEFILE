@@ -77,7 +77,7 @@ export function createCasefileAuthServer({
 
   const app = express();
   app.disable("x-powered-by");
-  app.use((req, res, next) => {
+  app.use((_req, res, next) => {
     res.set({
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
@@ -113,8 +113,8 @@ export function createCasefileAuthServer({
   }));
 
   const handlers = createAuthHandlers({ catalogue, appBaseUrl: appBaseUrl.origin, pool });
-  app.get("/", (req, res) => res.redirect(303, "/account"));
-  app.get("/account.css", (req, res) => {
+  app.get("/", (_req, res) => res.redirect(303, "/account"));
+  app.get("/account.css", (_req, res) => {
     res.set("cache-control", "public, max-age=300");
     res.sendFile(new URL("./account.css", import.meta.url).pathname);
   });
@@ -163,7 +163,7 @@ export function createCasefileAuthServer({
     }
   });
 
-  app.get("/health", async (req, res) => {
+  app.get("/health", async (_req, res) => {
     try {
       await pool.query("SELECT 1");
       res.set("cache-control", "no-store").status(200).json({ status: "ok" });
@@ -172,7 +172,7 @@ export function createCasefileAuthServer({
     }
   });
 
-  app.use((error, req, res, next) => {
+  app.use((error, _req, res, next) => {
     // Never return provider errors, tokens, database messages or stack traces.
     if (res.headersSent) return next(error);
     res.set("cache-control", "no-store");
