@@ -152,7 +152,17 @@ function reconcileReviewQueue(previous, next, decisionRows = []) {
     const prior = matchingDecision(entry) ?? matchingPrevious(entry);
     if (!prior || prior.status === "pending") return entry;
     if (prior.status === "duplicate" && !unchanged.has(prior.decisions[0]?.duplicateOf)) return entry;
-    return { ...structuredClone(prior), item: structuredClone(entry.item) };
+    const restored = structuredClone(prior);
+    return {
+      ...restored,
+      item: structuredClone(entry.item),
+      ...(restored.leadProposal ? {
+        leadProposal: {
+          ...restored.leadProposal,
+          provenance: structuredClone(entry.item.provenance),
+        },
+      } : {}),
+    };
   });
   return { schemaVersion: 1, generatedAt: next.generatedAt, entries };
 }
