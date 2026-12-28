@@ -23,8 +23,8 @@ function failure(code, message) {
 }
 
 function requireId(value, field) {
-  if (typeof value !== "string" || !value.trim() || value.length > 256) {
-    throw failure("INVALID_INPUT", `${field} must be a non-empty string of at most 256 characters`);
+  if (typeof value !== "string" || !value.trim() || value.length > 160) {
+    throw failure("INVALID_INPUT", `${field} must be a non-empty string of at most 160 characters`);
   }
 }
 
@@ -99,6 +99,7 @@ export function createIntelligenceRepository({ adapter } = {}) {
       const state = await adapter.load({
         workspaceId: scope.workspaceId,
         investigationId: scope.investigationId,
+        actorId: scope.actorId,
       });
       if (state === null) return null;
       validateStoredState(state, scope);
@@ -144,6 +145,7 @@ export function createIntelligenceRepository({ adapter } = {}) {
       const saved = await adapter.saveReviewDecision({
         workspaceId: scope.workspaceId,
         investigationId: scope.investigationId,
+        actorId: scope.actorId,
         expectedRevision,
         reviewQueue: clone(reviewQueue),
         auditEvent: clone(auditEvent),
