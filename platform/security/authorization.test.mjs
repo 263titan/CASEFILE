@@ -82,15 +82,16 @@ test("editor may submit review and request publication but cannot approve or rel
   for (const action of ["review.submit", "publication.request", "investigation.update"]) {
     assert.equal(authorizeWorkspaceAction({ actor, membership: editor, workspaceId: workspaceA, action }).allowed, true);
   }
-  for (const action of ["review.decide", "publication.release", "membership.invite"]) {
+  for (const action of ["review.decide", "intelligence.ingest", "publication.release", "membership.invite"]) {
     assert.equal(authorizeWorkspaceAction({ actor, membership: editor, workspaceId: workspaceA, action }).allowed, false);
   }
 });
 
-test("reviewer can decide reviews without gaining research administration rights", () => {
+test("reviewer can decide reviews and ingest collections without gaining research administration rights", () => {
   const reviewer = membership({ role: "reviewer" });
   assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "review.decide" }).allowed, true);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "audit.read" }).allowed, true);
+  assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "intelligence.ingest" }).allowed, true);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "source.update" }).allowed, false);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "membership.invite" }).allowed, false);
 });

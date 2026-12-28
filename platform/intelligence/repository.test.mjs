@@ -48,7 +48,7 @@ const snapshot = {
   errors: [],
 };
 
-async function trustedContext(role = "reviewer", userId = "analyst-1") {
+async function trustedContext(role = "reviewer", userId = "analyst-1", action = "review.read") {
   const resolve = createWorkspaceRequestContext({
     verifySession: async () => ({ userId }),
     loadMembership: async ({ userId: memberId, workspaceId }) => ({
@@ -61,7 +61,7 @@ async function trustedContext(role = "reviewer", userId = "analyst-1") {
   const result = await resolve({
     request: {},
     workspaceId: "workspace-1",
-    action: "review.read",
+    action,
   });
   assert.equal(result.ok, true);
   return result.context;
@@ -200,4 +200,52 @@ test("does not accept cross-tenant adapter results", async () => {
 
 test("requires an adapter capable of atomic review persistence", () => {
   assert.throws(() => createIntelligenceRepository({ adapter: { load() {} } }), /saveReviewDecision/);
+});
+
+test("ingests collection snapshots only through a trusted reviewer ingestion context", async () => {
+  const base = memoryAdapter(initialState());
+  const calls = [];
+  const adapter = {
+    ...base,
+    async ingestCollection(input) {
+      calls.push(input);
+      return {
+        ...initialState(),
+        revision: 2,
+        snapshot: structuredClone(input.snapshot),
+        reviewQueue: createIntelligenceReviewQueue(input.snapshot),
+        sourceHealthHistory: null,
+        updatedBy: input.actorId,
+      };
+    },
+  };
+  const repository = createIntelligenceRepository({ adapter });
+  const saved = await repository.ingest({
+    context: await trustedContext("reviewer", "analyst-1", "intelligence.ingest"),
+    investigationId: "investigation-1",
+    snapshot,
+  });
+  assert.equal(saved.revision, 2);
+  assert.equal(saved.reviewQueue.entries.length, 1);
+  assert.equal(calls[0].workspaceId, "workspace-1");
+  assert.equal(calls[0].investigationId, "investigation-1");
+  assert.equal(calls[0].actorId, "analyst-1");
+  assert.deepEqual(calls[0].snapshot, snapshot);
+
+  const resolveEditor = createWorkspaceRequestContext({
+    verifySession: async () => ({ userId: "editor-1" }),
+    loadMembership: async ({ userId, workspaceId }) => ({
+      userId, workspaceId, role: "editor", status: "active",
+    }),
+  });
+  const editorResult = await resolveEditor({
+    request: {}, workspaceId: "workspace-1", action: "intelligence.ingest",
+  });
+  assert.equal(editorResult.ok, false);
+  assert.equal(editorResult.error, "forbidden");
+  await assert.rejects(repository.ingest({
+    context: await trustedContext("reviewer"),
+    investigationId: "investigation-1",
+    snapshot,
+  }), { code: "INVALID_REQUEST_CONTEXT" });
 });

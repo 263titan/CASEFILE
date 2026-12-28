@@ -48,6 +48,7 @@ export const WORKSPACE_ACTIONS = Object.freeze([
   "review.read",
   "review.submit",
   "review.decide",
+  "intelligence.ingest",
   "publication.request",
   "publication.release",
   "audit.read",
@@ -109,6 +110,7 @@ const permissions = Object.freeze({
   reviewer: new Set([
     ...readActions,
     "review.decide",
+    "intelligence.ingest",
     "audit.read",
   ]),
   reader: new Set(readActions),

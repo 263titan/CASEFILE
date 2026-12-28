@@ -304,6 +304,11 @@ jobs:
           PGPASSWORD: casefile-ci-only
         run: psql "postgresql://postgres@localhost:5432/casefile_test" -v ON_ERROR_STOP=1 -f platform/data/migrations/002_intelligence_review.sql
 
+      - name: Apply durable intelligence collection history migration
+        env:
+          PGPASSWORD: casefile-ci-only
+        run: psql "postgresql://postgres@localhost:5432/casefile_test" -v ON_ERROR_STOP=1 -f platform/data/migrations/003_intelligence_collection_history.sql
+
       - name: Verify tenant isolation and transaction context
         env:
           PGPASSWORD: casefile-ci-only
