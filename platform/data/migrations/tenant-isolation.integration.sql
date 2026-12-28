@@ -1,4 +1,4 @@
--- Live RLS regression suite. Run after 001_private_persistence.sql as a
+-- Live RLS regression suite. Run after 001_private_persistence.sql and 002_intelligence_review.sql as a
 -- database administrator. The application role is deliberately not an owner.
 CREATE ROLE casefile_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 
@@ -199,7 +199,7 @@ VALUES
    'intelligence.review.decided', 'intelligence_review_queue', 'case-a',
    now(), 'integration-review-request', 'Analyst review decision',
    '{"targetId":"source:item","decision":"dismiss"}'::jsonb);
-DO $
+DO $casefile_review$
 BEGIN
   IF (SELECT revision FROM casefile_intelligence_reviews
       WHERE workspace_id = '11111111-1111-4111-8111-111111111111'
@@ -211,13 +211,14 @@ BEGIN
     RAISE EXCEPTION 'Reviewer decision audit event was not persisted';
   END IF;
 END
-$;
+$casefile_review$;
 COMMIT;
 
 -- Investigator may read intelligence state but cannot decide reviews.
 BEGIN;
 SELECT set_config('casefile.actor_id', '99999999-9999-4999-8999-999999999999', true);
-DO $
+
+DO $casefile_investigator$
 BEGIN
   IF (SELECT count(*) FROM casefile_intelligence_reviews) <> 1 THEN
     RAISE EXCEPTION 'Investigator cannot read intelligence state';
@@ -231,7 +232,7 @@ BEGIN
     RAISE EXCEPTION 'Investigator unexpectedly changed review decisions';
   END IF;
 END
-$;
+$casefile_investigator$;
 ROLLBACK;
 
 RESET ROLE;
