@@ -92,22 +92,24 @@ export function createPostgresAuthSessionStore({
     return createHmac("sha256", sessionIdHashKey).update(id, "utf8").digest("hex");
   };
 
-  const encrypt = (value) => {
+  const encrypt = (value, idHash, userId) => {
     const serialized = JSON.stringify(value);
     if (typeof serialized !== "string" || Buffer.byteLength(serialized, "utf8") > 256 * 1024) {
       throw fail("Auth0 session payload exceeds the storage limit");
     }
     const nonce = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", key, nonce);
+    cipher.setAAD(Buffer.from(idHash + ":" + userId, "utf8"));
     const ciphertext = Buffer.concat([cipher.update(serialized, "utf8"), cipher.final()]);
     return { nonce, ciphertext, tag: cipher.getAuthTag() };
   };
 
-  const decrypt = (row) => {
+  const decrypt = (row, idHash) => {
     if (!Buffer.isBuffer(row.payload_ciphertext) || row.payload_ciphertext.length > 256 * 1024) {
       throw fail("Stored Auth0 session payload is invalid");
     }
     const decipher = createDecipheriv("aes-256-gcm", key, row.payload_nonce);
+    decipher.setAAD(Buffer.from(idHash + ":" + row.user_id, "utf8"));
     decipher.setAuthTag(row.payload_tag);
     const plaintext = Buffer.concat([decipher.update(row.payload_ciphertext), decipher.final()]);
     return JSON.parse(plaintext.toString("utf8"));
@@ -164,7 +166,6 @@ export function createPostgresAuthSessionStore({
       if (onlyIfExists && error.message === "Cannot persist an expired Auth0 session") return false;
       throw error;
     }
-    const encrypted = encrypt(stateData);
     const client = await pool.connect();
     let began = false;
     try {
@@ -178,6 +179,7 @@ export function createPostgresAuthSessionStore({
           began = false;
           return false;
         }
+        const encrypted = encrypt(stateData, idHash, userId);
         const updated = await client.query(
           "UPDATE casefile_auth_sessions AS sessions SET " +
           "payload_nonce = $4, payload_ciphertext = $5, payload_tag = $6, expires_at = $7, updated_at = $8 " +
@@ -199,6 +201,7 @@ export function createPostgresAuthSessionStore({
         );
       } else {
         userId = await createOrFindInternalUser(client, identity);
+        const encrypted = encrypt(stateData, idHash, userId);
         await client.query(
           "INSERT INTO casefile_auth_sessions " +
           "(session_id_hash, user_id, user_sub, idp_sid, payload_nonce, payload_ciphertext, payload_tag, expires_at, created_at, updated_at) " +
@@ -225,7 +228,7 @@ export function createPostgresAuthSessionStore({
       const idHash = hashId(id);
       const now = clock();
       const result = await pool.query(
-        "SELECT payload_nonce, payload_ciphertext, payload_tag, expires_at " +
+        "SELECT user_id, payload_nonce, payload_ciphertext, payload_tag, expires_at " +
         "FROM casefile_auth_sessions WHERE session_id_hash = $1 AND expires_at > $2",
         [idHash, now],
       );
@@ -236,7 +239,7 @@ export function createPostgresAuthSessionStore({
         );
         return undefined;
       }
-      return decrypt(result.rows[0]);
+      return decrypt(result.rows[0], idHash);
     },
 
     async set(id, stateData) {
