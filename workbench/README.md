@@ -40,9 +40,20 @@ The browser never supplies a trusted user ID or role. A workspace ID in the URL 
 
 **The authenticated account, workspace shell and investigation register are connected to durable private APIs.**
 
-Investigation rows and counts are fetched from the currently authorized workspace. Creating an investigation writes a draft record through the private API and PostgreSQL adapter, with server-generated identity, actor attribution, revision and audit event. The Intelligence inbox now reads persisted collection snapshots and analyst decisions through the authenticated workspace API. It never mixes fictional fixture records into the private operational view. A workspace/investigation with no ingested snapshot displays an explicit empty state; the scheduled collector's artifact still requires a trusted server-side ingestion handoff before it appears here.
+Investigation rows and counts are fetched from the currently authorized workspace. Creating
+an investigation writes a draft through the private API and PostgreSQL adapter, with
+server-generated identity, actor attribution, revision and audit event.
 
-The intelligence inbox now exposes persisted source provenance, source health, review status, and accountable accept/dismiss/duplicate decisions. Collection artifact ingestion into the selected workspace remains the next operational milestone, followed by evidence and claim management. All records are fetched from the server for the currently authorized workspace; no dossier IDs or investigation contents are hardcoded into the production UI.
+The Intelligence inbox reads persisted collection snapshots and analyst decisions through
+the authenticated workspace API. It never mixes fictional fixtures into the operational
+view. An investigation without an ingested snapshot displays an explicit empty state. The
+scheduled collector's artifact still requires a trusted server-side ingestion handoff.
+
+The intelligence inbox exposes persisted source provenance, source health, review status,
+and accountable accept/dismiss/duplicate decisions. Collection artifact ingestion into
+the selected workspace remains the next operational milestone, followed by evidence and
+claim management. Records are fetched for the authorized workspace; no dossier IDs or
+investigation contents are hardcoded into the production UI.
 
 ## Security boundary
 
