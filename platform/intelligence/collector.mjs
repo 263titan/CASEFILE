@@ -576,7 +576,9 @@ export async function collectIntelligence({
 
   const seen = new Set();
   let items = results.flatMap((result) => result.items).filter((item) => {
-    const key = normalizeDedupeUrl(item.url);
+    // Every validated KEV CVE is a distinct catalogue record. Do not let a
+    // matching URL in another feed silently suppress a vulnerability record.
+    const key = item.sourceId === "cisa-kev" ? item.id : normalizeDedupeUrl(item.url);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
