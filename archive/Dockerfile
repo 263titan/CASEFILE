@@ -20,7 +20,8 @@ RUN apk upgrade --no-cache && apk add --no-cache wget
 COPY archive/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=101:101 --from=build /workspace/archive/dist/ /usr/share/nginx/html/
 
-RUN chown -R 101:101 /usr/share/nginx/html
+RUN chown -R 101:101 /usr/share/nginx/html \
+    && nginx -t
 
 EXPOSE 8080
 
@@ -28,3 +29,6 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD wget -q --spider http://127.0.0.1:8080/ || exit 1
 
 USER 101:101
+
+ENTRYPOINT ["nginx"]
+CMD ["-g", "daemon off;"]
