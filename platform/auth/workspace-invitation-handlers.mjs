@@ -100,7 +100,7 @@ function renderCreatedPage(invitation) {
     <p>You have invited <strong>${escapeHtml(invitation.email)}</strong> to
     <strong>${escapeHtml(invitation.workspaceName)}</strong> with the
     <strong>${escapeHtml(invitation.role)}</strong> role.</p>
-    <p>Share this one-time invitation link with the intended recipient. It expires
+    <p>Share this single-acceptance invitation link with the intended recipient. It expires
     ${escapeHtml(new Date(invitation.expiresAt).toISOString())}. The link is shown only once.</p>
     <label for="invite-url">Invitation link</label>
     <input id="invite-url" type="text" readonly value="${escapeHtml(invitation.inviteUrl)}">
