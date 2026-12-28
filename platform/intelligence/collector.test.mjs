@@ -259,6 +259,7 @@ test("fails the complete CISA KEV source when any record is malformed or silentl
     (value) => { value.vulnerabilities[0].cveID = "invalid"; },
     (value) => { delete value.vulnerabilities[0].dueDate; },
     (value) => { value.vulnerabilities[0].knownRansomwareCampaignUse = "Maybe"; },
+    (value) => { value.vulnerabilities[0].dateAdded = "2026-02-31"; },
     (value) => { value.vulnerabilities.push({ ...value.vulnerabilities[0] }); value.count = 2; },
   ]) {
     const payload = structuredClone(valid);
