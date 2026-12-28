@@ -120,3 +120,42 @@ export async function createPrivateWorkspace({ request, pool, name } = {}) {
     };
   });
 }
+
+/**
+ * Returns workspace metadata only after the same server-side identity and
+ * active-membership policy used by private investigation APIs has authorized
+ * workspace.read for the exact requested tenant.
+ */
+export async function getWorkspaceSummary({ request, pool, workspaceId, resolveWorkspaceRequest } = {}) {
+  if (!pool || typeof pool.query !== "function" || typeof pool.connect !== "function") {
+    throw new TypeError("A PostgreSQL pool is required");
+  }
+  if (typeof resolveWorkspaceRequest !== "function") {
+    throw new TypeError("The trusted workspace request resolver is required");
+  }
+  const decision = await resolveWorkspaceRequest({
+    request,
+    workspaceId,
+    action: "workspace.read",
+  });
+  if (!decision.ok) return decision;
+
+  const workspace = await withActor(pool, decision.context.actorId, async (client) => {
+    const result = await client.query(
+      "SELECT id, name, kind, created_at FROM casefile_workspaces WHERE id = $1::uuid LIMIT 1",
+      [workspaceId],
+    );
+    if (!result.rows.length) return null;
+    const row = result.rows[0];
+    return {
+      id: row.id,
+      name: row.name,
+      kind: row.kind,
+      createdAt: row.created_at,
+      role: decision.context.role,
+    };
+  });
+  return workspace
+    ? { ok: true, workspace }
+    : { ok: false, status: 404, error: "workspace_not_found" };
+}
