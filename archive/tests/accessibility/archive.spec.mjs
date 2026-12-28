@@ -35,6 +35,22 @@ test("keyboard users can reach skip navigation and see focus", async ({ page }) 
   await expect(page.locator("#main")).toBeFocused();
 });
 
+test("open search dialog passes axe accessibility checks", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Search records/i }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  const violations = results.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact,
+    help: violation.help,
+    nodes: violation.nodes.map((node) => ({ target: node.target, summary: node.failureSummary })),
+  }));
+  expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
+});
+
 test("archive controls have accessible names and announce result changes", async ({ page }) => {
   await page.goto("/");
   const controls = page.locator("input, select, textarea, button");
