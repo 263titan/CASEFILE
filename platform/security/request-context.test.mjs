@@ -116,3 +116,16 @@ test("rejects malformed request context inputs before provider calls", async () 
   assert.equal((await resolve({ request, workspaceId, action: "" })).status, 400);
   assert.equal(verifyCount, 0);
 });
+
+test("distinguishes identity database outages from invalid sessions", async () => {
+  const resolve = createWorkspaceRequestContext({
+    verifySession: async () => {
+      const error = new Error("identity database unavailable");
+      error.code = "IDENTITY_STORE_UNAVAILABLE";
+      throw error;
+    },
+    loadMembership: async () => membership(),
+  });
+  const result = await resolve({ request, workspaceId, action: "investigation.read" });
+  assert.deepEqual(result, { ok: false, status: 503, error: "identity_store_unavailable" });
+});

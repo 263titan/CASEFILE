@@ -64,7 +64,10 @@ export function createWorkspaceRequestContext({
     let identity;
     try {
       identity = await verifySession(request);
-    } catch {
+    } catch (error) {
+      if (error?.code === "IDENTITY_STORE_UNAVAILABLE") {
+        return failure(503, "identity_store_unavailable");
+      }
       return failure(401, "unauthenticated");
     }
 

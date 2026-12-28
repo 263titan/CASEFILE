@@ -1,0 +1,20 @@
+{
+  "name": "@casefile/private-auth-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Private CASEFILE Auth0 identity and PostgreSQL session runtime.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@auth0/auth0-express": "1.0.1",
+    "express": "5.3.0",
+    "pg": "8.23.1",
+    "express-rate-limit": "8.7.6"
+  }
+}

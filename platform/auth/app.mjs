@@ -1,0 +1,203 @@
+import express from "express";
+import { rateLimit } from "express-rate-limit";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { createAuth0 } from "@auth0/auth0-express";
+import { Pool } from "pg";
+import { createIdentityProviderCatalogue } from "../security/identity-providers.mjs";
+import { createPostgresAuthSessionStore } from "./postgres-session-store.mjs";
+import { createAuthHandlers } from "./auth-handlers.mjs";
+import { createPrivateWorkspace, getWorkspaceSummary, listUserWorkspaces } from "./workspace-service.mjs";
+import { createAuth0WorkspaceResolver } from "./workspace-identity-resolver.mjs";
+
+const ACCOUNT_CSS = readFileSync(fileURLToPath(new URL("./account.css", import.meta.url)), "utf8");
+
+function required(env, key, minimumLength = 1) {
+  const value = env[key];
+  if (typeof value !== "string" || value.length < minimumLength) {
+    throw new Error("Missing or invalid required configuration: " + key);
+  }
+  return value;
+}
+
+function parseConnections(value) {
+  if (!value) return [];
+  return value.split(",").map((item) => item.trim()).filter(Boolean);
+}
+
+export function createCasefileAuthServer({
+  env = process.env,
+  PoolClass = Pool,
+  createAuth0Middleware = createAuth0,
+} = {}) {
+  const appBaseUrl = new URL(required(env, "APP_BASE_URL"));
+  if (appBaseUrl.protocol !== "https:" && appBaseUrl.hostname !== "localhost") {
+    throw new Error("APP_BASE_URL must use HTTPS outside localhost");
+  }
+  if (appBaseUrl.username || appBaseUrl.password || appBaseUrl.pathname !== "/" || appBaseUrl.search || appBaseUrl.hash) {
+    throw new Error("APP_BASE_URL must be an origin without a path, query or fragment");
+  }
+
+  const domain = required(env, "AUTH0_DOMAIN");
+  const domainUrl = new URL("https://" + domain);
+  if (domainUrl.hostname !== domain || domainUrl.pathname !== "/" || domainUrl.port || domainUrl.username || domainUrl.password) {
+    throw new Error("AUTH0_DOMAIN must be a hostname without scheme, port or path");
+  }
+  if (appBaseUrl.hostname !== "localhost" && env.PGSSL !== "require") {
+    throw new Error("PGSSL=require is mandatory outside localhost");
+  }
+  const databaseUrl = new URL(required(env, "DATABASE_URL"));
+  if (!["postgres:", "postgresql:"].includes(databaseUrl.protocol)) {
+    throw new Error("DATABASE_URL must use PostgreSQL");
+  }
+  const clientId = required(env, "AUTH0_CLIENT_ID");
+  const clientSecret = required(env, "AUTH0_CLIENT_SECRET");
+  const sessionSecret = required(env, "AUTH0_SESSION_SECRET", 64);
+  const encryptionKey = required(env, "CASEFILE_SESSION_ENCRYPTION_KEY");
+  const catalogue = createIdentityProviderCatalogue({
+    auth0Domain: domain,
+    auth0ClientId: clientId,
+    enabledConnections: parseConnections(env.AUTH0_ENABLED_CONNECTIONS),
+    openAIClientId: env.OPENAI_SIGNIN_CLIENT_ID,
+    openAIApprovalStatus: env.OPENAI_SIGNIN_APPROVAL_STATUS,
+    openAIRedirectUri: env.OPENAI_SIGNIN_REDIRECT_URI,
+  });
+
+  const pool = new PoolClass({
+    connectionString: databaseUrl,
+    max: 12,
+    connectionTimeoutMillis: 5000,
+    idleTimeoutMillis: 30000,
+    statement_timeout: 10000,
+    application_name: "casefile-private-auth",
+    ...(env.PGSSL === "require" ? { ssl: { rejectUnauthorized: true } } : {}),
+  });
+  const resolveWorkspaceRequest = createAuth0WorkspaceResolver({ pool });
+  const sessionStore = createPostgresAuthSessionStore({
+    pool,
+    encryptionKey,
+    absoluteDurationSeconds: 3 * 24 * 60 * 60,
+    inactivityDurationSeconds: 12 * 60 * 60,
+  });
+
+  const trustProxyHops = Number(env.TRUST_PROXY_HOPS ?? 0);
+  if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0 || trustProxyHops > 5) {
+    throw new Error("TRUST_PROXY_HOPS must be an integer between 0 and 5");
+  }
+  const app = express();
+  app.set("trust proxy", trustProxyHops);
+  const authRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
+  const accountReadRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
+  const workspaceReadRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
+  const workspaceWriteRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
+  const healthRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
+  app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.set({
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "x-frame-options": "DENY",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "permissions-policy": "camera=(), microphone=(), geolocation=()",
+      ...(appBaseUrl.protocol === "https:" ? { "strict-transport-security": "max-age=31536000" } : {}),
+    });
+    next();
+  });
+
+  app.use(createAuth0Middleware({
+    domain,
+    clientId,
+    clientSecret,
+    appBaseUrl: appBaseUrl.origin,
+    sessionSecret,
+    sessionStore,
+    mountRoutes: true,
+    routes: { login: "/auth/sdk-login", logout: "/auth/sdk-logout" },
+    sessionConfiguration: {
+      absoluteDuration: 3 * 24 * 60 * 60,
+      inactivityDuration: 12 * 60 * 60,
+      rolling: true,
+      cookie: {
+        name: "casefile_session",
+        secure: appBaseUrl.protocol === "https:",
+        sameSite: "lax",
+        path: "/",
+      },
+    },
+  }));
+
+  const handlers = createAuthHandlers({ catalogue, appBaseUrl: appBaseUrl.origin, pool });
+  app.get("/", (_req, res) => res.redirect(303, "/account"));
+  app.get("/account.css", (_req, res) => {
+    res.set({ "cache-control": "public, max-age=300", "content-type": "text/css; charset=utf-8" });
+    res.send(ACCOUNT_CSS);
+  });
+  app.get("/account", accountReadRateLimit, handlers.account);
+  app.get("/auth/start/:method", authRateLimit, handlers.startLogin);
+  app.post("/auth/logout", authRateLimit, handlers.logout);
+  app.get("/api/session", accountReadRateLimit, handlers.session);
+  app.get("/api/workspaces/:workspaceId", workspaceReadRateLimit, async (req, res) => {
+    try {
+      const result = await getWorkspaceSummary({
+        request: req,
+        pool,
+        workspaceId: req.params.workspaceId,
+        resolveWorkspaceRequest,
+      });
+      if (!result.ok) return res.set("cache-control", "no-store").status(result.status).json({ error: result.error });
+      return res.set("cache-control", "private, no-store").status(200).json({ data: result.workspace });
+    } catch {
+      return res.set("cache-control", "no-store").status(503).json({ error: "workspace_service_unavailable" });
+    }
+  });
+  app.get("/api/workspaces", workspaceReadRateLimit, async (req, res) => {
+    try {
+      const workspaces = await listUserWorkspaces({ request: req, pool });
+      return res.set("cache-control", "private, no-store").status(200).json({ data: workspaces });
+    } catch (error) {
+      const status = error.code === "UNAUTHENTICATED" ? 401 : 503;
+      return res.set("cache-control", "no-store").status(status).json({ error: status === 401 ? "unauthenticated" : "workspace_service_unavailable" });
+    }
+  });
+  app.post("/api/workspaces", workspaceWriteRateLimit, express.urlencoded({ extended: false, limit: "2kb" }), express.json({ limit: "2kb", strict: true }), async (req, res) => {
+    if (req.get("origin") !== appBaseUrl.origin) return res.status(403).send("Request origin rejected.");
+    if (!req.is("application/json") && !req.is("application/x-www-form-urlencoded")) return res.status(415).send("A supported request content type is required.");
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => key !== "name")) {
+      return res.status(400).send("Workspace request is invalid.");
+    }
+    try {
+      const workspace = await createPrivateWorkspace({ request: req, pool, name: body.name });
+      res.set("cache-control", "private, no-store");
+      if ((req.get("accept") ?? "").includes("text/html")) return res.redirect(303, "/account?notice=workspace-created");
+      return res.status(201).json({ data: workspace });
+    } catch (error) {
+      const status = error.code === "UNAUTHENTICATED" ? 401 : error.code === "INVALID_WORKSPACE_NAME" ? 400 : error.code === "42501" ? 403 : 503;
+      return res.set("cache-control", "no-store").status(status).json({ error: status === 401 ? "unauthenticated" : status === 400 ? "invalid_workspace_name" : status === 403 ? "forbidden" : "workspace_creation_unavailable" });
+    }
+  });
+
+  app.get("/health", healthRateLimit, (_req, res) => {
+    res.set("cache-control", "no-store").status(200).json({ status: "ok" });
+  });
+  app.get("/ready", healthRateLimit, async (_req, res) => {
+    try {
+      await pool.query("SELECT 1");
+      return res.set("cache-control", "no-store").status(200).json({ status: "ready" });
+    } catch {
+      return res.set("cache-control", "no-store").status(503).json({ status: "unavailable" });
+    }
+  });
+
+  app.use((error, _req, res, next) => {
+    // Never return provider errors, tokens, database messages or stack traces.
+    if (res.headersSent) return next(error);
+    res.set("cache-control", "no-store");
+    if (error?.type === "entity.too.large") return res.status(413).send("Request is too large.");
+    if (error?.type === "entity.parse.failed" || error?.status === 400) return res.status(400).send("Request body is invalid.");
+    return res.status(503).send("The identity service could not complete this request. Please try again.");
+  });
+
+  return Object.freeze({ app, pool, catalogue, sessionStore, resolveWorkspaceRequest });
+}

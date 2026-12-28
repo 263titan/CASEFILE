@@ -1,0 +1,234 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createCasefileAuthServer } from "./app.mjs";
+
+const appBaseUrl = "https://workbench.casefile.example";
+
+function fakePool() {
+  const calls = [];
+  return {
+    calls,
+    async query(sql, values = []) {
+      calls.push({ sql, values });
+      if (sql === "SELECT 1") return { rows: [{ "?column?": 1 }] };
+      if (sql.startsWith("SELECT identity.user_id")) return { rows: [{ user_id: "8d7d2c9c-8b91-4a7a-8d2c-7e4d9c2a1234" }] };
+      throw new Error("Unexpected query: " + sql);
+    },
+    async connect() {
+      return {
+        async query(sql, values = []) {
+          calls.push({ sql, values });
+          if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK" || sql.startsWith("SELECT set_config")) return { rows: [] };
+          if (sql.startsWith("SELECT workspace.id")) return { rows: [] };
+          if (sql.startsWith("INSERT INTO casefile_workspaces")) return { rows: [{ id: values[0], name: values[1], kind: "individual", created_at: new Date("2026-12-28T12:00:00.000Z") }] };
+          if (sql.startsWith("INSERT INTO casefile_workspace_memberships") || sql.startsWith("INSERT INTO casefile_audit_events")) return { rows: [] };
+          throw new Error("Unexpected client query: " + sql);
+        },
+        release() {},
+      };
+    },
+    async end() {},
+  };
+}
+
+function createHarness() {
+  let config;
+  let loginOptions;
+  const pool = fakePool();
+  const { app } = createCasefileAuthServer({
+    env: {
+      APP_BASE_URL: appBaseUrl,
+      AUTH0_DOMAIN: "casefile.example.auth0.com",
+      AUTH0_CLIENT_ID: "public-client-id",
+      AUTH0_CLIENT_SECRET: "private-client-secret",
+      AUTH0_SESSION_SECRET: "a".repeat(64),
+      CASEFILE_SESSION_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+      DATABASE_URL: "postgresql://private.invalid/casefile",
+      PGSSL: "require",
+      AUTH0_ENABLED_CONNECTIONS: "github,google-oauth2,facebook,Username-Password-Authentication",
+    },
+    PoolClass: class { constructor() { return pool; } },
+    createAuth0Middleware(options) {
+      config = options;
+      return (req, res, next) => {
+        req.auth0 = {
+          client: {
+            async getSession() {
+              return { user: { sub: "github|123", name: "Researcher", email: "r@example.org", email_verified: true } };
+            },
+            async startInteractiveLogin(options) {
+              loginOptions = options;
+              return new URL("https://casefile.example.auth0.com/authorize?state=opaque");
+            },
+            async completeInteractiveLogin() {},
+            async logout(options) {
+              return new URL("https://casefile.example.auth0.com/v2/logout?returnTo=" + encodeURIComponent(options.returnTo));
+            },
+          },
+        };
+        next();
+      };
+    },
+  });
+  return { app, pool, getConfig: () => config, getLoginOptions: () => loginOptions };
+}
+
+async function withServer(app, operation) {
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  const address = server.address();
+  try {
+    return await operation("http://127.0.0.1:" + address.port);
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+}
+
+test("runtime configures stateful Auth0 sessions and secure cookie policy", () => {
+  const harness = createHarness();
+  const config = harness.getConfig();
+  assert.equal(config.mountRoutes, true);
+  assert.deepEqual(config.routes, { login: "/auth/sdk-login", logout: "/auth/sdk-logout" });
+  assert.equal(config.domain, "casefile.example.auth0.com");
+  assert.equal(config.sessionStore && typeof config.sessionStore.get, "function");
+  assert.equal(config.sessionStore && typeof config.sessionStore.set, "function");
+  assert.equal(config.sessionStore && typeof config.sessionStore.delete, "function");
+  assert.equal(config.sessionStore && typeof config.sessionStore.deleteByLogoutToken, "function");
+  assert.equal(config.sessionStore && typeof config.sessionStore.update, "function");
+  assert.equal(config.sessionConfiguration.absoluteDuration, 3 * 24 * 60 * 60);
+  assert.equal(config.sessionConfiguration.inactivityDuration, 12 * 60 * 60);
+  assert.equal(config.sessionConfiguration.cookie.secure, true);
+  assert.equal(config.sessionConfiguration.cookie.sameSite, "lax");
+  assert.equal(config.sessionConfiguration.cookie.path, "/");
+  assert.equal(config.sessionConfiguration.cookie.name, "casefile_session");
+});
+
+test("private account screen, login redirect, profile and logout are mounted", async () => {
+  const harness = createHarness();
+  await withServer(harness.app, async (origin) => {
+    const account = await fetch(origin + "/account?mode=signup");
+    const html = await account.text();
+    assert.equal(account.status, 200);
+    assert.match(html, /Create your account/);
+    assert.match(html, /Researcher/);
+    assert.match(html, /Sign out/);
+    assert.match(html, /Create private workspace/);
+    assert.match(account.headers.get("cache-control"), /no-store/);
+    assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspaces")).length, 0);
+
+    const login = await fetch(origin + "/auth/start/github?mode=signup", { redirect: "manual" });
+    assert.equal(login.status, 303);
+    assert.match(login.headers.get("location"), /casefile\.example\.auth0\.com/);
+    assert.equal(harness.getLoginOptions().authorizationParams.connection, "github");
+    assert.equal(harness.getLoginOptions().authorizationParams.screen_hint, "signup");
+
+    const profile = await fetch(origin + "/api/session");
+    const profileBody = await profile.json();
+    assert.equal(profile.status, 200);
+    assert.equal(profileBody.data.emailVerified, true);
+    assert.doesNotMatch(JSON.stringify(profileBody), /accessToken|refreshToken|clientSecret/);
+
+    const logout = await fetch(origin + "/auth/logout", {
+      method: "POST",
+      headers: { origin: appBaseUrl, "content-type": "application/x-www-form-urlencoded" },
+      body: "",
+      redirect: "manual",
+    });
+    assert.equal(logout.status, 303);
+  });
+});
+
+test("workspace creation is an explicit same-origin action and creates owner membership", async () => {
+  const harness = createHarness();
+  await withServer(harness.app, async (origin) => {
+    const response = await fetch(origin + "/api/workspaces", {
+      method: "POST",
+      headers: {
+        origin: appBaseUrl,
+        accept: "text/html",
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: "name=My+Private+Workspace",
+      redirect: "manual",
+    });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), "/account?notice=workspace-created");
+    assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspaces")).length, 1);
+    assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspace_memberships")).length, 1);
+    assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_audit_events")).length, 1);
+  });
+});
+
+test("rejects cross-origin and over-posted workspace creation", async () => {
+  const harness = createHarness();
+  await withServer(harness.app, async (origin) => {
+    const crossOrigin = await fetch(origin + "/api/workspaces", {
+      method: "POST",
+      headers: { origin: "https://attacker.example", "content-type": "application/json" },
+      body: JSON.stringify({ name: "Private" }),
+    });
+    assert.equal(crossOrigin.status, 403);
+    const overPosted = await fetch(origin + "/api/workspaces", {
+      method: "POST",
+      headers: { origin: appBaseUrl, "content-type": "application/json" },
+      body: JSON.stringify({ name: "Private", role: "owner", workspaceId: "attacker-choice" }),
+    });
+    assert.equal(overPosted.status, 400);
+    assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspaces")).length, 0);
+  });
+});
+
+test("rate limits repeated private workspace creation requests", async () => {
+  const harness = createHarness();
+  await withServer(harness.app, async (origin) => {
+    let last;
+    for (let index = 0; index < 6; index += 1) {
+      last = await fetch(origin + "/api/workspaces", {
+        method: "POST",
+        headers: {
+          origin: appBaseUrl,
+          "content-type": "application/x-www-form-urlencoded",
+          accept: "application/json",
+        },
+        body: "name=Workspace+" + index,
+      });
+    }
+    assert.equal(last.status, 429);
+    assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspaces")).length, 5);
+  });
+});
+
+test("health endpoint reports database connectivity without exposing configuration", async () => {
+  const harness = createHarness();
+  await withServer(harness.app, async (origin) => {
+    const response = await fetch(origin + "/health");
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { status: "ok" });
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    const readiness = await fetch(origin + "/ready");
+    assert.equal(readiness.status, 200);
+    assert.deepEqual(await readiness.json(), { status: "ready" });
+  });
+});
+
+test("rejects insecure non-local origins and incomplete production configuration", () => {
+  assert.throws(() => createCasefileAuthServer({
+    env: {
+      APP_BASE_URL: "http://workbench.casefile.example",
+      AUTH0_DOMAIN: "casefile.example.auth0.com",
+      AUTH0_CLIENT_ID: "client",
+      AUTH0_CLIENT_SECRET: "secret",
+      AUTH0_SESSION_SECRET: "a".repeat(64),
+      CASEFILE_SESSION_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
+      DATABASE_URL: "postgresql://private.invalid/casefile",
+      PGSSL: "require",
+    },
+    PoolClass: class {},
+    createAuth0Middleware: () => (req, res, next) => next(),
+  }), /HTTPS/);
+  assert.throws(() => createCasefileAuthServer({
+    env: { APP_BASE_URL: appBaseUrl },
+    PoolClass: class {},
+    createAuth0Middleware: () => (req, res, next) => next(),
+  }), /AUTH0_DOMAIN/);
+});
