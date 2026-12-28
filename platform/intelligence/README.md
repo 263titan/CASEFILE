@@ -8,6 +8,16 @@ The initial source set includes CISA cybersecurity advisories, UK NCSC reports, 
 
 The collector supports RSS/Atom and JSON catalogues. Feed entries are deduplicated by normalized URL, including removal of common tracking parameters. They retain publisher, source URL, collection timestamp, valid publication timestamps, and provenance.
 
+### CISA Known Exploited Vulnerabilities catalogue
+
+The CISA KEV source is fetched from the registered CISA catalogue endpoint during each scheduled collection. A successful response must include the catalogue title, version, release timestamp, declared record count, and a complete vulnerabilities array whose length exactly matches the declared count. The parser fails the source rather than silently truncating, skipping malformed CVE records, or accepting duplicate CVE identifiers.
+
+Each normalized KEV item retains a structured `vulnerability` object: CVE identifier, vendor, product, vulnerability name, date added, description, required action, due date, known-ransomware-campaign-use classification, notes, CWE identifiers, and the optional CASEFILE forensic-triage field when the source supplies it. Catalogue version and release timestamp are retained in item provenance; the source health record retains the catalogue-level metadata and reconciled record counts.
+
+`kev-diff.mjs` compares two complete successful snapshots and deterministically reports added, updated, and removed CVE records, including the fields changed on updates. A removal means only that a record is absent from the newer catalogue; it must never be interpreted as evidence that a vulnerability has been fixed or is no longer exploited.
+
+The diff module is a deterministic comparison primitive. The scheduled workflow currently does not persist a private cross-run baseline or publish a durable change history. That requires a durable, access-controlled snapshot repository and transactional audit integration; short-lived workflow artifacts are not a historical database.
+
 Invalid dates and malformed catalogue entries do not discard otherwise valid records. Article metadata enrichment is limited to configured source hosts, applies robots.txt rules, and does not follow links from article pages.
 
 Source definitions and options are validated before network access. Fetches have explicit timeouts and streamed byte limits; redirects and IP-literal destinations are rejected. The parser bounds records per source and metadata fetches per run.
