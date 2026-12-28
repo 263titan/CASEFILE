@@ -33,6 +33,7 @@ document.querySelectorAll("[data-go]").forEach((button) => {
 });
 
 let activeWorkspaceId = null;
+let activeWorkspaceRole = null;
 let investigations = [];
 let nextInvestigationCursor = null;
 let loadingInvestigationPage = false;
@@ -475,7 +476,7 @@ function renderIntelligenceInbox() {
     link.className = "intelligence-source-link";
     article.append(meta, title, summary, footer, link);
 
-    if (item.reviewStatus === "pending") {
+    if (item.reviewStatus === "pending" && activeWorkspaceRole === "reviewer") {
       const rationale = document.createElement("textarea");
       rationale.className = "intel-rationale";
       rationale.maxLength = 4000;
@@ -517,6 +518,11 @@ function renderIntelligenceInbox() {
       ));
       actions.append(duplicateTarget, duplicateButton);
       article.append(rationale, actions);
+    } else if (item.reviewStatus === "pending") {
+      const notice = document.createElement("p");
+      notice.className = "intelligence-summary";
+      notice.textContent = "Read-only view. An active reviewer membership is required to record a decision.";
+      article.append(notice);
     } else if (item.decision) {
       const decision = document.createElement("p");
       decision.className = "intelligence-summary";
@@ -670,6 +676,7 @@ async function loadAuthenticatedWorkspaceContext() {
     if (avatar) avatar.textContent = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("en-US");
     if (workspaceName) workspaceName.textContent = workspace.data.name;
     if (workspaceKind) workspaceKind.textContent = workspace.data.kind + " workspace · " + workspace.data.role;
+    activeWorkspaceRole = workspace.data.role;
     if (status) status.textContent = "WORKSPACE ACCESS VERIFIED";
     if (detail) detail.textContent = "Role: " + workspace.data.role + " · Membership active";
     activeWorkspaceId = workspaceId;
