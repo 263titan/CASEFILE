@@ -40,6 +40,7 @@ let loadingInvestigationPage = false;
 const researchRecords = { source: [], claim: [], evidence: [] };
 const researchCursors = { source: null, claim: null, evidence: null };
 const researchLoading = { source: false, claim: false, evidence: false };
+const researchControllers = { source: null, claim: null, evidence: null };
 const researchPaths = { source: "sources", claim: "claims", evidence: "evidence" };
 
 const search = document.querySelector("#investigation-search");
@@ -129,7 +130,9 @@ function renderResearchRecordList(type) {
 async function loadResearchRecords(type, { append = false } = {}) {
   if (!activeWorkspaceId || !activeInvestigationId || researchLoading[type]) return;
   researchLoading[type] = true;
-  const loadMore = document.querySelector("#load-more-" + type + "s");
+  const controller = new AbortController();
+  researchControllers[type] = controller;
+  const loadMore = document.querySelector("#load-more-" + researchPaths[type]);
   if (loadMore) loadMore.disabled = true;
   try {
     const query = new URLSearchParams({ limit: "100" });
@@ -137,8 +140,9 @@ async function loadResearchRecords(type, { append = false } = {}) {
     const path = "/api/workspaces/" + encodeURIComponent(activeWorkspaceId)
       + "/investigations/" + encodeURIComponent(activeInvestigationId) + "/" + researchPaths[type];
     const response = await fetch(path + "?" + query.toString(), {
-      credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" },
+      credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" }, signal: controller.signal,
     });
+    if (controller.signal.aborted || researchControllers[type] !== controller) return;
     if (response.status === 401) {
       window.location.replace("/account?mode=login&returnTo=%2F");
       return;
@@ -155,17 +159,23 @@ async function loadResearchRecords(type, { append = false } = {}) {
     }
     researchCursors[type] = payload.data.nextCursor || null;
     renderResearchRecordList(type);
-  } catch {
-    const container = document.querySelector("#" + type + "-records");
-    if (container) container.textContent = "This record collection is temporarily unavailable. Retry loading the investigation.";
+  } catch (error) {
+    if (error.name !== "AbortError" && researchControllers[type] === controller) {
+      const container = document.querySelector("#" + type + "-records");
+      if (container) container.textContent = "This record collection is temporarily unavailable. Retry loading the investigation.";
+    }
   } finally {
-    researchLoading[type] = false;
-    if (loadMore) loadMore.disabled = false;
+    if (researchControllers[type] === controller) {
+      researchLoading[type] = false;
+      if (loadMore) loadMore.disabled = false;
+    }
   }
 }
 
 async function loadInvestigationRecords() {
   for (const type of ["source", "claim", "evidence"]) {
+    researchControllers[type]?.abort();
+    researchLoading[type] = false;
     researchRecords[type] = [];
     researchCursors[type] = null;
   }
