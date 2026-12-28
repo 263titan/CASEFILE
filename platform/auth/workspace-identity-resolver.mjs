@@ -1,3 +1,4 @@
+import { ensureAuthenticatedIdentity } from "./identity-provisioning.mjs";
 import { createWorkspaceRequestContext } from "../security/request-context.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -14,25 +15,13 @@ export function createAuth0WorkspaceResolver({ pool } = {}) {
 
   return createWorkspaceRequestContext({
     async verifySession(request) {
-      const session = await request?.auth0?.client?.getSession();
-      const subject = session?.user?.sub ?? session?.userInfo?.sub;
-      if (typeof subject !== "string" || !subject.trim() || subject.length > 255) return null;
-      let result;
       try {
-        result = await pool.query(
-          "SELECT identity.user_id FROM casefile_user_identities AS identity JOIN casefile_users AS users ON users.id = identity.user_id WHERE identity.subject = $1 AND users.disabled_at IS NULL ORDER BY identity.created_at ASC LIMIT 2",
-          [subject],
-        );
-      } catch {
-        const error = new Error("CASEFILE identity store is unavailable");
-        error.code = "IDENTITY_STORE_UNAVAILABLE";
+        return { userId: await ensureAuthenticatedIdentity({ request, pool }) };
+      } catch (error) {
+        if (error?.code === "UNAUTHENTICATED") return null;
         throw error;
       }
-      // Auth0 subjects are globally unique within the configured tenant. More
-      // than one mapping is a data-integrity failure, never an arbitrary pick.
-      if (result.rows.length !== 1 || !UUID.test(result.rows[0].user_id)) return null;
-      return { userId: result.rows[0].user_id };
-    },
+    },,
 
     async loadMembership({ userId, workspaceId }) {
       if (!UUID.test(userId) || !UUID.test(workspaceId)) return null;
