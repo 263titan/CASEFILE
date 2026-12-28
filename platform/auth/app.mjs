@@ -79,7 +79,9 @@ export function createCasefileAuthServer({
     appBaseUrl: appBaseUrl.origin,
     sessionSecret,
     sessionStore,
-    mountRoutes: false,
+    mountRoutes: true,
+    routes: { login: false, logout: false },
+    backchannelLogout: true,
     session: {
       absoluteDuration: 3 * 24 * 60 * 60,
       inactivityDuration: 12 * 60 * 60,
@@ -101,7 +103,6 @@ export function createCasefileAuthServer({
   });
   app.get("/account", handlers.account);
   app.get("/auth/start/:method", handlers.startLogin);
-  app.get("/auth/callback", handlers.callback);
   app.post("/auth/logout", handlers.logout);
   app.get("/api/session", handlers.session);
 
