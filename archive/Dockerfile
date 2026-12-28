@@ -4,6 +4,7 @@ WORKDIR /workspace
 
 COPY archive/ ./archive/
 COPY packages/ ./packages/
+COPY platform/intelligence/ ./platform/intelligence/
 
 RUN npm --prefix archive ci --no-audit --no-fund
 RUN npm --prefix archive run validate:publication
