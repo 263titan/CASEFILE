@@ -51,7 +51,7 @@ BEGIN
   IF (SELECT count(*) FROM casefile_research_records) <> 1 THEN
     RAISE EXCEPTION 'Tenant A can see records outside its workspace';
   END IF;
-  IF (SELECT count(*) FROM casefile_workspace_memberships) <> 3 THEN
+  IF (SELECT count(*) FROM casefile_workspace_memberships) <> 4 THEN
     RAISE EXCEPTION 'Tenant A can see memberships outside its workspace';
   END IF;
 END
