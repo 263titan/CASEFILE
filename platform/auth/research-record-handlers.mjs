@@ -44,7 +44,8 @@ function validHttpUrl(value) {
   if (value === undefined || value === null || value === "") return true;
   if (typeof value !== "string" || value.length > 2048) return false;
   try {
-    return ["http:", "https:"].includes(new URL(value).protocol);
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password;
   } catch {
     return false;
   }
