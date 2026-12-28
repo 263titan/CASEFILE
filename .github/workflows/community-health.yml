@@ -36,6 +36,7 @@ jobs:
             SECURITY.md
             SUPPORT.md
             ACCESSIBILITY.md
+            ACCESSIBILITY-ISSUES.md
             LICENSE
             .github/PULL_REQUEST_TEMPLATE.md
             .github/ISSUE_TEMPLATE/config.yml
@@ -62,4 +63,6 @@ jobs:
           grep -q "Problem or use case" .github/ISSUE_TEMPLATE/feature_request.yml
           grep -q "WCAG 2.2 Level AA" ACCESSIBILITY.md
           grep -q "does not itself certify WCAG conformance" ACCESSIBILITY.md
+          grep -q "Confirmed defects" ACCESSIBILITY-ISSUES.md
+          grep -q "CF-A11Y-NNN" ACCESSIBILITY-ISSUES.md
           echo "All required community-health files and safety notices are present."
