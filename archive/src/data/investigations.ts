@@ -1,4 +1,4 @@
-import { isPubliclyPublishable } from "./publication-eligibility";
+import { isPubliclyPublishable, sortPublications } from "./publication-eligibility";
 export type Investigation = {
   id: string;
   slug: string;
@@ -23,7 +23,7 @@ const records = Object.values(
 // The public site is a release surface, not a research workspace.
 // Discover records from the dossier directory; publish only records that pass
 // the shared, fail-closed editorial eligibility policy.
-export const investigations = records.filter(isPubliclyPublishable);
+export const investigations = sortPublications(records.filter(isPubliclyPublishable));
 
 export function getInvestigation(slug: string) {
   return investigations.find((item) => item.slug === slug);
