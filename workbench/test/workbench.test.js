@@ -91,5 +91,5 @@ test("intelligence inbox is explicit when no workspace collection exists", () =>
   assert.match(html, /Only collection snapshots stored for the selected investigation are shown/i);
   assert.match(app, /No collection snapshot has been ingested into this investigation yet/i);
   assert.match(html, /Accepting a report creates an unverified lead/i);
-  assert.match(readme, /collector-to-workspace ingestion/i);
+  assert.match(readme, /Collection artifact ingestion into/i);
 });
