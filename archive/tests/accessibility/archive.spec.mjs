@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const routes = ["/", "/breach-check/", "/intelligence/", "/methodology/"];
+const routes = ["/", "/breach-check/", "/intelligence/", "/methodology/", "/crime-watch/", "/workspace/"];
 
 for (const route of routes) {
   test(`axe WCAG 2.2 AA scan: ${route}`, async ({ page }) => {
