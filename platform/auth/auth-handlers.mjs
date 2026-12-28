@@ -25,7 +25,14 @@ export function createAuthHandlers({ catalogue, appBaseUrl } = {}) {
   }
 
   return Object.freeze({
-    account(req, res) {
+    async account(req, res, next) {
+      let user = null;
+      try {
+        const session = await req.auth0?.client?.getSession();
+        user = session?.user ?? null;
+      } catch (error) {
+        return next(error);
+      }
       const mode = req.query.mode === "signup" ? "signup" : "login";
       const notice = req.query.notice === "signed-out"
         ? "signed-out"
@@ -42,7 +49,7 @@ export function createAuthHandlers({ catalogue, appBaseUrl } = {}) {
         "x-frame-options": "DENY",
         "content-security-policy": "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
       });
-      return res.status(200).send(renderAccountPage({ catalogue, mode, notice }));
+      return res.status(200).send(renderAccountPage({ catalogue, mode, notice, user }));
     },
 
     async startLogin(req, res, next) {
