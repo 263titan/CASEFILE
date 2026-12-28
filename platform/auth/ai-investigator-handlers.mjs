@@ -90,7 +90,7 @@ export function createAIInvestigatorHandlers({ pool, resolveWorkspaceRequest, in
       }
       let client;
       try {
-        const decision = await scoped(req, "investigation.update");
+        const decision = await scoped(req, "review.decide");
         if (!decision.ok) return send(res, decision.status, { error: decision.error });
         client = await pool.connect();
         await client.query("BEGIN");
