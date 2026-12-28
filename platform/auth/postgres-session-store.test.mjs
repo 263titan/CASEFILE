@@ -120,6 +120,22 @@ test("does not silently merge two provider identities that share an email addres
   assert.equal(pool.users.size, 2);
 });
 
+test("uses the canonical subject prefix rather than mutable linked-identity array order", async () => {
+  const pool = fakePool();
+  const store = createPostgresAuthSessionStore({ pool, encryptionKey: randomBytes(32), clock: () => now });
+  await store.set("canonical-subject-session-reference", {
+    user: {
+      sub: "google-oauth2|canonical-subject",
+      identities: [{ provider: "github", user_id: "linked-provider-user" }],
+      email: "canonical@example.org",
+      email_verified: true,
+    },
+    expiresAt: Math.floor(now.getTime() / 1000) + 3600,
+  });
+  assert.equal(pool.identities.has("google-oauth2|google-oauth2|canonical-subject"), true);
+  assert.equal(pool.identities.has("github|google-oauth2|canonical-subject"), false);
+});
+
 test("reuses the same internal identity on subsequent logins", async () => {
   const pool = fakePool();
   const store = createPostgresAuthSessionStore({ pool, encryptionKey: randomBytes(32), clock: () => now });
