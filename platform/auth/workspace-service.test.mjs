@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createPrivateWorkspace, listUserWorkspaces } from "./workspace-service.mjs";
+import { createPrivateWorkspace, getWorkspaceSummary, listUserWorkspaces } from "./workspace-service.mjs";
 
 const userId = "8d7d2c9c-8b91-4a7a-8d2c-7e4d9c2a1234";
 const workspaceId = "4c3c7d2b-4e6a-4f1e-8b4d-5c9a1b2d3456";
@@ -21,6 +21,7 @@ function fakePool({ workspaces = [] } = {}) {
           if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK"
             || sql.startsWith("SELECT set_config")) return { rows: [] };
           if (sql.startsWith("SELECT workspace.id")) return { rows: workspaces };
+          if (sql.startsWith("SELECT id, name, kind, created_at FROM casefile_workspaces")) return { rows: [{ id: workspaceId, name: "Private casework", kind: "individual", created_at: new Date("2026-12-28T12:00:00.000Z") }] };
           if (sql.startsWith("INSERT INTO casefile_workspaces")) {
             return { rows: [{ id: values[0], name: values[1], kind: "individual", created_at: new Date("2026-12-28T12:00:00.000Z") }] };
           }
@@ -60,6 +61,38 @@ test("workspace creation is explicit and atomically inserts owner membership and
   assert.equal(pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspace_memberships")).length, 1);
   assert.equal(pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_audit_events")).length, 1);
   assert.equal(pool.calls.at(-1).sql, "COMMIT");
+});
+
+test("workspace detail requires a trusted membership decision before querying tenant data", async () => {
+  const pool = fakePool();
+  let decisionInput;
+  const result = await getWorkspaceSummary({
+    request,
+    pool,
+    workspaceId,
+    resolveWorkspaceRequest: async (input) => {
+      decisionInput = input;
+      return { ok: true, context: { actorId: userId, role: "reader" } };
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.workspace.id, workspaceId);
+  assert.equal(result.workspace.role, "reader");
+  assert.equal(decisionInput.action, "workspace.read");
+  assert.equal(decisionInput.workspaceId, workspaceId);
+  assert.ok(pool.calls.some((call) => call.sql.startsWith("SELECT set_config('casefile.actor_id'")));
+});
+
+test("workspace detail does not query data after authorization denial", async () => {
+  const pool = fakePool();
+  const result = await getWorkspaceSummary({
+    request,
+    pool,
+    workspaceId,
+    resolveWorkspaceRequest: async () => ({ ok: false, status: 403, error: "forbidden" }),
+  });
+  assert.deepEqual(result, { ok: false, status: 403, error: "forbidden" });
+  assert.equal(pool.calls.some((call) => call.sql.startsWith("SELECT id, name, kind, created_at FROM casefile_workspaces")), false);
 });
 
 test("does not create a workspace for an unauthenticated user", async () => {
