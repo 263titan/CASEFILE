@@ -261,7 +261,10 @@ test("preserves decisions when collection timestamps and catalogue release metad
       ...createIntelligenceReviewQueue(nextSnapshot).entries[0],
       status: "accepted",
       decisions: structuredClone(previousQueue.entries[0].decisions),
-      leadProposal: structuredClone(previousQueue.entries[0].leadProposal),
+      leadProposal: {
+        ...structuredClone(previousQueue.entries[0].leadProposal),
+        provenance: structuredClone(nextSnapshot.items[0].provenance),
+      },
     }],
   };
   const nextHealth = appendSourceHealthRun(previousHealth, nextSnapshot);
@@ -278,6 +281,7 @@ test("preserves decisions when collection timestamps and catalogue release metad
   assert.equal(saved.reviewQueue.entries[0].status, "accepted");
   assert.equal(saved.reviewQueue.entries[0].item.collectedAt, nextSnapshot.generatedAt);
   assert.equal(saved.reviewQueue.entries[0].leadProposal.assessment, "unverified");
+  assert.equal(saved.reviewQueue.entries[0].leadProposal.provenance.catalogueVersion, "2026.12.28");
   const run = pool.calls.find((call) => call.text?.startsWith("INSERT INTO casefile_intelligence_collection_runs"));
   assert.equal(JSON.parse(run.values[5]).entries[0].status, "accepted");
   const audit = pool.calls.find((call) => call.text?.startsWith("INSERT INTO casefile_audit_events"));
