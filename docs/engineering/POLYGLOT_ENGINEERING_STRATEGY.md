@@ -31,7 +31,12 @@ Candidate work:
 - bounded document and archive inspection;
 - memory-efficient transformations over large evidence sets.
 
-The existing JavaScript correlation engine remains the reference implementation.\nIt is conservative, deterministic, bounded to 500 inputs, and emits only\nunverified human-review suggestions. The current worst-case input has 124,750\npossible record pairs. Rust should be introduced only when a representative\nbenchmark shows that the current implementation cannot meet an agreed latency\nor memory budget at the required scale.
+The existing JavaScript correlation engine remains the reference implementation.
+It is conservative, deterministic, bounded to 500 inputs, and emits only
+unverified human-review suggestions. The current worst-case input has 124,750
+possible record pairs. Rust should be introduced only when a representative
+benchmark shows that the current implementation cannot meet an agreed latency
+or memory budget at the required scale.
 
 A Rust implementation must pass cross-language golden tests against the JavaScript reference. For every fixture, candidate IDs, source IDs, ordering, thresholds, topic overlap, date handling, provenance, and unverified assessment must match exactly. A faster engine must never silently omit a candidate or weaken a validation rule.
 
