@@ -582,6 +582,10 @@ async function submitIntelligenceDecision(itemId, decision, rationale, duplicate
     window.alert("Enter an analyst rationale before recording a review decision.");
     return;
   }
+  if (decision === "mark-duplicate" && !duplicateOf) {
+    window.alert("Select the original item before marking this report as a duplicate.");
+    return;
+  }
   try {
     const body = { expectedRevision: intelligenceRevision, itemId, decision, rationale };
     if (decision === "mark-duplicate") body.duplicateOf = duplicateOf;
