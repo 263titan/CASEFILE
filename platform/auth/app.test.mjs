@@ -162,6 +162,20 @@ test("investigation API rejects users without active workspace membership", asyn
       body: JSON.stringify({ text: "Forged claim" }),
     });
     assert.equal(claims.status, 403);
+    const evidence = await fetch(origin + "/api/workspaces/" + workspaceId + "/investigations/" + workspaceId + "/evidence");
+    assert.equal(evidence.status, 403);
+    const sourceWrite = await fetch(origin + "/api/workspaces/" + workspaceId + "/investigations/" + workspaceId + "/sources", {
+      method: "POST",
+      headers: { origin: "https://attacker.example", "content-type": "application/json" },
+      body: JSON.stringify({ title: "Forged", sourceType: "web" }),
+    });
+    assert.equal(sourceWrite.status, 403);
+    const evidenceWrite = await fetch(origin + "/api/workspaces/" + workspaceId + "/investigations/" + workspaceId + "/evidence", {
+      method: "POST",
+      headers: { origin: "https://attacker.example", "content-type": "application/json" },
+      body: JSON.stringify({ claimId: workspaceId, sourceId: workspaceId, relationship: "supports", excerpt: "Forged" }),
+    });
+    assert.equal(evidenceWrite.status, 403);
   });
 });
 
