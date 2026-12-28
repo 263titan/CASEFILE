@@ -2,7 +2,9 @@
  * PostgreSQL persistence adapter for the private intelligence review repository.
  * Requires a node-postgres-compatible pool and the private persistence migrations.
  */
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { appendSourceHealthRun } from "../intelligence/source-health.mjs";
+import { createIntelligenceReviewQueue } from "../intelligence/review.mjs";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -99,6 +101,51 @@ async function appendReviewAudit(client, event, workspaceId, investigationId, ac
   );
 }
 
+function stableItem(item) {
+  // Collection timestamps and crawl telemetry change between runs without
+  // changing the underlying source record. All substantive fields remain in
+  // the comparison so changed reporting never inherits an old decision.
+  const { collectedAt: _collectedAt, crawl: _crawl, ...substantive } = item;
+  return JSON.stringify(substantive);
+}
+
+function reconcileReviewQueue(previous, next) {
+  const previousById = new Map(previous.entries.map((entry) => [entry.itemId, entry]));
+  const nextById = new Map(next.entries.map((entry) => [entry.itemId, entry]));
+  const unchanged = new Set(next.entries.filter((entry) => {
+    const prior = previousById.get(entry.itemId);
+    return prior && stableItem(prior.item) === stableItem(entry.item);
+  }).map((entry) => entry.itemId));
+
+  const entries = next.entries.map((entry) => {
+    const prior = previousById.get(entry.itemId);
+    if (!prior || !unchanged.has(entry.itemId) || prior.status === "pending") return entry;
+    if (prior.status === "duplicate") {
+      const target = previousById.get(prior.decisions[0]?.duplicateOf);
+      if (!target || !unchanged.has(target.itemId) || !nextById.has(target.itemId)) return entry;
+    }
+    return {
+      ...entry,
+      status: prior.status,
+      decisions: structuredClone(prior.decisions),
+      ...(prior.leadProposal ? { leadProposal: structuredClone(prior.leadProposal) } : {}),
+    };
+  });
+  return {
+    schemaVersion: 1,
+    generatedAt: next.generatedAt,
+    entries,
+  };
+}
+
+function countPreservedDecisions(previous, next) {
+  const previousById = new Map(previous.entries.map((entry) => [entry.itemId, entry]));
+  return next.entries.filter((entry) => {
+    const prior = previousById.get(entry.itemId);
+    return prior && prior.status !== "pending" && entry.status === prior.status;
+  }).length;
+}
+
 export function createPostgresIntelligenceAdapter({ pool } = {}) {
   if (!pool || typeof pool.connect !== "function") {
     throw new TypeError("A node-postgres-compatible pool is required");
@@ -152,6 +199,83 @@ export function createPostgresIntelligenceAdapter({ pool } = {}) {
         }
         await appendReviewAudit(client, auditEvent, workspaceId, investigationId, actorId);
         return stateFromRow(result.rows[0]);
+      });
+    },
+
+    async ingestCollection({ workspaceId, investigationId, actorId, snapshot }) {
+      assertScope({ workspaceId, investigationId, actorId });
+      const nextQueue = createIntelligenceReviewQueue(snapshot);
+      const snapshotDigest = createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
+      return inActorTransaction(pool, actorId, async (client) => {
+        // Serialize first-time creation as well as subsequent runs; a row lock
+        // alone cannot protect an investigation that has no row yet.
+        await client.query(
+          "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+          [workspaceId + ":" + investigationId],
+        );
+        const loaded = await client.query(
+          "SELECT workspace_id, investigation_id, revision, snapshot, review_queue, " +
+          "source_health_history, updated_by FROM casefile_intelligence_reviews " +
+          "WHERE workspace_id = $1::uuid AND investigation_id = $2 FOR UPDATE",
+          [workspaceId, investigationId],
+        );
+        const current = stateFromRow(loaded.rows[0]);
+        const reviewQueue = current
+          ? reconcileReviewQueue(current.reviewQueue, nextQueue)
+          : nextQueue;
+        const runInsert = await client.query(
+          "INSERT INTO casefile_intelligence_collection_runs " +
+          "(workspace_id, investigation_id, snapshot_digest, generated_at, snapshot, review_queue, created_by) " +
+          "VALUES ($1::uuid, $2, $3, $4::timestamptz, $5::jsonb, $6::jsonb, $7::uuid) " +
+          "ON CONFLICT (workspace_id, investigation_id, snapshot_digest) DO NOTHING " +
+          "RETURNING snapshot_digest",
+          [workspaceId, investigationId, snapshotDigest, snapshot.generatedAt,
+            JSON.stringify(snapshot), JSON.stringify(reviewQueue), actorId],
+        );
+        if (runInsert.rows.length === 0) {
+          // An identical snapshot was already committed. Never rewind a newer
+          // inbox or overwrite analyst decisions on an idempotent retry.
+          if (!current) throw fail("IDEMPOTENCY_STATE_MISSING", "Collection run exists without its current inbox");
+          return current;
+        }
+
+        const sourceHealthHistory = appendSourceHealthRun(current?.sourceHealthHistory ?? null, snapshot);
+        let saved;
+        if (!current) {
+          const inserted = await client.query(
+            "INSERT INTO casefile_intelligence_reviews " +
+            "(workspace_id, investigation_id, revision, snapshot, review_queue, source_health_history, updated_by) " +
+            "VALUES ($1::uuid, $2, 1, $3::jsonb, $4::jsonb, $5::jsonb, $6::uuid) " +
+            "RETURNING workspace_id, investigation_id, revision, snapshot, review_queue, source_health_history, updated_by",
+            [workspaceId, investigationId, JSON.stringify(snapshot), JSON.stringify(reviewQueue),
+              JSON.stringify(sourceHealthHistory), actorId],
+          );
+          saved = stateFromRow(inserted.rows[0]);
+        } else {
+          const updated = await client.query(
+            "UPDATE casefile_intelligence_reviews SET revision = revision + 1, snapshot = $3::jsonb, " +
+            "review_queue = $4::jsonb, source_health_history = $5::jsonb, updated_by = $6::uuid, " +
+            "updated_at = clock_timestamp() WHERE workspace_id = $1::uuid AND investigation_id = $2 " +
+            "RETURNING workspace_id, investigation_id, revision, snapshot, review_queue, source_health_history, updated_by",
+            [workspaceId, investigationId, JSON.stringify(snapshot), JSON.stringify(reviewQueue),
+              JSON.stringify(sourceHealthHistory), actorId],
+          );
+          saved = stateFromRow(updated.rows[0]);
+        }
+
+        const preservedDecisionCount = current
+          ? countPreservedDecisions(current.reviewQueue, reviewQueue) : 0;
+        await client.query(
+          "INSERT INTO casefile_audit_events " +
+          "(id, workspace_id, actor_id, action, resource_type, resource_id, occurred_at, request_id, summary, metadata) " +
+          "VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7::timestamptz, $8, $9, $10::jsonb)",
+          [randomUUID(), workspaceId, actorId, "intelligence.collection.ingested",
+            "intelligence_collection_run", investigationId, snapshot.generatedAt, randomUUID(),
+            "A validated public intelligence collection was ingested",
+            JSON.stringify({ snapshotDigest, itemCount: snapshot.items.length,
+              sourceCount: snapshot.sources.length, preservedDecisionCount })],
+        );
+        return saved;
       });
     },
   });
