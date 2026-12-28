@@ -94,3 +94,11 @@ It does not license the investigative dossiers, evidence, reports, source
 material, photographs, exhibits, editorial writing, or other content rendered
 by the archive. Those materials remain subject to their own rights and terms.
 The archive's publication of material does not grant permission to reuse it.
+
+## Email breach-check guide
+
+The public archive includes a privacy-first guide at `/breach-check/`, linked from the global navigation and archive homepage. It directs visitors to the official Have I Been Pwned website to perform an email lookup. CASEFILE does not ask visitors to enter an email address, proxy the lookup, collect addresses, or retain lookup history.
+
+This is intentionally an external hand-off, not a claim that CASEFILE operates its own breach database or lookup API. The current publication is a static GitHub Pages site; an HIBP API key must never be embedded in browser code or committed to this repository. A first-party lookup would require a separately deployed server-side integration with protected secrets, abuse/rate limiting, strict input handling, privacy-preserving logging, and a documented data-retention policy. Do not enable such a lookup until that service and its controls are deployed and verified.
+
+The page explains the limits of breach matches and provides account-protection steps. It is not affiliated with Have I Been Pwned.
