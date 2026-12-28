@@ -236,6 +236,19 @@ Creation accepts only a title, optional description and optional reference code.
 
 The workbench renders its investigation register from the list API and creates drafts through the POST API. No dossier fixture IDs or investigation rows are hardcoded in the UI. Source, evidence, claim, chronology, entity and task UI/data flows remain subsequent integrations; the Intelligence inbox specimen is still explicitly fictional.
 
+## Investigation sources, claims and evidence
+
+The private API also exposes workspace- and investigation-scoped source, claim and evidence endpoints:
+
+- `GET|POST /api/workspaces/:workspaceId/investigations/:investigationId/sources`
+- `GET|POST /api/workspaces/:workspaceId/investigations/:investigationId/claims`
+- `GET|POST /api/workspaces/:workspaceId/investigations/:investigationId/evidence`
+- Each collection has a `GET .../:recordId` detail route.
+
+Each operation re-resolves current workspace membership and the corresponding `source.*`, `claim.*` or `evidence.*` role action. The parent investigation is checked in the same workspace before records can be listed or created. Evidence creation additionally verifies that both the referenced claim and source belong to that exact investigation; cross-investigation references are rejected.
+
+Source entry stores analyst-provided metadata only. It does not fetch, crawl, download or assert the truth of the submitted URL. Claims default to `unverified`. Evidence records preserve the selected claim/source relationship, analyst-supplied excerpt and locator. Every create operation uses server-generated record IDs and the existing durable audit path.
+
 ## Container packaging and workbench serving
 
 Build the private runtime image from the repository root:
