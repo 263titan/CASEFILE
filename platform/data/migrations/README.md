@@ -152,7 +152,6 @@ The private runtime role requires:
 
 - SELECT, INSERT and UPDATE on `casefile_workspace_invitations` (subject to
   owner/administrator RLS).
-- SELECT, INSERT, UPDATE and DELETE on `casefile_workspace_invitation_sessions`.
 - EXECUTE on the four functions above.
 
 Do not grant the runtime role table ownership or BYPASSRLS. Do not expose either invitation
