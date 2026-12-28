@@ -63,7 +63,7 @@ export function validateIntelligenceSnapshot(snapshot) {
       if (source.sourceId === "cisa-kev") {
         const catalogue = source.catalogue;
         if (!catalogue || catalogue.title !== "CISA Catalog of Known Exploited Vulnerabilities"
-          || typeof catalogue.version !== "string" || !/^\\d{4}\\.\\d{2}\\.\\d{2}$/.test(catalogue.version)
+          || typeof catalogue.version !== "string" || !/^\d{4}\.\d{2}\.\d{2}$/.test(catalogue.version)
           || !isIsoDate(catalogue.releasedAt)
           || !Number.isSafeInteger(catalogue.declaredCount) || catalogue.declaredCount < 0
           || catalogue.validatedCount !== catalogue.declaredCount
@@ -100,11 +100,11 @@ export function validateIntelligenceSnapshot(snapshot) {
     if (item.sourceId === "cisa-kev") {
       const vulnerability = item.vulnerability;
       if (item.provenance.method !== "public-json-catalogue"
-        || !vulnerability || !/^CVE-\\d{4}-\\d{4,}$/.test(vulnerability.cveID ?? "")
+        || !vulnerability || !/^CVE-\d{4}-\d{4,}$/.test(vulnerability.cveID ?? "")
         || item.id !== `cisa-kev:${vulnerability.cveID}`
         || !["Known", "Unknown"].includes(vulnerability.knownRansomwareCampaignUse)
         || !Array.isArray(vulnerability.cwes)
-        || !/^\\d{4}\\.\\d{2}\\.\\d{2}$/.test(item.provenance.catalogueVersion ?? "")) {
+        || !/^\d{4}\.\d{2}\.\d{2}$/.test(item.provenance.catalogueVersion ?? "")) {
         throw new TypeError("CISA KEV item is missing its validated vulnerability record or catalogue provenance");
       }
       for (const field of ["vendorProject", "product", "vulnerabilityName", "shortDescription", "requiredAction", "notes"]) {
@@ -112,7 +112,7 @@ export function validateIntelligenceSnapshot(snapshot) {
       }
       for (const field of ["dateAdded", "dueDate"]) {
         const value = vulnerability[field];
-        const parsedDate = typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+        const parsedDate = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
           ? new Date(`${value}T00:00:00.000Z`) : null;
         if (!parsedDate || !Number.isFinite(parsedDate.getTime())
           || parsedDate.toISOString().slice(0, 10) !== value) {
