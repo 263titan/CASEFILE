@@ -1,0 +1,53 @@
+-- Immutable history for every successfully ingested public-intelligence collection.
+-- Apply only to the private CASEFILE PostgreSQL database.
+BEGIN;
+
+CREATE TABLE casefile_intelligence_collection_runs (
+  workspace_id uuid NOT NULL REFERENCES casefile_workspaces(id),
+  investigation_id text NOT NULL CHECK (length(btrim(investigation_id)) BETWEEN 1 AND 160),
+  snapshot_digest char(64) NOT NULL CHECK (snapshot_digest ~ '^[0-9a-f]{64}$'),
+  generated_at timestamptz NOT NULL,
+  snapshot jsonb NOT NULL CHECK (jsonb_typeof(snapshot) = 'object'),
+  review_queue jsonb NOT NULL CHECK (jsonb_typeof(review_queue) = 'object'),
+  created_by uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (workspace_id, investigation_id, snapshot_digest),
+  CHECK (snapshot->>'schemaVersion' = '1'),
+  CHECK (review_queue->>'schemaVersion' = '1')
+);
+
+CREATE INDEX casefile_intelligence_collection_runs_recent
+  ON casefile_intelligence_collection_runs (workspace_id, investigation_id, generated_at DESC);
+
+ALTER TABLE casefile_intelligence_collection_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE casefile_intelligence_collection_runs FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY casefile_intelligence_collection_runs_select
+  ON casefile_intelligence_collection_runs FOR SELECT
+  USING (casefile_has_workspace_access(workspace_id, NULL));
+
+CREATE POLICY casefile_intelligence_collection_runs_insert
+  ON casefile_intelligence_collection_runs FOR INSERT
+  WITH CHECK (
+    created_by = NULLIF(current_setting('casefile.actor_id', true), '')::uuid
+    AND casefile_has_workspace_access(workspace_id, ARRAY['owner', 'administrator', 'reviewer'])
+  );
+
+CREATE FUNCTION casefile_reject_intelligence_collection_history_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $collection_history_guard$
+BEGIN
+  RAISE EXCEPTION 'CASEFILE intelligence collection history is immutable'
+    USING ERRCODE = '23514';
+END;
+$collection_history_guard$;
+
+CREATE TRIGGER casefile_intelligence_collection_history_immutable
+  BEFORE UPDATE OR DELETE ON casefile_intelligence_collection_runs
+  FOR EACH ROW EXECUTE FUNCTION casefile_reject_intelligence_collection_history_mutation();
+
+REVOKE ALL ON FUNCTION casefile_reject_intelligence_collection_history_mutation() FROM PUBLIC;
+
+COMMIT;
