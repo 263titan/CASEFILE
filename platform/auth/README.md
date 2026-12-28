@@ -48,8 +48,9 @@ paste them into source control.
   bytes, used for AES-256-GCM encryption of database session payloads.
 - `DATABASE_URL`: private PostgreSQL connection string.
 - `AUTH0_ENABLED_CONNECTIONS`: comma-separated, explicitly enabled Auth0
-  connection identifiers, for example `github,google-oauth2,facebook,Username-Password-Authentication`.
-- `PGSSL=require` when the database requires TLS with certificate validation.
+  connection identifiers, for example:
+  `github,google-oauth2,facebook,Username-Password-Authentication`.
+- `PGSSL=require`: mandatory outside localhost; TLS certificate validation remains enabled.
 - `PORT`: optional listening port, defaults to 3000.
 
 The Auth0 session encryption secret and CASEFILE database encryption key must
@@ -74,7 +75,7 @@ openssl rand -hex 64
 Create a Regular Web Application. Register exact callback and logout URLs:
 
 - Allowed Callback URL: `https://YOUR_PRIVATE_HOST/auth/callback`
-- Allowed Logout URL: `https://YOUR_PRIVATE_HOST`
+- Allowed Logout URL: `https://YOUR_PRIVATE_HOST/account?notice=signed-out`
 
 Enable only the intended social and database connections. For username login,
 enable username on the Auth0 database connection. Its hosted registration
@@ -94,8 +95,10 @@ routed through an Auth0 social connection.
 
 ## Stateful session security
 
-The Auth0 SDK is configured with a stateful session adapter and its built-in
-authorization callback and back-channel logout routes. The browser cookie
+The Auth0 SDK is configured with a stateful PostgreSQL session adapter, its
+built-in authorization callback and back-channel logout routes, and an atomic
+session-update method that prevents a rolling write from resurrecting a
+concurrently logged-out session. The browser cookie
 contains an encrypted session reference; session contents and OAuth tokens are
 AES-256-GCM encrypted before PostgreSQL storage. The database stores an HMAC of
 the session identifier, not the raw identifier.
@@ -131,7 +134,10 @@ BYPASSRLS.
 - `POST /auth/logout`: same-origin logout.
 - `GET /api/session`: minimal profile claims only; no tokens.
 - `GET /api/workspaces`: active memberships for the verified internal user only.
-- `POST /api/workspaces`: explicit creation of a private individual workspace, owner membership and audit event in one transaction.
+- `POST /api/workspaces`: explicit creation of a private individual workspace,
+  owner membership and audit event in one transaction.
+- `GET /api/workspaces/:workspaceId`: returns minimal workspace metadata only
+  after the server-side membership and `workspace.read` policy succeeds.
 - `POST /auth/backchannel-logout`: Auth0 SDK route for verified provider logout events.
 - `GET /health`: database connectivity probe.
 
