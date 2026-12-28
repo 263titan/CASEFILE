@@ -51,6 +51,51 @@ function formatUpdatedDate(value) {
   return new Intl.DateTimeFormat("en-ZA", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(date).toUpperCase();
 }
 
+async function openInvestigation(investigationId, updateUrl = true) {
+  if (!activeWorkspaceId || typeof investigationId !== "string") return;
+  const title = document.querySelector("#detail-title");
+  const reference = document.querySelector("#detail-reference");
+  const status = document.querySelector("#detail-status");
+  const description = document.querySelector("#detail-description");
+  const recordId = document.querySelector("#detail-id");
+  const updated = document.querySelector("#detail-updated");
+  const revision = document.querySelector("#detail-revision");
+  try {
+    const response = await fetch("/api/workspaces/" + encodeURIComponent(activeWorkspaceId)
+      + "/investigations/" + encodeURIComponent(investigationId), {
+      credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" },
+    });
+    if (response.status === 401) {
+      window.location.replace("/account?mode=login&returnTo=%2F");
+      return;
+    }
+    if (!response.ok) throw new Error("Investigation is unavailable in this workspace");
+    const payload = await response.json();
+    const record = payload.data;
+    if (!record || record.id !== investigationId || record.workspaceId !== activeWorkspaceId
+      || record.type !== "investigation") throw new Error("The investigation response was invalid");
+    if (title) title.textContent = record.title;
+    if (reference) reference.textContent = record.referenceCode;
+    if (status) status.textContent = record.status.toLocaleUpperCase("en-US");
+    if (description) description.textContent = record.description || "No scope description supplied.";
+    if (recordId) recordId.textContent = record.id;
+    if (updated) updated.textContent = new Date(record.updatedAt).toISOString();
+    if (revision) revision.textContent = String(record.revision);
+    showView("investigation-detail");
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("investigationId", investigationId);
+      window.history.pushState({}, "", url);
+    }
+  } catch {
+    if (title) title.textContent = "Investigation unavailable";
+    if (reference) reference.textContent = "ACCESS OR DATA ERROR";
+    if (status) status.textContent = "NOT AVAILABLE";
+    if (description) description.textContent = "This record could not be retrieved from the current workspace. Return to the register and retry.";
+    showView("investigation-detail");
+  }
+}
+
 function createInvestigationRow(record) {
   const row = document.createElement("tr");
   row.dataset.search = [record.referenceCode, record.title, record.description || ""].join(" ").toLocaleLowerCase("en-US");
@@ -75,7 +120,13 @@ function createInvestigationRow(record) {
   dateCell.textContent = formatUpdatedDate(record.updatedAt);
   const arrowCell = document.createElement("td");
   arrowCell.className = "row-arrow";
-  arrowCell.textContent = "↗";
+  const openButton = document.createElement("button");
+  openButton.type = "button";
+  openButton.className = "row-open-button";
+  openButton.setAttribute("aria-label", "Open investigation " + record.referenceCode);
+  openButton.textContent = "↗";
+  openButton.addEventListener("click", () => openInvestigation(record.id));
+  arrowCell.append(openButton);
   row.append(referenceCell, titleCell, statusCell, dateCell, arrowCell);
   return row;
 }
@@ -166,6 +217,12 @@ search?.addEventListener("input", () => filterInvestigationRows(search, overview
 allSearch?.addEventListener("input", () => filterInvestigationRows(allSearch, allRows, allEmptySearch));
 loadMoreButton?.addEventListener("click", () => loadInvestigations({ append: true }));
 allLoadMoreButton?.addEventListener("click", () => loadInvestigations({ append: true }));
+document.querySelector("#back-to-investigations")?.addEventListener("click", () => {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("investigationId");
+  window.history.pushState({}, "", url);
+  showView("investigations");
+});
 
 const dialog = document.querySelector("#new-dialog");
 const newButton = document.querySelector("#new-investigation");
@@ -407,6 +464,8 @@ async function loadAuthenticatedWorkspaceContext() {
     if (detail) detail.textContent = "Role: " + workspace.data.role + " · Membership active";
     activeWorkspaceId = workspaceId;
     await loadInvestigations();
+    const selectedInvestigationId = new URLSearchParams(window.location.search).get("investigationId");
+    if (selectedInvestigationId) await openInvestigation(selectedInvestigationId, false);
   } catch {
     if (status) status.textContent = "ACCESS STATUS UNAVAILABLE";
     if (detail) detail.textContent = "Reload or return to account settings";
