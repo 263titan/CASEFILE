@@ -51,6 +51,7 @@ jobs:
             CODE_OF_CONDUCT.md
             SECURITY.md
             SUPPORT.md
+            ACCESSIBILITY.md
             LICENSE
             .github/PULL_REQUEST_TEMPLATE.md
             .github/ISSUE_TEMPLATE/config.yml
@@ -63,5 +64,7 @@ jobs:
           grep -q "private vulnerability reporting" SECURITY.md
           grep -q "credentials" .github/ISSUE_TEMPLATE/bug_report.yml
           grep -q "confidential" .github/ISSUE_TEMPLATE/config.yml
+          grep -q "WCAG 2.2 Level AA" ACCESSIBILITY.md
+          grep -q "accessibility" README.md
           grep -q "LICENSES.md" CONTRIBUTING.md
           echo "All required community-health files and safety notices are present."
