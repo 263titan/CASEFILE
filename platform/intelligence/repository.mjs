@@ -23,8 +23,8 @@ function failure(code, message) {
 }
 
 function requireId(value, field) {
-  if (typeof value !== "string" || !value.trim() || value.length > 256) {
-    throw failure("INVALID_INPUT", `${field} must be a non-empty string of at most 256 characters`);
+  if (typeof value !== "string" || !value.trim() || value.length > 160) {
+    throw failure("INVALID_INPUT", `${field} must be a non-empty string of at most 160 characters`);
   }
 }
 
