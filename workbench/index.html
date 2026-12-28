@@ -58,49 +58,35 @@
           <button class="primary-button" id="new-investigation" type="button"><span>＋</span> New investigation</button>
         </div>
         <div class="metrics-grid" aria-label="Workspace summary">
-          <article class="metric-card"><div class="metric-top"><span>ACTIVE DOSSIERS</span><span class="metric-mark">01</span></div><strong>04</strong><p><span class="trend neutral">●</span> 2 in active research</p></article>
-          <article class="metric-card"><div class="metric-top"><span>SOURCE RECORDS</span><span class="metric-mark">02</span></div><strong>128</strong><p><span class="trend positive">↗ 12</span> added this month</p></article>
-          <article class="metric-card"><div class="metric-top"><span>CLAIMS UNDER REVIEW</span><span class="metric-mark">03</span></div><strong>17</strong><p><span class="trend caution">◷ 5</span> need further corroboration</p></article>
-          <article class="metric-card"><div class="metric-top"><span>OPEN TASKS</span><span class="metric-mark">04</span></div><strong>09</strong><p><span class="trend caution">↗ 3</span> due this week</p></article>
+          <article class="metric-card"><div class="metric-top"><span>INVESTIGATIONS</span><span class="metric-mark">LIVE</span></div><strong id="investigation-count">—</strong><p>Stored in this authorized workspace</p></article>
+          <article class="metric-card"><div class="metric-top"><span>SOURCE RECORDS</span><span class="metric-mark">NEXT</span></div><strong>—</strong><p>Source API integration pending</p></article>
+          <article class="metric-card"><div class="metric-top"><span>CLAIMS UNDER REVIEW</span><span class="metric-mark">NEXT</span></div><strong>—</strong><p>Claim records not yet connected</p></article>
+          <article class="metric-card"><div class="metric-top"><span>OPEN TASKS</span><span class="metric-mark">NEXT</span></div><strong>—</strong><p>Task management integration pending</p></article>
         </div>
 
         <div class="content-grid">
           <section class="panel investigations-panel">
-            <div class="panel-heading"><div><p class="eyebrow">RESEARCH QUEUE / 04 RECORDS</p><h2>Active investigations</h2></div><button class="text-button" data-go="investigations">View all ↗</button></div>
+            <div class="panel-heading"><div><p class="eyebrow" id="investigation-queue-label">RESEARCH QUEUE / LOADING</p><h2>Active investigations</h2></div><button class="text-button" data-go="investigations">View all ↗</button></div>
             <div class="table-tools"><label class="search-field"><span>⌕</span><input id="investigation-search" type="search" placeholder="Search case ID or title…" aria-label="Search investigations"></label><span class="sort-label">SORT: RECENT ACTIVITY ↓</span></div>
-            <div class="table-scroll"><table class="case-table"><thead><tr><th>CASE IDENTIFIER</th><th>INVESTIGATION</th><th>STAGE</th><th>UPDATED</th><th></th></tr></thead><tbody id="investigation-rows">
-              <tr data-search="cf 2026 001 procurement network"><td><span class="case-id">CF-2026-001</span></td><td><strong>Procurement network review</strong><small>Public procurement · South Africa</small></td><td><span class="stage-pill active">RESEARCH</span></td><td class="date-cell">22 DEC 2026</td><td class="row-arrow">↗</td></tr>
-              <tr data-search="cf 2026 002 municipal records"><td><span class="case-id">CF-2026-002</span></td><td><strong>Municipal records analysis</strong><small>Public records · Governance</small></td><td><span class="stage-pill review">EDITORIAL</span></td><td class="date-cell">19 DEC 2026</td><td class="row-arrow">↗</td></tr>
-              <tr data-search="cf 2026 003 corporate disclosures"><td><span class="case-id">CF-2026-003</span></td><td><strong>Corporate disclosure comparison</strong><small>Corporate filings · Cross-border</small></td><td><span class="stage-pill active">RESEARCH</span></td><td class="date-cell">17 DEC 2026</td><td class="row-arrow">↗</td></tr>
-              <tr data-search="cf 2026 004 historic court records"><td><span class="case-id">CF-2026-004</span></td><td><strong>Historic court record index</strong><small>Judicial records · Archive</small></td><td><span class="stage-pill paused">ON HOLD</span></td><td class="date-cell">12 DEC 2026</td><td class="row-arrow">↗</td></tr>
-            </tbody></table></div>
+            <div class="table-scroll"><table class="case-table"><thead><tr><th>CASE IDENTIFIER</th><th>INVESTIGATION</th><th>STAGE</th><th>UPDATED</th><th></th></tr></thead><tbody id="investigation-rows"><tr><td colspan="5">Loading authorized workspace investigations…</td></tr></tbody></table></div>
             <p id="search-empty" class="empty-search" hidden>No matching investigations. Try another case ID or title.</p>
           </section>
 
           <section class="panel attention-panel">
-            <div class="panel-heading"><div><p class="eyebrow">PRIORITY / THIS WEEK</p><h2>Needs attention</h2></div><span class="attention-count">03</span></div>
-            <ul class="attention-list">
-              <li><span class="attention-icon amber">!</span><div><strong>Corroborate claim CF-CL-014</strong><p>Additional independent sourcing required.</p><small>CF-2026-001 · CLAIM REVIEW</small></div></li>
-              <li><span class="attention-icon cyan">◷</span><div><strong>Verify chronology date range</strong><p>Two events have approximate dates.</p><small>CF-2026-003 · CHRONOLOGY</small></div></li>
-              <li><span class="attention-icon red">↗</span><div><strong>Editorial response pending</strong><p>One review assignment is overdue.</p><small>CF-2026-002 · EDITORIAL</small></div></li>
-            </ul>
-            <button class="panel-footer-link" data-go="tasks">Open task register <span>↗</span></button>
+            <div class="panel-heading"><div><p class="eyebrow">WORKFLOW / CONNECTIVITY</p><h2>Needs attention</h2></div><span class="subtle-tag">NEXT INTEGRATION</span></div>
+            <div class="attention-list"><p>Task assignment, evidence review and notifications will appear here after their workspace-scoped APIs are connected. No illustrative task counts are shown as live operational data.</p></div>
           </section>
         </div>
 
         <div class="lower-grid">
           <section class="panel evidence-panel">
-            <div class="panel-heading"><div><p class="eyebrow">EVIDENCE PROFILE / ALL ACTIVE DOSSIERS</p><h2>Claim assessment</h2></div><span class="subtle-tag">ILLUSTRATIVE</span></div>
-            <div class="evidence-bar" aria-label="Illustrative claim assessment distribution"><span class="seg verified" style="width:34%"></span><span class="seg documented" style="width:28%"></span><span class="seg reported" style="width:19%"></span><span class="seg disputed" style="width:9%"></span><span class="seg unresolved" style="width:10%"></span></div>
-            <div class="evidence-legend"><span><i class="dot verified"></i>Verified <b>12</b></span><span><i class="dot documented"></i>Documented <b>10</b></span><span><i class="dot reported"></i>Reported <b>7</b></span><span><i class="dot disputed"></i>Disputed <b>3</b></span><span><i class="dot unresolved"></i>Unresolved <b>4</b></span></div>
-            <p class="footnote">Evidence labels describe the current assessment of individual claims; they are not a quality score for an investigation.</p>
+            <div class="panel-heading"><div><p class="eyebrow">EVIDENCE PROFILE / ALL ACTIVE DOSSIERS</p><h2>Claim assessment</h2></div><span class="subtle-tag">AWAITING DATA</span></div>
+            <p class="footnote">Evidence distribution will be calculated from persisted claim assessments in this workspace. No synthetic counts are presented as findings.</p>
           </section>
           <section class="panel activity-panel">
             <div class="panel-heading"><div><p class="eyebrow">WORKSPACE HISTORY</p><h2>Recent activity</h2></div><button class="text-button" data-go="audit">Audit trail ↗</button></div>
-            <ol class="activity-list">
-              <li><span class="activity-node"></span><div><strong>Source record updated</strong><p>CF-SRC-042 · Provenance details revised</p><small>RESEARCH OPERATOR <span>·</span> 38 MIN AGO</small></div></li>
-              <li><span class="activity-node amber-node"></span><div><strong>Claim sent for review</strong><p>CF-CL-014 · Counter-evidence requested</p><small>RESEARCH OPERATOR <span>·</span> 2 HOURS AGO</small></div></li>
-              <li><span class="activity-node"></span><div><strong>Chronology event added</strong><p>CF-2026-003 · Event CF-EV-028</p><small>RESEARCH OPERATOR <span>·</span> YESTERDAY</small></div></li>
+            <p class="footnote">No activity events are displayed until the workspace audit feed is connected.</p>
+            <ol class="activity-list"><p>CF-2026-003 · Event CF-EV-028</p><small>RESEARCH OPERATOR <span>·</span> YESTERDAY</small></div></li>
             </ol>
           </section>
         </div>
@@ -157,10 +143,11 @@
   <dialog id="new-dialog" class="new-dialog">
     <form method="dialog" id="new-form">
       <div class="dialog-top"><span class="eyebrow">WORKSPACE / NEW RECORD</span><button class="icon-button close-dialog" aria-label="Close">×</button></div>
-      <h2>Start an investigation</h2><p>This preview does not save records. The creation flow is shown for interface review only.</p>
+      <h2>Start an investigation</h2><p>This creates a draft record in the currently authorized workspace. The server assigns its identity and records the action in the audit trail.</p>
       <label for="case-title">Working title</label><input id="case-title" name="title" required maxlength="120" placeholder="Enter a neutral working title">
-      <label for="case-reference">Internal reference</label><input id="case-reference" name="reference" maxlength="32" placeholder="e.g. CF-2026-005">
-      <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Preview record</button></div>
+      <label for="case-reference">Internal reference (optional)</label><input id="case-reference" name="referenceCode" maxlength="32" placeholder="Generated automatically if blank">
+      <label for="case-description">Initial scope (optional)</label><textarea id="case-description" name="description" maxlength="5000" rows="3" placeholder="Describe the research question and scope"></textarea>
+      <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Create draft</button></div>
       <p id="new-feedback" class="dialog-feedback" aria-live="polite"></p>
     </form>
   </dialog>
