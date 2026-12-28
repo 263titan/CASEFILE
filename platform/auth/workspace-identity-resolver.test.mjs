@@ -11,7 +11,6 @@ function fakePool({ identityRows = [{ user_id: userId }], membershipRows = [] } 
     calls,
     async query(sql, values) {
       calls.push({ sql, values });
-      if (sql.startsWith("SELECT identity.user_id FROM casefile_user_identities")) return { rows: identityRows };
       throw new Error("Unexpected pool query");
     },
     async connect() {
@@ -19,7 +18,10 @@ function fakePool({ identityRows = [{ user_id: userId }], membershipRows = [] } 
         async query(sql, values) {
           calls.push({ sql, values });
           if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK"
-            || sql.startsWith("SELECT set_config")) return { rows: [] };
+            || sql.startsWith("SELECT set_config")
+            || sql.startsWith("SELECT pg_advisory_xact_lock")
+            || sql.startsWith("UPDATE casefile_user_identities")) return { rows: [] };
+          if (sql.startsWith("SELECT mapping.user_id")) return { rows: identityRows };
           if (sql.startsWith("SELECT workspace_id, user_id, role, status")) return { rows: membershipRows };
           throw new Error("Unexpected client query");
         },
