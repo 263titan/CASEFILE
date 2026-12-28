@@ -67,7 +67,7 @@ export function createAIInvestigatorHandlers({ pool, resolveWorkspaceRequest, in
         await client.query("BEGIN");
         await client.query("SELECT set_config('casefile.actor_id', $1, true)", [decision.context.actorId]);
         const result = await client.query(
-          "SELECT f.id, f.workspace_id, f.investigation_id, f.actor_id, f.model_id, f.evidence_generated_at, f.evidence_count, f.findings, f.status, f.created_at, r.decision AS review_decision, r.rationale AS review_rationale, r.amended_findings, r.created_at AS reviewed_at FROM casefile_ai_investigation_findings f LEFT JOIN LATERAL (SELECT decision, rationale, amended_findings, created_at FROM casefile_ai_investigation_reviews WHERE finding_id = f.id ORDER BY created_at DESC, id DESC LIMIT 1) r ON true WHERE f.workspace_id = $1::uuid AND f.investigation_id = $2 ORDER BY f.created_at DESC, f.id",
+          "SELECT f.id, f.workspace_id, f.investigation_id, f.actor_id, f.model_id, f.evidence_generated_at, f.evidence_count, f.findings, f.status, f.created_at, r.decision AS review_decision, r.rationale AS review_rationale, r.amended_findings, r.created_at AS reviewed_at FROM casefile_ai_investigation_findings f LEFT JOIN LATERAL (SELECT decision, rationale, amended_findings, created_at FROM casefile_ai_investigation_reviews WHERE finding_id = f.id ORDER BY created_at DESC, id DESC LIMIT 1) r ON true WHERE f.workspace_id = $1::uuid AND f.investigation_id = $2 ORDER BY f.created_at DESC, f.id LIMIT 100",
           [workspaceId, investigationId],
         );
         await client.query("COMMIT");
