@@ -18,7 +18,7 @@ function assertScope({ workspaceId, investigationId, actorId }) {
     throw fail("INVALID_DATABASE_ID", "Workspace and actor identifiers must be UUIDs");
   }
   if (typeof investigationId !== "string" || !investigationId.trim() || investigationId.length > 160) {
-    throw fail("INVALID_INPUT", "investigationId must contain 1 to 256 characters");
+    throw fail("INVALID_INPUT", "investigationId must contain 1 to 160 characters");
   }
 }
 
