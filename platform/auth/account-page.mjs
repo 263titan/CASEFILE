@@ -97,7 +97,7 @@ export function renderAccountPage({
       : "";
     return "<li><span><strong>" + escapeHtml(workspace.name) + "</strong><small>"
       + escapeHtml(workspace.kind) + " workspace</small></span><em>" + escapeHtml(role)
-      + "</em><a class=\\"workspace-open-link\\" href=\\"/?workspaceId=" + encodeURIComponent(workspace.id) + "\\">Open workspace</a>"
+      + "</em><a class=\"workspace-open-link\" href=\"/?workspaceId=" + encodeURIComponent(workspace.id) + "\">Open workspace</a>"
       + inviteForm + invitationList + "</li>";
   }).join("");
   const workspacePanel = `<section class="workspace-panel"><h2>Your workspaces</h2>${workspaces.length
