@@ -48,7 +48,10 @@ function fakePool({ acceptResult = [{ workspace_id: workspaceId, assigned_role: 
           if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return { rows: [] };
           if (sql.startsWith("SELECT set_config")) return { rows: [] };
           if (sql.startsWith("UPDATE casefile_workspace_invitations SET status = 'expired'")) return { rows: [] };
-          if (sql.startsWith("INSERT INTO casefile_workspace_invitations")) return { rows: [] };
+          if (sql.startsWith("INSERT INTO casefile_workspace_invitations")) {
+        if (options.duplicateInsert) { const error = new Error("duplicate invitation"); error.code = "23505"; throw error; }
+        return { rows: [] };
+      }
           if (sql.startsWith("INSERT INTO casefile_audit_events")) return { rows: [] };
           if (sql.startsWith("UPDATE casefile_workspace_invitations SET status = 'delivery_failed'")) return { rows: [] };
           if (sql.startsWith("SELECT workspace_id, assigned_role FROM casefile_accept_workspace_invitation")) {
@@ -159,4 +162,18 @@ test("requires a delivery adapter and strong email hashing secret before enablin
   assert.throws(() => createWorkspaceInvitationService({
     ...options, emailPepper: pepper, deliverInvitation: null,
   }), /delivery adapter/);
+});
+
+test("returns a safe conflict when a pending invitation already exists", async () => {
+  const pool = fakePool({ duplicateInsert: true });
+  const service = createWorkspaceInvitationService({
+    pool, resolveWorkspaceRequest: resolver, emailPepper: pepper,
+    appBaseUrl: "https://private.casefile.example", deliverInvitation: async () => {},
+    clock: () => now,
+  });
+  await assert.rejects(
+    service.invite({ request, workspaceId, email, role: "reader" }),
+    (error) => error.code === "INVITATION_ALREADY_PENDING",
+  );
+  assert.equal(pool.calls.some((call) => call.sql.startsWith("INSERT INTO casefile_audit_events")), false);
 });
