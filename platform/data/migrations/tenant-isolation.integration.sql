@@ -222,16 +222,14 @@ BEGIN
   IF (SELECT count(*) FROM casefile_intelligence_reviews) <> 1 THEN
     RAISE EXCEPTION 'Investigator cannot read intelligence state';
   END IF;
-  BEGIN
-    UPDATE casefile_intelligence_reviews
-       SET revision = revision + 1,
-           updated_by = '99999999-9999-4999-8999-999999999999'
-     WHERE workspace_id = '11111111-1111-4111-8111-111111111111'
-       AND investigation_id = 'case-a';
+  UPDATE casefile_intelligence_reviews
+     SET revision = revision + 1,
+         updated_by = '99999999-9999-4999-8999-999999999999'
+   WHERE workspace_id = '11111111-1111-4111-8111-111111111111'
+     AND investigation_id = 'case-a';
+  IF FOUND THEN
     RAISE EXCEPTION 'Investigator unexpectedly changed review decisions';
-  EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
-  END;
+  END IF;
 END
 $;
 ROLLBACK;
