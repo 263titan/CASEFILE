@@ -320,3 +320,44 @@ a{
   font: inherit;
   cursor: pointer;
 }
+
+.workspace-invite-form {
+  flex-basis: 100%;
+  margin-top: 0.8rem;
+  padding: 1rem;
+  border: 1px solid #30343b;
+  border-radius: 0.75rem;
+  background: #11151b;
+}
+.workspace-invite-form label {
+  display: block;
+  margin: 0.7rem 0 0.35rem;
+  color: #c7d0db;
+  font-size: 0.82rem;
+}
+.workspace-invite-form input,
+.workspace-invite-form select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #343b45;
+  border-radius: 0.55rem;
+  background: #0b0d10;
+  color: #f4f6f8;
+  font: inherit;
+}
+.workspace-invite-form button {
+  margin-top: 0.8rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid #64748b;
+  border-radius: 0.6rem;
+  background: #202833;
+  color: #f4f6f8;
+  font: inherit;
+  cursor: pointer;
+}
+.workspace-invite-form small {
+  display: block;
+  margin-top: 0.5rem;
+  color: #aeb7c2;
+}
