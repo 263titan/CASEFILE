@@ -11,16 +11,16 @@ RUN npm --prefix archive run validate:publication
 RUN npm --prefix archive test
 RUN npm --prefix archive run build
 
-FROM nginx:1.31.0-alpine
+FROM nginx/nginx-unprivileged:1.30.9-alpine3.24-slim
 
 # Apply current Alpine security fixes to the final nginx runtime layer.
-RUN apk upgrade --no-cache
+USER root
+RUN apk upgrade --no-cache && apk add --no-cache wget
 
 COPY archive/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=101:101 --from=build /workspace/archive/dist/ /usr/share/nginx/html/
 
-RUN chown -R 101:101 /var/cache/nginx /var/run /var/log/nginx /usr/share/nginx/html \
-    && chown 101:101 /run
+RUN chown -R 101:101 /usr/share/nginx/html
 
 EXPOSE 8080
 
