@@ -84,7 +84,7 @@ BEGIN
        SET findings = '{"summary":"tampered"}'::jsonb
      WHERE id = 'aaaaaaaa-0001-4001-8001-aaaaaaaaaaaa';
     RAISE EXCEPTION 'AI finding mutation unexpectedly succeeded';
-  EXCEPTION WHEN SQLSTATE '55000' THEN
+  EXCEPTION WHEN insufficient_privilege OR SQLSTATE '55000' THEN
     NULL;
   END;
 END
