@@ -17,6 +17,7 @@ import { createAuth0WorkspaceResolver } from "./workspace-identity-resolver.mjs"
 import { createPostgresResearchAdapter } from "../data/postgres-adapter.mjs";
 import { createResearchRepository } from "../data/repository.mjs";
 import { createResearchHandlers } from "./research-handlers.mjs";
+import { createResearchRecordHandlers } from "./research-record-handlers.mjs";
 
 const ACCOUNT_CSS = readFileSync(fileURLToPath(new URL("./account.css", import.meta.url)), "utf8");
 const WORKBENCH_DIR = fileURLToPath(new URL("../../workbench/", import.meta.url));
@@ -154,6 +155,7 @@ export function createCasefileAuthServer({
   });
   const linkingHandlers = createAccountLinkingHandlers({ service: accountLinkingService, appBaseUrl: appBaseUrl.origin });
   const researchHandlers = createResearchHandlers({ repository: researchRepository, resolveWorkspaceRequest });
+  const researchRecordHandlers = createResearchRecordHandlers({ repository: researchRepository, resolveWorkspaceRequest });
   const invitationHandlers = createWorkspaceInvitationHandlers({
     service: workspaceInvitationService,
     appBaseUrl: appBaseUrl.origin,
@@ -211,11 +213,25 @@ export function createCasefileAuthServer({
   app.post("/auth/logout", authRateLimit, handlers.logout);
   app.get("/api/session", accountReadRateLimit, handlers.session);
   app.get("/api/workspaces/:workspaceId/investigations", workspaceReadRateLimit, researchHandlers.list);
-  app.post("/api/workspaces/:workspaceId/investigations", workspaceWriteRateLimit, (req, res, next) => {
-    if (req.get("origin") !== appBaseUrl.origin) return res.status(403).set("cache-control", "no-store").json({ error: "origin_rejected" });
-    if (!req.is("application/json")) return res.status(415).set("cache-control", "no-store").json({ error: "json_required" });
+  const requireSameOriginJson = (req, res, next) => {
+    if (req.get("origin") !== appBaseUrl.origin) {
+      return res.status(403).set("cache-control", "no-store").json({ error: "origin_rejected" });
+    }
+    if (!req.is("application/json")) {
+      return res.status(415).set("cache-control", "no-store").json({ error: "json_required" });
+    }
     return express.json({ limit: "8kb", strict: true })(req, res, next);
-  }, researchHandlers.create);
+  };
+  app.post("/api/workspaces/:workspaceId/investigations", workspaceWriteRateLimit, requireSameOriginJson, researchHandlers.create);
+  app.get("/api/workspaces/:workspaceId/investigations/:investigationId/sources", workspaceReadRateLimit, researchRecordHandlers.listSource);
+  app.post("/api/workspaces/:workspaceId/investigations/:investigationId/sources", workspaceWriteRateLimit, requireSameOriginJson, researchRecordHandlers.createSource);
+  app.get("/api/workspaces/:workspaceId/investigations/:investigationId/sources/:recordId", workspaceReadRateLimit, researchRecordHandlers.getSource);
+  app.get("/api/workspaces/:workspaceId/investigations/:investigationId/claims", workspaceReadRateLimit, researchRecordHandlers.listClaim);
+  app.post("/api/workspaces/:workspaceId/investigations/:investigationId/claims", workspaceWriteRateLimit, requireSameOriginJson, researchRecordHandlers.createClaim);
+  app.get("/api/workspaces/:workspaceId/investigations/:investigationId/claims/:recordId", workspaceReadRateLimit, researchRecordHandlers.getClaim);
+  app.get("/api/workspaces/:workspaceId/investigations/:investigationId/evidence", workspaceReadRateLimit, researchRecordHandlers.listEvidence);
+  app.post("/api/workspaces/:workspaceId/investigations/:investigationId/evidence", workspaceWriteRateLimit, requireSameOriginJson, researchRecordHandlers.createEvidence);
+  app.get("/api/workspaces/:workspaceId/investigations/:investigationId/evidence/:recordId", workspaceReadRateLimit, researchRecordHandlers.getEvidence);
   app.get("/api/workspaces/:workspaceId/investigations/:investigationId", workspaceReadRateLimit, researchHandlers.get);
 
   app.get("/api/workspaces/:workspaceId", workspaceReadRateLimit, async (req, res) => {
@@ -280,5 +296,5 @@ export function createCasefileAuthServer({
     return res.status(503).send("The identity service could not complete this request. Please try again.");
   });
 
-  return Object.freeze({ app, pool, catalogue, sessionStore, resolveWorkspaceRequest, researchRepository, accountLinkingService, workspaceInvitationService });
+  return Object.freeze({ app, pool, catalogue, sessionStore, resolveWorkspaceRequest, researchRepository, researchRecordHandlers, accountLinkingService, workspaceInvitationService });
 }
