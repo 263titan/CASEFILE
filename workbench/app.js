@@ -29,6 +29,8 @@ document.querySelectorAll("[data-go]").forEach((button) => {
 
 let activeWorkspaceId = null;
 let investigations = [];
+let nextInvestigationCursor = null;
+let loadingInvestigationPage = false;
 
 const search = document.querySelector("#investigation-search");
 const allSearch = document.querySelector("#all-investigation-search");
@@ -40,6 +42,8 @@ const investigationCount = document.querySelector("#investigation-count");
 const navInvestigationCount = document.querySelector("#nav-investigation-count");
 const queueLabel = document.querySelector("#investigation-queue-label");
 const allQueueLabel = document.querySelector("#all-investigation-queue-label");
+const loadMoreButton = document.querySelector("#load-more-investigations");
+const allLoadMoreButton = document.querySelector("#all-load-more-investigations");
 
 function formatUpdatedDate(value) {
   const date = new Date(value);
@@ -91,10 +95,13 @@ function renderInvestigationTables() {
       investigations.forEach((record) => body.append(createInvestigationRow(record)));
     }
   }
-  if (investigationCount) investigationCount.textContent = String(investigations.length).padStart(2, "0");
-  if (navInvestigationCount) navInvestigationCount.textContent = String(investigations.length).padStart(2, "0");
-  if (queueLabel) queueLabel.textContent = "RESEARCH QUEUE / " + investigations.length + " RECORDS";
-  if (allQueueLabel) allQueueLabel.textContent = "WORKSPACE REGISTER / " + investigations.length + " RECORDS";
+  const countLabel = String(investigations.length).padStart(2, "0") + (nextInvestigationCursor ? "+" : "");
+  if (investigationCount) investigationCount.textContent = countLabel;
+  if (navInvestigationCount) navInvestigationCount.textContent = countLabel;
+  if (queueLabel) queueLabel.textContent = "RESEARCH QUEUE / " + countLabel + " RECORDS";
+  if (allQueueLabel) allQueueLabel.textContent = "WORKSPACE REGISTER / " + countLabel + " RECORDS";
+  if (loadMoreButton) loadMoreButton.hidden = !nextInvestigationCursor;
+  if (allLoadMoreButton) allLoadMoreButton.hidden = !nextInvestigationCursor;
   filterInvestigationRows(search, overviewRows, emptySearch);
   filterInvestigationRows(allSearch, allRows, allEmptySearch);
 }
@@ -111,10 +118,15 @@ function filterInvestigationRows(input, body, emptyState) {
   emptyState.hidden = visible !== 0 || investigations.length === 0;
 }
 
-async function loadInvestigations() {
-  if (!activeWorkspaceId) return;
+async function loadInvestigations({ append = false } = {}) {
+  if (!activeWorkspaceId || loadingInvestigationPage) return;
+  loadingInvestigationPage = true;
+  if (loadMoreButton) loadMoreButton.disabled = true;
+  if (allLoadMoreButton) allLoadMoreButton.disabled = true;
   try {
-    const response = await fetch("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/investigations", {
+    const query = new URLSearchParams({ limit: "100" });
+    if (append && nextInvestigationCursor) query.set("cursor", nextInvestigationCursor);
+    const response = await fetch("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/investigations?" + query.toString(), {
       credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" },
     });
     if (response.status === 401) {
@@ -124,7 +136,14 @@ async function loadInvestigations() {
     if (!response.ok) throw new Error("Investigation records could not be loaded");
     const payload = await response.json();
     if (!Array.isArray(payload.data?.items)) throw new Error("The investigation response was invalid");
-    investigations = payload.data.items;
+    const incoming = payload.data.items;
+    if (append) {
+      const known = new Set(investigations.map((record) => record.id));
+      investigations = investigations.concat(incoming.filter((record) => !known.has(record.id)));
+    } else {
+      investigations = incoming;
+    }
+    nextInvestigationCursor = payload.data.nextCursor || null;
     renderInvestigationTables();
   } catch {
     for (const body of [overviewRows, allRows]) {
@@ -136,11 +155,17 @@ async function loadInvestigations() {
       row.append(cell);
       body.replaceChildren(row);
     }
+  } finally {
+    loadingInvestigationPage = false;
+    if (loadMoreButton) loadMoreButton.disabled = false;
+    if (allLoadMoreButton) allLoadMoreButton.disabled = false;
   }
 }
 
 search?.addEventListener("input", () => filterInvestigationRows(search, overviewRows, emptySearch));
 allSearch?.addEventListener("input", () => filterInvestigationRows(allSearch, allRows, allEmptySearch));
+loadMoreButton?.addEventListener("click", () => loadInvestigations({ append: true }));
+allLoadMoreButton?.addEventListener("click", () => loadInvestigations({ append: true }));
 
 const dialog = document.querySelector("#new-dialog");
 const newButton = document.querySelector("#new-investigation");
