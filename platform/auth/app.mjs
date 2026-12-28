@@ -85,7 +85,7 @@ export function createCasefileAuthServer({
       "cross-origin-opener-policy": "same-origin",
       "cross-origin-resource-policy": "same-origin",
       "permissions-policy": "camera=(), microphone=(), geolocation=()",
-      ...(appBaseUrl.protocol === "https:" ? { "strict-transport-security": "max-age=31536000; includeSubDomains" } : {}),
+      ...(appBaseUrl.protocol === "https:" ? { "strict-transport-security": "max-age=31536000" } : {}),
     });
     next();
   });
