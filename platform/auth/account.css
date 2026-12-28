@@ -320,3 +320,38 @@ a{
   font: inherit;
   cursor: pointer;
 }
+
+.workspace-panel li form {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #30343b;
+}
+.workspace-panel li form label {
+  color: #aeb7c2;
+  font-size: 0.78rem;
+}
+.workspace-panel li form input,
+.workspace-panel li form select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem;
+  border: 1px solid #343b45;
+  border-radius: 0.55rem;
+  background: #0b0d10;
+  color: #f4f6f8;
+  font: inherit;
+}
+.workspace-panel li form button {
+  justify-self: start;
+  margin-top: 0.35rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #64748b;
+  border-radius: 0.55rem;
+  background: #202833;
+  color: #f4f6f8;
+  font: inherit;
+  cursor: pointer;
+}
