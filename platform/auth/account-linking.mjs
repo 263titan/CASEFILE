@@ -98,7 +98,7 @@ export function createAccountLinkingService({ pool, catalogue = [], clock = () =
         "AND status IN ('pending_secondary', 'pending_primary_confirmation') AND expires_at > $2",
         [primaryUserId, now],
       );
-      if (active.rows.length >= 3) {
+      if (active.rows.length >= 1) {
         throw error("TOO_MANY_LINK_ATTEMPTS", "Finish or cancel an existing identity-link attempt first");
       }
       await pool.query(
