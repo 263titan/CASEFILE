@@ -212,6 +212,7 @@ async function createInvestigationRecord(type, body, form, dialog, feedback) {
 
 async function openInvestigation(investigationId, updateUrl = true) {
   if (!activeWorkspaceId || typeof investigationId !== "string") return;
+  activeInvestigationId = null;
   const title = document.querySelector("#detail-title");
   const reference = document.querySelector("#detail-reference");
   const status = document.querySelector("#detail-status");
@@ -243,7 +244,6 @@ async function openInvestigation(investigationId, updateUrl = true) {
     activeInvestigationId = record.id;
     showView("investigation-detail");
     await loadInvestigationRecords();
-    showView("investigation-detail");
     if (updateUrl) {
       const url = new URL(window.location.href);
       url.searchParams.set("investigationId", investigationId);
