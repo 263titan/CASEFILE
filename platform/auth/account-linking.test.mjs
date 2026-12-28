@@ -84,6 +84,7 @@ function fakePool(options = {}) {
             }] };
           }
           if (sql.startsWith("SELECT identity.user_id, users.disabled_at")) {
+            if (values[1] === primarySubject) return { rows: [{ user_id: primaryUserId, disabled_at: null }] };
             return { rows: options.secondaryIdentityRows ?? [{ user_id: secondaryUserId, disabled_at: null }] };
           }
           if (sql.startsWith("SELECT count(*)::integer")) {
