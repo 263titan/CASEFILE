@@ -69,6 +69,9 @@ function fakePool(options = {}) {
           calls.push({ sql, values });
           if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return { rows: [] };
           if (sql.startsWith("SELECT set_config")) return { rows: [] };
+          if (sql.startsWith("SELECT user_id FROM casefile_user_identities")) {
+            return { rows: options.primaryIdentityRows ?? [{ user_id: primaryUserId }] };
+          }
           if (sql.startsWith("SELECT * FROM casefile_identity_link_attempts")) {
             return { rows: options.attemptRows ?? [{
               id: values[0],
