@@ -78,6 +78,16 @@ test("scopes lookups by workspace, investigation, record ID and type", async () 
   assert.deepEqual(query.values, [workspaceId, investigationId, investigationId, "investigation"]);
 });
 
+test("lists investigations by workspace with actor-scoped keyset pagination", async () => {
+  const pool = fakePool([{ rows: [{ payload: record, record_id: investigationId, updated_at: "2026-12-22 10:00:00.000000+00" }] }]);
+  const adapter = createPostgresResearchAdapter({ pool });
+  const page = await adapter.listInvestigations({ workspaceId, actorId, limit: 10, cursor: null });
+  assert.deepEqual(page.items, [record]);
+  assert.equal(page.nextCursor, null);
+  const query = pool.calls.find((call) => call.text?.startsWith("SELECT payload, record_id"));
+  assert.match(query.text, /workspace_id = \$1::uuid AND record_type = 'investigation' AND investigation_id = record_id/);
+  assert.deepEqual(query.values, [workspaceId, null, null, 11]);
+});
 test("uses stable keyset pagination and returns an opaque continuation cursor", async () => {
   const second = { ...record, id: "case-002", investigationId: "case-001" };
   const pool = fakePool([{

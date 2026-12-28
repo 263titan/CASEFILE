@@ -141,6 +141,40 @@ test("private workbench is served only after exact workspace membership is verif
     assert.equal(unguardedDocument.status, 404);
   });
 });
+test("investigation API rejects users without active workspace membership", async () => {
+  const harness = createHarness();
+  const workspaceId = "8d7d2c9c-8b91-4a7a-8d2c-7e4d9c2a1234";
+  await withServer(harness.app, async (origin) => {
+    const list = await fetch(origin + "/api/workspaces/" + workspaceId + "/investigations");
+    assert.equal(list.status, 403);
+    assert.deepEqual(await list.json(), { error: "forbidden" });
+    const create = await fetch(origin + "/api/workspaces/" + workspaceId + "/investigations", {
+      method: "POST",
+      headers: { origin: appBaseUrl, "content-type": "application/json" },
+      body: JSON.stringify({ title: "Not authorized" }),
+    });
+    assert.equal(create.status, 403);
+  });
+});
+
+test("investigation creation requires same-origin JSON", async () => {
+  const harness = createHarness();
+  const workspaceId = "8d7d2c9c-8b91-4a7a-8d2c-7e4d9c2a1234";
+  await withServer(harness.app, async (origin) => {
+    const crossOrigin = await fetch(origin + "/api/workspaces/" + workspaceId + "/investigations", {
+      method: "POST",
+      headers: { origin: "https://attacker.example", "content-type": "application/json" },
+      body: JSON.stringify({ title: "Rejected" }),
+    });
+    assert.equal(crossOrigin.status, 403);
+    const unsupported = await fetch(origin + "/api/workspaces/" + workspaceId + "/investigations", {
+      method: "POST",
+      headers: { origin: appBaseUrl, "content-type": "text/plain" },
+      body: "title=Rejected",
+    });
+    assert.equal(unsupported.status, 415);
+  });
+});
 test("private account screen, login redirect, profile and logout are mounted", async () => {
   const harness = createHarness();
   await withServer(harness.app, async (origin) => {

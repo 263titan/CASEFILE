@@ -58,6 +58,15 @@ function fakeAdapter(seed = []) {
         nextCursor: null,
       };
     },
+    async listInvestigations(input) {
+      calls.push({ method: "listInvestigations", ...input });
+      return {
+        items: [...records.values()].filter((record) => record.workspaceId === input.workspaceId
+          && record.type === "investigation" && record.investigationId === record.id)
+          .slice(0, input.limit).map((record) => structuredClone(record)),
+        nextCursor: null,
+      };
+    },
     async update(input) {
       calls.push({ method: "update", ...input });
       const record = records.get(input.id);
@@ -91,6 +100,18 @@ test("rejects browser-forged request context objects", async () => {
   assert.equal(adapter.calls.length, 0);
 });
 
+test("lists investigations only for the trusted workspace context", async () => {
+  const context = await trustedContext();
+  const otherWorkspace = makeInvestigation({ id: "case-other", investigationId: "case-other", workspaceId: "workspace-b" });
+  const adapter = fakeAdapter([makeInvestigation(), otherWorkspace]);
+  const repository = createResearchRepository({ adapter });
+  const page = await repository.listInvestigations({ context, limit: 20 });
+  assert.equal(page.items.length, 1);
+  assert.equal(page.items[0].id, "case-1");
+  assert.equal(page.items[0].workspaceId, "workspace-a");
+  assert.equal(adapter.calls[0].method, "listInvestigations");
+  assert.equal(adapter.calls[0].actorId, "user-1");
+});
 test("creates a record with trusted actor and workspace attribution", async () => {
   const context = await trustedContext();
   const adapter = fakeAdapter();

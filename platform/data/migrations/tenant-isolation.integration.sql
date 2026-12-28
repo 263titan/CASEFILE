@@ -75,6 +75,9 @@ BEGIN
   IF (SELECT count(*) FROM casefile_research_records) <> 1 THEN
     RAISE EXCEPTION 'Tenant A can see records outside its workspace';
   END IF;
+  IF (SELECT count(*) FROM casefile_research_records WHERE record_type = 'investigation' AND investigation_id = record_id) <> 1 THEN
+    RAISE EXCEPTION 'Tenant A investigation listing predicate did not return exactly its own investigation';
+  END IF;
   IF (SELECT count(*) FROM casefile_workspace_memberships) <> 4 THEN
     RAISE EXCEPTION 'Tenant A can see memberships outside its workspace';
   END IF;
