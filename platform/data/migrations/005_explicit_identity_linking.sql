@@ -19,6 +19,8 @@ CREATE TABLE casefile_identity_link_attempts (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CHECK (expires_at > created_at),
+  CHECK (status <> 'pending_secondary' OR (secondary_subject IS NULL AND secondary_user_id IS NULL AND secondary_authenticated_at IS NULL)),
+  CHECK ((status = 'completed') = (completed_at IS NOT NULL)),
   CHECK (
     status NOT IN ('pending_primary_confirmation', 'completed')
     OR (
@@ -33,6 +35,9 @@ CREATE INDEX casefile_identity_link_attempts_primary
   ON casefile_identity_link_attempts (primary_user_id, status, expires_at);
 CREATE INDEX casefile_identity_link_attempts_expiry
   ON casefile_identity_link_attempts (expires_at)
+  WHERE status IN ('pending_secondary', 'pending_primary_confirmation');
+CREATE UNIQUE INDEX casefile_identity_link_attempts_one_active
+  ON casefile_identity_link_attempts (primary_user_id)
   WHERE status IN ('pending_secondary', 'pending_primary_confirmation');
 
 CREATE TABLE casefile_identity_link_events (
