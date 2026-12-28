@@ -170,6 +170,27 @@ export function createPostgresResearchAdapter({ pool } = {}) {
       });
     },
 
+    async listInvestigations({ workspaceId, limit, cursor, actorId }) {
+      assertUuid(workspaceId, "workspaceId");
+      assertUuid(actorId, "actorId");
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+        throw fail("INVALID_LIMIT", "limit must be between 1 and 100");
+      }
+      const position = decodeCursor(cursor);
+      return inActorTransaction(pool, actorId, async (client) => {
+        const result = await client.query(
+          "SELECT payload, record_id, updated_at::text AS updated_at FROM casefile_research_records " +
+          "WHERE workspace_id = $1::uuid AND record_type = 'investigation' AND investigation_id = record_id " +
+          "AND ($2::timestamptz IS NULL OR updated_at < $2::timestamptz " +
+          "OR (updated_at = $2::timestamptz AND record_id > $3)) " +
+          "ORDER BY updated_at DESC, record_id ASC LIMIT $4",
+          [workspaceId, position?.updatedAt ?? null, position?.recordId ?? null, limit + 1],
+        );
+        const hasMore = result.rows.length > limit;
+        const rows = hasMore ? result.rows.slice(0, limit) : result.rows;
+        return { items: rows.map(recordFromRow), nextCursor: hasMore ? encodeCursor(rows.at(-1)) : null };
+      });
+    },
     async update({ workspaceId, investigationId, id, type, expectedRevision, patch, updatedBy, actorId, auditEvent }) {
       assertScope({ workspaceId, investigationId, actorId });
       if (!auditEvent) throw fail("AUDIT_EVENT_REQUIRED", "Research mutations require an audit event");
