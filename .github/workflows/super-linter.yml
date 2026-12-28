@@ -10,7 +10,8 @@ on:
 permissions:
   contents: read
   statuses: write
-  pull-requests: read
+  pull-requests: write
+  issues: write
 
 jobs:
   lint:
@@ -31,6 +32,7 @@ jobs:
           SAVE_SUPER_LINTER_SUMMARY: true
           CSS_FILE_NAME: stylelint.config.mjs
           LINTER_RULES_PATH: .
+          YAML_CONFIG_FILE: .yaml-lint.yml
           VALIDATE_ALL_CODEBASE: true
           VALIDATE_CSS: true
           VALIDATE_HTML: true
