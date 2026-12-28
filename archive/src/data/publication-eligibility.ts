@@ -40,3 +40,20 @@ export function releaseEligibilityIssues(dossier: PublicationCandidate, name = "
 export function isPubliclyPublishable(dossier: PublicationCandidate): boolean {
   return dossier.status === "Published" && releaseEligibilityIssues(dossier).length === 0;
 }
+
+/**
+ * Order public records by publication recency, then update recency, then slug.
+ * ISO calendar dates sort lexicographically; the slug tie-breaker keeps builds
+ * stable when two records share the same dates.
+ */
+export function sortPublications<T extends { published?: string | null; updated?: string; slug?: string }>(
+  records: readonly T[],
+): T[] {
+  return [...records].sort((left, right) => {
+    const publicationOrder = (right.published ?? "").localeCompare(left.published ?? "");
+    if (publicationOrder !== 0) return publicationOrder;
+    const updateOrder = (right.updated ?? "").localeCompare(left.updated ?? "");
+    if (updateOrder !== 0) return updateOrder;
+    return (left.slug ?? "").localeCompare(right.slug ?? "");
+  });
+}
