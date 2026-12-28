@@ -4,7 +4,7 @@ BEGIN;
 
 CREATE TABLE casefile_intelligence_reviews (
   workspace_id uuid NOT NULL REFERENCES casefile_workspaces(id),
-  investigation_id text NOT NULL CHECK (length(btrim(investigation_id)) BETWEEN 1 AND 256),
+  investigation_id text NOT NULL CHECK (length(btrim(investigation_id)) BETWEEN 1 AND 160),
   revision integer NOT NULL CHECK (revision > 0),
   snapshot jsonb NOT NULL CHECK (jsonb_typeof(snapshot) = 'object'),
   review_queue jsonb NOT NULL CHECK (jsonb_typeof(review_queue) = 'object'),
