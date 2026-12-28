@@ -1,5 +1,6 @@
 import { resolveIdentityMethod } from "../security/identity-providers.mjs";
 import { renderAccountPage } from "./account-page.mjs";
+import { listUserWorkspaces } from "./workspace-service.mjs";
 
 const SAFE_RETURN_PATHS = new Set(["/account", "/workbench"]);
 
@@ -17,7 +18,7 @@ function json(res, status, value) {
   return res.status(status).json(value);
 }
 
-export function createAuthHandlers({ catalogue, appBaseUrl } = {}) {
+export function createAuthHandlers({ catalogue, appBaseUrl, pool } = {}) {
   if (!Array.isArray(catalogue)) throw new TypeError("A trusted identity provider catalogue is required");
   const base = new URL(appBaseUrl);
   if (base.protocol !== "https:" && base.hostname !== "localhost") {
@@ -27,9 +28,11 @@ export function createAuthHandlers({ catalogue, appBaseUrl } = {}) {
   return Object.freeze({
     async account(req, res, next) {
       let user = null;
+      let workspaces = [];
       try {
         const session = await req.auth0?.client?.getSession();
         user = session?.user ?? null;
+        if (user) workspaces = await listUserWorkspaces({ request: req, pool });
       } catch (error) {
         return next(error);
       }
@@ -49,7 +52,7 @@ export function createAuthHandlers({ catalogue, appBaseUrl } = {}) {
         "x-frame-options": "DENY",
         "content-security-policy": "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
       });
-      return res.status(200).send(renderAccountPage({ catalogue, mode, notice, user }));
+      return res.status(200).send(renderAccountPage({ catalogue, mode, notice, user, workspaces }));
     },
 
     async startLogin(req, res, next) {
