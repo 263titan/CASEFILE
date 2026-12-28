@@ -106,7 +106,7 @@ test("private account screen, login redirect, profile and logout are mounted", a
 
     const logout = await fetch(origin + "/auth/logout", {
       method: "POST",
-      headers: { origin, "content-type": "application/x-www-form-urlencoded" },
+      headers: { origin: appBaseUrl, "content-type": "application/x-www-form-urlencoded" },
       body: "",
       redirect: "manual",
     });
