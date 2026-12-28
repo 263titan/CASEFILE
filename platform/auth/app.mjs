@@ -61,7 +61,8 @@ export function createCasefileAuthServer({
   const sessionStore = createPostgresAuthSessionStore({
     pool,
     encryptionKey,
-    sessionLifetimeSeconds: 3 * 24 * 60 * 60,
+    absoluteDurationSeconds: 3 * 24 * 60 * 60,
+    inactivityDurationSeconds: 12 * 60 * 60,
   });
 
   const app = express();
@@ -87,14 +88,12 @@ export function createCasefileAuthServer({
     sessionSecret,
     sessionStore,
     mountRoutes: true,
-    routes: { login: false, logout: false },
-    session: {
+    sessionConfiguration: {
       absoluteDuration: 3 * 24 * 60 * 60,
       inactivityDuration: 12 * 60 * 60,
       rolling: true,
       cookie: {
-        name: "casefile.session",
-        httpOnly: true,
+        name: "casefile_session",
         secure: appBaseUrl.protocol === "https:",
         sameSite: "lax",
         path: "/",
