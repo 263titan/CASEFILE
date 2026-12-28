@@ -231,7 +231,7 @@ async function loadAuthenticatedWorkspaceContext() {
     const workspaceName = document.querySelector("#workspace-name");
     const workspaceKind = document.querySelector("#workspace-kind");
     if (displayName) displayName.textContent = name;
-    if (avatar) avatar.textContent = name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("en-US");
+    if (avatar) avatar.textContent = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("en-US");
     if (workspaceName) workspaceName.textContent = workspace.data.name;
     if (workspaceKind) workspaceKind.textContent = workspace.data.kind + " workspace · " + workspace.data.role;
     if (status) status.textContent = "WORKSPACE ACCESS VERIFIED";
