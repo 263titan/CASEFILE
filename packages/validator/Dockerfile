@@ -11,6 +11,9 @@ COPY packages/validator/bin ./bin
 COPY packages/validator/schema ./schema
 COPY packages/validator/src ./src
 
+# This runtime executes the validator with Node.js; npm is not required at runtime.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 USER node
 
 ENTRYPOINT ["node", "/opt/casefile-validator/bin/casefile-validate.js"]
