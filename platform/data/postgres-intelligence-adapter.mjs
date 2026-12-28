@@ -17,7 +17,7 @@ function assertScope({ workspaceId, investigationId, actorId }) {
     || typeof actorId !== "string" || !UUID_PATTERN.test(actorId)) {
     throw fail("INVALID_DATABASE_ID", "Workspace and actor identifiers must be UUIDs");
   }
-  if (typeof investigationId !== "string" || !investigationId.trim() || investigationId.length > 256) {
+  if (typeof investigationId !== "string" || !investigationId.trim() || investigationId.length > 160) {
     throw fail("INVALID_INPUT", "investigationId must contain 1 to 256 characters");
   }
 }
@@ -92,7 +92,7 @@ async function appendReviewAudit(client, event, workspaceId, investigationId, ac
   await client.query(
     "INSERT INTO casefile_audit_events " +
     "(id, workspace_id, actor_id, action, resource_type, resource_id, occurred_at, request_id, summary, metadata) " +
-    "VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7::timestamptz, $8::uuid, $9, $10::jsonb)",
+    "VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7::timestamptz, $8, $9, $10::jsonb)",
     [randomUUID(), workspaceId, actorId, event.eventType, "intelligence_review_queue",
       investigationId, event.occurredAt, randomUUID(), "Analyst recorded an intelligence review decision",
       JSON.stringify({ targetId: event.targetId, ...event.details })],
