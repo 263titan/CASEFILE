@@ -18,7 +18,7 @@ export function createAuth0WorkspaceResolver({ pool } = {}) {
       try {
         return { userId: await ensureAuthenticatedIdentity({ request, pool }) };
       } catch (error) {
-        if (error?.code === "UNAUTHENTICATED") return null;
+        if (error?.code === "UNAUTHENTICATED" || error?.code === "IDENTITY_MAPPING_AMBIGUOUS") return null;
         throw error;
       }
     },
