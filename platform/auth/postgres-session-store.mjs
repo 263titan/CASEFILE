@@ -101,10 +101,11 @@ export function createPostgresAuthSessionStore({
 
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [provider + "|" + subject]);
     const existing = await client.query(
-      "SELECT user_id FROM casefile_user_identities WHERE provider = $1 AND subject = $2 FOR UPDATE",
+      "SELECT identity.user_id, users.disabled_at FROM casefile_user_identities AS identity JOIN casefile_users AS users ON users.id = identity.user_id WHERE identity.provider = $1 AND identity.subject = $2 FOR UPDATE OF identity, users",
       [provider, subject],
     );
     if (existing.rows.length) {
+      if (existing.rows[0].disabled_at) throw fail("CASEFILE account is disabled");
       await client.query(
         "UPDATE casefile_user_identities SET email = $3, email_verified = $4, last_seen_at = now() WHERE provider = $1 AND subject = $2",
         [provider, subject, email, emailVerified],
