@@ -24,10 +24,10 @@ function response() {
   };
 }
 
-test("account screen renders enabled methods and keeps unapproved ChatGPT disabled", () => {
+test("account screen renders enabled methods and keeps unapproved ChatGPT disabled", async () => {
   const handlers = createAuthHandlers({ catalogue, appBaseUrl: base });
   const res = response();
-  handlers.account({ query: { mode: "signup" } }, res);
+  await handlers.account({ query: { mode: "signup" }, auth0: { client: { getSession: async () => null } } }, res);
   assert.equal(res.statusCode, 200);
   assert.match(res.body, /Create your account/);
   assert.match(res.body, /Email or username/);
