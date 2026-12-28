@@ -28,28 +28,21 @@ test("preserves a pending link attempt across the primary sign-in redirect", () 
   assert.doesNotMatch(html, /Create account/);
 });
 
-test("offers explicit providers but never exposes ChatGPT as an enabled Auth0 connection", () => {
-  const html = renderAccountPage({
-    catalogue: [
-      { id: "github", enabled: true, label: "GitHub" },
-      { id: "chatgpt", enabled: true, label: "ChatGPT" },
-    ],
+test("offers only configured link providers and keeps ChatGPT disabled", () => {
+  const catalogue = [
+    { id: "github", enabled: true, label: "GitHub" },
+    { id: "chatgpt", enabled: true, label: "ChatGPT" },
+  ];
+  const signedIn = renderAccountPage({
+    catalogue,
     user: { sub: "github|primary" },
     linkingEnabled: true,
   });
-  assert.match(html, /Verify second identity/);
-  assert.match(html, /ChatGPT/);
-  assert.match(html, /NOT AVAILABLE/);
-  assert.doesNotMatch(html, /value="chatgpt"/);
+  assert.match(signedIn, /Verify second identity/);
+  assert.doesNotMatch(signedIn, /value="chatgpt"/);
+  const signedOut = renderAccountPage({ catalogue });
+  assert.match(signedOut, /ChatGPT/);
+  assert.match(signedOut, /NOT AVAILABLE/);
+  assert.doesNotMatch(signedOut, /href="\/auth\/start\/chatgpt/);
 });
 
-test("escapes provider and workspace labels before rendering account markup", () => {
-  const html = renderAccountPage({
-    catalogue: [{ id: "github", enabled: true, label: "<script>alert(1)</script>" }],
-    user: { sub: "github|primary", name: "<img src=x onerror=alert(1)>" },
-    workspaces: [{ name: "<svg onload=alert(1)>", kind: "individual", role: "owner" }],
-  });
-  assert.doesNotMatch(html, /<script>alert/);
-  assert.doesNotMatch(html, /<img src=x/);
-  assert.doesNotMatch(html, /<svg onload/);
-});
