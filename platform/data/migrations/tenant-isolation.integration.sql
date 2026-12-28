@@ -78,7 +78,7 @@ SET ROLE casefile_runtime;
 -- only path that permits an invitee without an existing membership to join.
 BEGIN;
 SELECT set_config('casefile.actor_id', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', true);
-DO $
+DO $invitation_accept$
 DECLARE
   accepted_workspace uuid;
   accepted_role text;
@@ -101,13 +101,13 @@ BEGIN
     RAISE EXCEPTION 'Invitation did not create exactly the authorized active membership';
   END IF;
 END
-$;
+$invitation_accept$;
 COMMIT;
 
 -- A replayed token or mismatched email digest must not create another membership.
 BEGIN;
 SELECT set_config('casefile.actor_id', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', true);
-DO $
+DO $invitation_replay$
 BEGIN
   BEGIN
     PERFORM * FROM casefile_accept_workspace_invitation(
@@ -121,7 +121,7 @@ BEGIN
     NULL;
   END;
 END
-$;
+$invitation_replay$;
 ROLLBACK;
 
 
