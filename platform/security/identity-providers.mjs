@@ -93,6 +93,7 @@ export function createIdentityProviderCatalogue({
   enabledConnections = [],
   openAIClientId,
   openAIApprovalStatus = "not_requested",
+  openAIRedirectUri,
 } = {}) {
   if (!Array.isArray(enabledConnections)
     || enabledConnections.some((connection) => !allowedConnections.has(connection))) {
@@ -108,9 +109,21 @@ export function createIdentityProviderCatalogue({
 
   return Object.freeze(providerDefinitions.map((definition) => {
     if (definition.id === "chatgpt") {
+      let validRedirect = false;
+      try {
+        const redirect = new URL(openAIRedirectUri);
+        validRedirect = redirect.protocol === "https:"
+          && Boolean(redirect.hostname)
+          && !redirect.username
+          && !redirect.password
+          && !redirect.hash;
+      } catch {
+        validRedirect = false;
+      }
       const approved = openAIApprovalStatus === "approved"
         && typeof openAIClientId === "string"
-        && openAIClientId.trim().length > 0;
+        && openAIClientId.trim().length > 0
+        && validRedirect;
       return Object.freeze({
         id: definition.id,
         label: definition.label,
