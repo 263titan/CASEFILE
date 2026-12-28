@@ -79,8 +79,10 @@ enable username on the Auth0 database connection. Its hosted registration
 requires an email address for verification and recovery.
 
 The UI never handles passwords directly. Email/password and username/password
-credentials are entered only on Auth0's hosted authentication page. Password
-recovery is also completed there. Verification and recovery email templates,
+credentials are entered only on Auth0 hosted authentication pages. For database
+connection identities, CASEFILE refuses to establish its internal session until
+the Auth0 email claim is verified. Password recovery is also completed there.
+Verification and recovery email templates,
 delivery provider and anti-abuse settings must be configured and tested in the
 Auth0 tenant before production.
 
@@ -90,7 +92,8 @@ routed through an Auth0 social connection.
 
 ## Stateful session security
 
-The Auth0 SDK is configured with a stateful session adapter. The browser cookie
+The Auth0 SDK is configured with a stateful session adapter and its built-in
+authorization callback and back-channel logout routes. The browser cookie
 contains an encrypted session reference; session contents and OAuth tokens are
 AES-256-GCM encrypted before PostgreSQL storage. The database stores an HMAC of
 the session identifier, not the raw identifier.
@@ -100,12 +103,22 @@ window. Logout delegates to the Auth0 SDK, which clears the application session
 and performs its supported refresh-token revocation behavior. Back-channel
 logout removes sessions by verified provider `sid` and/or subject.
 
-The session database table is server-only. Grant the private runtime database
-role only the minimum required SELECT, INSERT, UPDATE and DELETE privileges on
-`casefile_auth_sessions`, `casefile_users`, and `casefile_user_identities`.
+The identity and session tables are server-only. Grant the private runtime role
+only these privileges:
+
+- `casefile_users`: SELECT and INSERT.
+- `casefile_user_identities`: SELECT, INSERT and UPDATE.
+- `casefile_auth_sessions`: SELECT, INSERT, UPDATE and DELETE.
+- `casefile_workspace_memberships`: SELECT and INSERT for explicit owner membership.
+- `casefile_workspaces`: SELECT and INSERT for explicit individual-workspace creation.
+- `casefile_audit_events`: INSERT only for the workspace-creation audit event.
+- EXECUTE on `casefile_has_workspace_access(uuid, text[])` and
+  `casefile_is_workspace_owner(uuid)` for RLS-backed membership operations.
+
 Do not expose these tables through PostgREST or any browser-facing database
-credential. The migration revokes PUBLIC access; deployment must explicitly
-grant the dedicated runtime role.
+credential. Migration 004 revokes PUBLIC access; deployment must explicitly
+grant the dedicated runtime role. Keep the role non-owner and without
+BYPASSRLS.
 
 ## Routes
 
@@ -115,6 +128,9 @@ grant the dedicated runtime role.
 - `GET /auth/callback`: Auth0 authorization-code callback handled by the SDK.
 - `POST /auth/logout`: same-origin logout.
 - `GET /api/session`: minimal profile claims only; no tokens.
+- `GET /api/workspaces`: active memberships for the verified internal user only.
+- `POST /api/workspaces`: explicit creation of a private individual workspace, owner membership and audit event in one transaction.
+- `GET /auth/backchannel-logout`: Auth0 SDK route for verified provider logout events.
 - `GET /health`: database connectivity probe.
 
 The account UI does not collect or transmit passwords. Login and signup
@@ -136,5 +152,6 @@ Before enabling it:
    logout and multi-instance persistence tests against the real tenant.
 7. Deploy the private runtime behind HTTPS and keep the public archive isolated.
 
-Account linking and workspace invitations are separate, explicit workflows and
-are not inferred from this login implementation.
+Account linking and workspace invitations remain separate, explicit workflows.
+They are not inferred from login or matching email addresses. Existing
+workspace membership is never granted to a newly registered identity.
