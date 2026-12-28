@@ -180,15 +180,14 @@ export function createCasefileAuthServer({
       return next(error);
     }
   });
-  app.use(express.static(WORKBENCH_DIR, {
-    index: false,
-    dotfiles: "deny",
-    maxAge: "5m",
-    setHeaders(res) {
-      res.set("x-content-type-options", "nosniff");
-      res.set("cache-control", "private, no-cache");
-    },
-  }));
+  app.get("/styles.css", (_req, res, next) => {
+    res.set({ "cache-control": "public, max-age=300", "content-type": "text/css; charset=utf-8" });
+    return res.sendFile(join(WORKBENCH_DIR, "styles.css"), (error) => { if (error) next(error); });
+  });
+  app.get("/app.js", (_req, res, next) => {
+    res.set({ "cache-control": "no-store", "content-type": "text/javascript; charset=utf-8", "x-content-type-options": "nosniff" });
+    return res.sendFile(join(WORKBENCH_DIR, "app.js"), (error) => { if (error) next(error); });
+  });
   app.get("/account.css", (_req, res) => {
     res.set({ "cache-control": "public, max-age=300", "content-type": "text/css; charset=utf-8" });
     res.send(ACCOUNT_CSS);
