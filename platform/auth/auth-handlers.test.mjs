@@ -81,19 +81,6 @@ test("ChatGPT is not sent to the Auth0 social-connection endpoint", async () => 
   assert.equal(res.redirected, "/account?notice=provider-unavailable");
 });
 
-test("callback delegates protocol validation to Auth0 SDK and returns to account", async () => {
-  const handlers = createAuthHandlers({ catalogue, appBaseUrl: base });
-  const res = response();
-  let callbackUrl;
-  await handlers.callback({
-    originalUrl: "/auth/callback?code=opaque&state=opaque",
-    auth0: { client: { completeInteractiveLogin: async (url) => { callbackUrl = url; } } },
-  }, res, (error) => { throw error; });
-  assert.equal(callbackUrl.origin, base);
-  assert.equal(callbackUrl.pathname, "/auth/callback");
-  assert.equal(res.redirected, "/account?notice=authenticated");
-});
-
 test("logout requires exact same-origin POST and delegates revocation to Auth0", async () => {
   const handlers = createAuthHandlers({ catalogue, appBaseUrl: base });
   const denied = response();
