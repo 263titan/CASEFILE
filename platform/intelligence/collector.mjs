@@ -337,7 +337,7 @@ function parseKev(json, source, collectedAt) {
       collectedAt,
       vulnerability,
       provenance: { method: "public-json-catalogue", feedUrl: source.url, publisher: source.publisher,
-        catalogueVersion: json.catalogVersion, catalogueReleasedAt: json.dateReleased },
+        catalogueVersion: json.catalogVersion, catalogueReleasedAt: parseTimestamp(json.dateReleased) },
     };
   });
   return {
