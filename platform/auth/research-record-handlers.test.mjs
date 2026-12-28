@@ -80,6 +80,9 @@ test("rejects unsafe source URLs and over-posted source fields", async () => {
   const unsafe = response();
   await handlers.createSource({ params: { workspaceId, investigationId }, body: { title: "Unsafe", sourceType: "web", url: "javascript:alert(1)" } }, unsafe);
   assert.equal(unsafe.statusCode, 400);
+  const credentialUrl = response();
+  await handlers.createSource({ params: { workspaceId, investigationId }, body: { title: "Credential URL", sourceType: "web", url: "https://analyst:secret@example.org/private" } }, credentialUrl);
+  assert.equal(credentialUrl.statusCode, 400);
   const overPosted = response();
   await handlers.createSource({ params: { workspaceId, investigationId }, body: { title: "Forged", sourceType: "web", createdBy: "attacker" } }, overPosted);
   assert.equal(overPosted.statusCode, 400);
