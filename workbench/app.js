@@ -17,7 +17,7 @@ function showView(name) {
     else button.removeAttribute("aria-current");
   });
   const label = navButtons.find((button) => button.dataset.view === name)?.textContent.trim()
-    || (name === "overview" ? "Overview" : name);
+    || (name === "overview" ? "Overview" : name === "investigation-detail" ? "Investigation detail" : name);
   breadcrumb.textContent = label;
   window.scrollTo(0, 0);
 }
