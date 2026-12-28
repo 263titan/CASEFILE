@@ -52,11 +52,13 @@ function fakePool(options = {}) {
         return { rows: [] };
       }
       if (sql.startsWith("UPDATE casefile_identity_link_attempts SET secondary_subject")) {
-        if (options.secondaryUpdateDenied) return { rows: [] };
+        if (options.secondaryUpdateDenied || values[1] === primarySubject || values[2] === primaryUserId) return { rows: [] };
         return { rows: [{ id: values[0] }] };
       }
       if (sql.startsWith("SELECT id, expected_provider, primary_subject")) {
-        return { rows: options.pendingRows ?? [] };
+        return { rows: (options.pendingRows ?? []).filter((row) => row.id === values[0]
+          && row.primary_user_id === values[1] && row.primary_subject === values[2]
+          && row.expires_at > values[3]) };
       }
       throw new Error("Unexpected pool query: " + sql);
     },
@@ -147,21 +149,23 @@ test("rejects a secondary identity from the wrong provider and refuses the prima
 });
 
 test("only exposes a pending confirmation to the original primary subject", async () => {
+  const attemptId = randomUUID();
   const pool = fakePool({
     pendingRows: [{
-      id: randomUUID(),
+      id: attemptId,
+      primary_user_id: primaryUserId,
       expected_provider: "google-oauth2",
       primary_subject: primarySubject,
       expires_at: new Date(now.getTime() + 60_000),
     }],
   });
   const service = createAccountLinkingService({ pool, catalogue, clock: () => now });
-  const pending = await service.pendingForPrimary({ request: primaryRequest, attemptId: pool.pendingRows?.[0]?.id ?? randomUUID() });
+  const pending = await service.pendingForPrimary({ request: primaryRequest, attemptId });
   assert.equal(pending?.primaryProvider, "github");
   const otherRequest = {
     auth0: { client: { getSession: async () => ({ user: { sub: "facebook|other", auth_time: Math.floor(now.getTime() / 1000) } }) } },
   };
-  const notPrimary = await service.pendingForPrimary({ request: otherRequest, attemptId: randomUUID() });
+  const notPrimary = await service.pendingForPrimary({ request: otherRequest, attemptId });
   assert.equal(notPrimary, null);
 });
 
