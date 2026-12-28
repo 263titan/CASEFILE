@@ -145,6 +145,7 @@ dedicated runtime role. Keep the role non-owner and without BYPASSRLS.
 
 ## Routes
 
+- `GET /`: serves the private workbench only after the Auth0 session and exact active workspace membership are verified. A missing workspace selection is resolved only when the account has exactly one active membership; multiple memberships require an explicit choice.
 - `GET /account?mode=login`: sign-in entry screen.
 - `GET /account?mode=signup`: registration entry screen.
 - `GET /auth/start/:method`: allowlisted Auth0 connection redirect.
@@ -221,3 +222,18 @@ table privileges documented above.
 
 Legacy workspace owners and members must be explicitly mapped to verified internal user
 identities; do not migrate membership by email matching.
+
+
+## Container packaging and workbench serving
+
+Build the private runtime image from the repository root:
+
+```sh
+docker build -f platform/auth/Dockerfile -t casefile-private-workbench .
+```
+
+The image contains the Auth0 runtime, security policy modules, migration SQL for controlled deployment and the workbench static shell. It runs as the unprivileged Node user, exposes port 3000, and has an HTTP liveness probe at `/health`. Deploy it behind an HTTPS reverse proxy with a persistent private PostgreSQL database. Do not publish this image as the public archive.
+
+The root workbench route checks the authenticated Auth0 session, resolves the internal CASEFILE user, lists active memberships and authorizes the exact requested workspace before returning HTML. The static browser bundle receives only minimal profile/workspace metadata through same-origin no-store APIs. A URL workspace identifier is a selector, never an authorization credential.
+
+**Production deployment is still an external operation.** This repository change packages the runtime and connects its workbench route, but it does not create an Auth0 tenant, database, secret store or hosting account. No user-facing authentication is live until those external prerequisites are provisioned and verified.
