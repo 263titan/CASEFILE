@@ -19,7 +19,7 @@ function json(res, status, value) {
   return res.status(status).json(value);
 }
 
-export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinkingService = null } = {}) {
+export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinkingService = null, workspaceInvitationService = null } = {}) {
   if (!Array.isArray(catalogue)) throw new TypeError("A trusted identity provider catalogue is required");
   const base = new URL(appBaseUrl);
   if (base.protocol !== "https:" && base.hostname !== "localhost") {
@@ -40,6 +40,16 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinking
         user = session?.user ?? null;
         if (user) {
           workspaces = await listUserWorkspaces({ request: req, pool });
+          if (workspaceInvitationService) {
+            workspaces = await Promise.all(workspaces.map(async (workspace) => {
+              if (workspace.role !== "owner" && workspace.role !== "administrator") return workspace;
+              const invitations = await workspaceInvitationService.listForWorkspace({
+                request: req,
+                workspaceId: workspace.id,
+              });
+              return { ...workspace, invitations };
+            }));
+          }
           if (linkAttemptId && accountLinkingService) {
             pendingLink = await accountLinkingService.pendingForPrimary({ request: req, attemptId: linkAttemptId });
           }
