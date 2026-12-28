@@ -71,14 +71,6 @@ async function withActor(pool, userId, operation) {
   }
 }
 
-function sessionEmail(request) {
-  return request?.auth0?.client?.getSession().then((session) => {
-    if (session?.user?.email_verified !== true) {
-      throw fail("VERIFIED_EMAIL_REQUIRED", "Sign in with an account that has a verified email address");
-    }
-    return normalizeInvitationEmail(session.user.email);
-  });
-}
 
 export function createWorkspaceInvitationService({
   pool,
@@ -237,16 +229,19 @@ export function createWorkspaceInvitationService({
 
     async preview({ request, cookieToken } = {}) {
       const hash = tokenHash(cookieToken);
-      const email = await sessionEmail(request);
-      const session = await request.auth0.client.getSession();
+      const session = await request?.auth0?.client?.getSession();
+      const emailVerified = session?.user?.email_verified === true;
+      let email = null;
+      if (emailVerified) {
+        try {
+          email = normalizeInvitationEmail(session.user.email);
+        } catch {
+          email = null;
+        }
+      }
       const result = await pool.query(
-        "SELECT invitation.email_normalized, invitation.role, invitation.expires_at, workspace.name " +
-        "FROM casefile_workspace_invitation_sessions AS invitation_session " +
-        "JOIN casefile_workspace_invitations AS invitation ON invitation.id = invitation_session.invitation_id " +
-        "JOIN casefile_workspaces AS workspace ON workspace.id = invitation.workspace_id " +
-        "WHERE invitation_session.token_hash = $1 AND invitation_session.consumed_at IS NULL " +
-        "AND invitation_session.expires_at > $2 AND invitation.status = 'pending' AND invitation.expires_at > $2 LIMIT 1",
-        [hash, clock()],
+        "SELECT * FROM casefile_preview_workspace_invitation($1)",
+        [hash],
       );
       if (!result.rows.length) throw fail("INVALID_INVITATION_TOKEN", "Workspace invitation is invalid or expired");
       const row = result.rows[0];
@@ -255,7 +250,8 @@ export function createWorkspaceInvitationService({
         role: row.role,
         expiresAt: row.expires_at,
         invitedEmail: row.email_normalized,
-        emailMatches: session?.user?.email_verified === true && email === row.email_normalized,
+        emailVerified,
+        emailMatches: emailVerified && email === row.email_normalized,
       });
     },
 
