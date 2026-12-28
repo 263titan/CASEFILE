@@ -11,7 +11,7 @@ RUN npm --prefix archive run validate:publication
 RUN npm --prefix archive test
 RUN npm --prefix archive run build
 
-FROM nginx:1.30.9-alpine
+FROM nginx:1.31.0-alpine
 
 # Apply current Alpine security fixes to the final nginx runtime layer.
 RUN apk upgrade --no-cache
