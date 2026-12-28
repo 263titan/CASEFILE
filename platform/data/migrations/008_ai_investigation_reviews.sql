@@ -20,7 +20,7 @@ ALTER TABLE casefile_ai_investigation_reviews FORCE ROW LEVEL SECURITY;
 CREATE POLICY casefile_ai_reviews_select ON casefile_ai_investigation_reviews FOR SELECT USING (casefile_has_workspace_access(workspace_id, NULL));
 CREATE POLICY casefile_ai_reviews_insert ON casefile_ai_investigation_reviews FOR INSERT WITH CHECK (
  actor_id = NULLIF(current_setting('casefile.actor_id', true), '')::uuid
- AND casefile_has_workspace_access(workspace_id, ARRAY['owner', 'administrator', 'investigator', 'editor'])
+ AND casefile_has_workspace_access(workspace_id, ARRAY['owner', 'administrator', 'reviewer'])
 );
 CREATE FUNCTION casefile_reject_ai_review_mutation() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, public AS $review_guard$
 BEGIN RAISE EXCEPTION 'CASEFILE analyst review decisions are append-only' USING ERRCODE = '55000'; END;
