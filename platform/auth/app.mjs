@@ -2,6 +2,7 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { createAuth0 } from "@auth0/auth0-express";
 import { Pool } from "pg";
 import { createIdentityProviderCatalogue } from "../security/identity-providers.mjs";
@@ -15,6 +16,7 @@ import { createPrivateWorkspace, getWorkspaceSummary, listUserWorkspaces } from 
 import { createAuth0WorkspaceResolver } from "./workspace-identity-resolver.mjs";
 
 const ACCOUNT_CSS = readFileSync(fileURLToPath(new URL("./account.css", import.meta.url)), "utf8");
+const WORKBENCH_DIR = fileURLToPath(new URL("../../workbench/", import.meta.url));
 
 function required(env, key, minimumLength = 1) {
   const value = env[key];
@@ -149,7 +151,45 @@ export function createCasefileAuthServer({
     service: workspaceInvitationService,
     appBaseUrl: appBaseUrl.origin,
   });
-  app.get("/", (_req, res) => res.redirect(303, "/account"));
+  app.get("/", async (req, res, next) => {
+    try {
+      const session = await req.auth0?.client?.getSession();
+      if (!session?.user || typeof session.user.sub !== "string") {
+        return res.redirect(303, "/account?mode=login&returnTo=%2F");
+      }
+      const workspaces = await listUserWorkspaces({ request: req, pool });
+      if (workspaces.length === 0) return res.redirect(303, "/account?notice=workspace-required");
+      const requestedWorkspaceId = typeof req.query.workspaceId === "string" ? req.query.workspaceId : "";
+      if (!requestedWorkspaceId) {
+        if (workspaces.length === 1) return res.redirect(303, "/?workspaceId=" + encodeURIComponent(workspaces[0].id));
+        return res.redirect(303, "/account?notice=choose-workspace");
+      }
+      const result = await getWorkspaceSummary({ request: req, pool, workspaceId: requestedWorkspaceId, resolveWorkspaceRequest });
+      if (!result.ok) {
+        return res.status(result.status).set("cache-control", "no-store")
+          .send("This account does not have access to the requested workspace.");
+      }
+      res.set({
+        "cache-control": "private, no-store, max-age=0",
+        "content-type": "text/html; charset=utf-8",
+        "x-robots-tag": "noindex, nofollow",
+        "content-security-policy": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'",
+      });
+      return res.sendFile(join(WORKBENCH_DIR, "index.html"));
+    } catch (error) {
+      return next(error);
+    }
+  });
+  app.use(express.static(WORKBENCH_DIR, {
+    index: false,
+    dotfiles: "deny",
+    fallthrough: false,
+    maxAge: "5m",
+    setHeaders(res) {
+      res.set("x-content-type-options", "nosniff");
+      res.set("cache-control", "private, no-cache");
+    },
+  }));
   app.get("/account.css", (_req, res) => {
     res.set({ "cache-control": "public, max-age=300", "content-type": "text/css; charset=utf-8" });
     res.send(ACCOUNT_CSS);
