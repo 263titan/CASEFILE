@@ -5,7 +5,8 @@ WORKDIR /app
 
 COPY platform/auth/package.json ./package.json
 RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund \
-    && npm cache clean --force
+    && npm cache clean --force \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY platform/auth/ ./platform/auth/
 COPY platform/ai-safety/ ./platform/ai-safety/
