@@ -266,7 +266,7 @@ function parseKev(json, source, collectedAt) {
       throw new TypeError(`CISA KEV catalogue metadata is missing ${field}`);
     }
   }
-  if (!/^\\d{4}\\.\\d{2}\\.\\d{2}$/.test(json.catalogVersion)
+  if (!/^\d{4}\.\d{2}\.\d{2}$/.test(json.catalogVersion)
     || !parseTimestamp(json.dateReleased)) {
     throw new TypeError("CISA KEV catalogue metadata is invalid");
   }
@@ -279,7 +279,7 @@ function parseKev(json, source, collectedAt) {
       throw new TypeError(`CISA KEV record ${index} is not an object`);
     }
     const cveID = typeof entry.cveID === "string" ? entry.cveID.toUpperCase() : "";
-    if (!/^CVE-\\d{4}-\\d{4,}$/.test(cveID) || seen.has(cveID)) {
+    if (!/^CVE-\d{4}-\d{4,}$/.test(cveID) || seen.has(cveID)) {
       throw new TypeError(`CISA KEV record ${index} has an invalid or duplicate CVE identifier`);
     }
     seen.add(cveID);
@@ -290,7 +290,7 @@ function parseKev(json, source, collectedAt) {
     }
     for (const field of ["dateAdded", "dueDate"]) {
       const value = entry[field];
-      const parsedDate = typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+      const parsedDate = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
         ? new Date(`${value}T00:00:00.000Z`) : null;
       if (!parsedDate || !Number.isFinite(parsedDate.getTime())
         || parsedDate.toISOString().slice(0, 10) !== value) {
@@ -299,7 +299,7 @@ function parseKev(json, source, collectedAt) {
     }
     if (!["Known", "Unknown"].includes(entry.knownRansomwareCampaignUse)
       || !Array.isArray(entry.cwes)
-      || entry.cwes.some((cwe) => typeof cwe !== "string" || !/^CWE-\\d+$/.test(cwe))) {
+      || entry.cwes.some((cwe) => typeof cwe !== "string" || !/^CWE-\d+$/.test(cwe))) {
       throw new TypeError(`CISA KEV record ${cveID} has invalid ransomware-use or CWE metadata`);
     }
     if (entry.forensicTriage !== undefined
