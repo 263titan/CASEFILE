@@ -33,9 +33,14 @@ document.querySelectorAll("[data-go]").forEach((button) => {
 });
 
 let activeWorkspaceId = null;
+let activeInvestigationId = null;
 let investigations = [];
 let nextInvestigationCursor = null;
 let loadingInvestigationPage = false;
+const researchRecords = { source: [], claim: [], evidence: [] };
+const researchCursors = { source: null, claim: null, evidence: null };
+const researchLoading = { source: false, claim: false, evidence: false };
+const researchPaths = { source: "sources", claim: "claims", evidence: "evidence" };
 
 const search = document.querySelector("#investigation-search");
 const allSearch = document.querySelector("#all-investigation-search");
@@ -54,6 +59,155 @@ function formatUpdatedDate(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat("en-ZA", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(date).toUpperCase();
+}
+
+function populateEvidenceSelectors() {
+  const claimSelect = document.querySelector("#evidence-claim");
+  const sourceSelect = document.querySelector("#evidence-source");
+  const addEvidenceButton = document.querySelector("#add-evidence");
+  if (!claimSelect || !sourceSelect) return;
+  claimSelect.replaceChildren();
+  sourceSelect.replaceChildren();
+  const claimPlaceholder = document.createElement("option");
+  claimPlaceholder.value = "";
+  claimPlaceholder.textContent = "Select a claim";
+  claimSelect.append(claimPlaceholder);
+  const sourcePlaceholder = document.createElement("option");
+  sourcePlaceholder.value = "";
+  sourcePlaceholder.textContent = "Select a source";
+  sourceSelect.append(sourcePlaceholder);
+  researchRecords.claim.forEach((record) => {
+    const option = document.createElement("option");
+    option.value = record.id;
+    option.textContent = record.title;
+    claimSelect.append(option);
+  });
+  researchRecords.source.forEach((record) => {
+    const option = document.createElement("option");
+    option.value = record.id;
+    option.textContent = record.title;
+    sourceSelect.append(option);
+  });
+  if (addEvidenceButton) addEvidenceButton.disabled = researchRecords.claim.length === 0 || researchRecords.source.length === 0;
+}
+
+function renderResearchRecordList(type) {
+  const container = document.querySelector("#" + type + "-records");
+  const count = document.querySelector("#" + type + "-count");
+  const loadMore = document.querySelector("#load-more-" + type + "s");
+  if (!container) return;
+  const records = researchRecords[type];
+  container.replaceChildren();
+  if (count) count.textContent = String(records.length).padStart(2, "0") + (researchCursors[type] ? "+" : "");
+  if (loadMore) loadMore.hidden = !researchCursors[type];
+  if (records.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "No " + type + " records have been added to this investigation yet.";
+    container.append(empty);
+  } else {
+    records.forEach((record) => {
+      const item = document.createElement("article");
+      item.className = "record-list-item";
+      const title = document.createElement("strong");
+      title.textContent = record.title;
+      const meta = document.createElement("small");
+      if (type === "source") meta.textContent = record.sourceType.toUpperCase() + (record.url ? " · " + record.url : "");
+      if (type === "claim") meta.textContent = "ASSESSMENT · " + record.assessment.toUpperCase();
+      if (type === "evidence") meta.textContent = record.relationship.toUpperCase() + (record.locator ? " · " + record.locator : "");
+      item.append(title, meta);
+      if (type === "evidence") {
+        const excerpt = document.createElement("p");
+        excerpt.textContent = record.excerpt;
+        item.append(excerpt);
+      }
+      container.append(item);
+    });
+  }
+  if (type === "source" || type === "claim") populateEvidenceSelectors();
+}
+
+async function loadResearchRecords(type, { append = false } = {}) {
+  if (!activeWorkspaceId || !activeInvestigationId || researchLoading[type]) return;
+  researchLoading[type] = true;
+  const loadMore = document.querySelector("#load-more-" + type + "s");
+  if (loadMore) loadMore.disabled = true;
+  try {
+    const query = new URLSearchParams({ limit: "100" });
+    if (append && researchCursors[type]) query.set("cursor", researchCursors[type]);
+    const path = "/api/workspaces/" + encodeURIComponent(activeWorkspaceId)
+      + "/investigations/" + encodeURIComponent(activeInvestigationId) + "/" + researchPaths[type];
+    const response = await fetch(path + "?" + query.toString(), {
+      credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" },
+    });
+    if (response.status === 401) {
+      window.location.replace("/account?mode=login&returnTo=%2F");
+      return;
+    }
+    if (!response.ok) throw new Error("Research records could not be loaded");
+    const payload = await response.json();
+    if (!Array.isArray(payload.data?.items)) throw new Error("The research record response was invalid");
+    const incoming = payload.data.items;
+    if (append) {
+      const known = new Set(researchRecords[type].map((record) => record.id));
+      researchRecords[type] = researchRecords[type].concat(incoming.filter((record) => !known.has(record.id)));
+    } else {
+      researchRecords[type] = incoming;
+    }
+    researchCursors[type] = payload.data.nextCursor || null;
+    renderResearchRecordList(type);
+  } catch {
+    const container = document.querySelector("#" + type + "-records");
+    if (container) container.textContent = "This record collection is temporarily unavailable. Retry loading the investigation.";
+  } finally {
+    researchLoading[type] = false;
+    if (loadMore) loadMore.disabled = false;
+  }
+}
+
+async function loadInvestigationRecords() {
+  for (const type of ["source", "claim", "evidence"]) {
+    researchRecords[type] = [];
+    researchCursors[type] = null;
+  }
+  await Promise.all(["source", "claim", "evidence"].map((type) => loadResearchRecords(type)));
+}
+
+async function createInvestigationRecord(type, body, form, dialog, feedback) {
+  if (!activeWorkspaceId || !activeInvestigationId) {
+    feedback.textContent = "Open an investigation before adding research records.";
+    return;
+  }
+  const submit = form.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  submit.textContent = "Saving…";
+  feedback.textContent = "";
+  try {
+    const path = "/api/workspaces/" + encodeURIComponent(activeWorkspaceId)
+      + "/investigations/" + encodeURIComponent(activeInvestigationId) + "/" + researchPaths[type];
+    const response = await fetch(path, {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (response.status === 401) {
+      window.location.replace("/account?mode=login&returnTo=%2F");
+      return;
+    }
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "research_record_create_failed");
+    form.reset();
+    dialog.close();
+    await loadResearchRecords(type);
+  } catch (error) {
+    feedback.textContent = error.message === "forbidden"
+      ? "Your workspace role does not permit this action."
+      : "The record could not be saved. Please retry; no local-only record was created.";
+  } finally {
+    submit.disabled = false;
+    submit.textContent = type === "source" ? "Save source" : type === "claim" ? "Save claim" : "Save evidence link";
+  }
 }
 
 async function openInvestigation(investigationId, updateUrl = true) {
@@ -86,6 +240,9 @@ async function openInvestigation(investigationId, updateUrl = true) {
     if (recordId) recordId.textContent = record.id;
     if (updated) updated.textContent = new Date(record.updatedAt).toISOString();
     if (revision) revision.textContent = String(record.revision);
+    activeInvestigationId = record.id;
+    showView("investigation-detail");
+    await loadInvestigationRecords();
     showView("investigation-detail");
     if (updateUrl) {
       const url = new URL(window.location.href);
