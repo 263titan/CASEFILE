@@ -224,6 +224,16 @@ Legacy workspace owners and members must be explicitly mapped to verified intern
 identities; do not migrate membership by email matching.
 
 
+## Workspace investigation API
+
+- `GET /api/workspaces/:workspaceId/investigations` lists persisted investigations with bounded keyset pagination.
+- `POST /api/workspaces/:workspaceId/investigations` creates a draft investigation. The server generates the UUID and reference code, derives actor attribution from the trusted context, and writes through the PostgreSQL research adapter and append-only audit path.
+- `GET /api/workspaces/:workspaceId/investigations/:investigationId` retrieves a single investigation scoped to the same workspace.
+
+Every route independently resolves the authenticated internal user and current membership for the requested workspace. The repository rechecks the trusted request context and role action. The database adapter predicates by workspace and investigation and runs with transaction-local actor context under RLS. Creation accepts only title, optional description and optional reference code; browser-supplied IDs, roles, workspace IDs and attribution fields are rejected. The create endpoint requires same-origin JSON and is rate-limited.
+
+The workbench renders its investigation register from the list API and creates drafts through the POST API. No dossier fixture IDs or investigation rows are hardcoded in the UI. Source, evidence, claim, chronology, entity and task UI/data flows remain subsequent integrations; the Intelligence inbox specimen is still explicitly fictional.
+
 ## Container packaging and workbench serving
 
 Build the private runtime image from the repository root:
