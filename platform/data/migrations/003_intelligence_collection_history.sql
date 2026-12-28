@@ -48,6 +48,10 @@ CREATE TRIGGER casefile_intelligence_collection_history_immutable
   BEFORE UPDATE OR DELETE ON casefile_intelligence_collection_runs
   FOR EACH ROW EXECUTE FUNCTION casefile_reject_intelligence_collection_history_mutation();
 
+CREATE TRIGGER casefile_intelligence_collection_history_no_truncate
+  BEFORE TRUNCATE ON casefile_intelligence_collection_runs
+  FOR EACH STATEMENT EXECUTE FUNCTION casefile_reject_intelligence_collection_history_mutation();
+
 REVOKE ALL ON FUNCTION casefile_reject_intelligence_collection_history_mutation() FROM PUBLIC;
 
 
@@ -59,7 +63,13 @@ CREATE TABLE casefile_intelligence_review_decisions (
   item_id text NOT NULL CHECK (length(btrim(item_id)) BETWEEN 1 AND 8192),
   item_fingerprint char(64) NOT NULL CHECK (item_fingerprint ~ '^[0-9a-f]{64}
 ),
-  review_entry jsonb NOT NULL CHECK (jsonb_typeof(review_entry) = 'object'),
+  review_entry jsonb NOT NULL CHECK (
+    jsonb_typeof(review_entry) = 'object'
+    AND review_entry->>'itemId' = item_id
+    AND review_entry->>'status' <> 'pending'
+    AND jsonb_typeof(review_entry->'decisions') = 'array'
+    AND jsonb_array_length(review_entry->'decisions') = 1
+  ),
   created_by uuid NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (workspace_id, investigation_id, item_fingerprint)
@@ -96,6 +106,10 @@ $decision_ledger_guard$;
 CREATE TRIGGER casefile_intelligence_decisions_immutable
   BEFORE UPDATE OR DELETE ON casefile_intelligence_review_decisions
   FOR EACH ROW EXECUTE FUNCTION casefile_reject_intelligence_decision_mutation();
+
+CREATE TRIGGER casefile_intelligence_decisions_no_truncate
+  BEFORE TRUNCATE ON casefile_intelligence_review_decisions
+  FOR EACH STATEMENT EXECUTE FUNCTION casefile_reject_intelligence_decision_mutation();
 
 REVOKE ALL ON FUNCTION casefile_reject_intelligence_decision_mutation() FROM PUBLIC;
 
