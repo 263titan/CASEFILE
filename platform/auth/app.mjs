@@ -88,6 +88,7 @@ export function createCasefileAuthServer({
     sessionSecret,
     sessionStore,
     mountRoutes: true,
+    routes: { login: "/auth/sdk-login", logout: "/auth/sdk-logout" },
     sessionConfiguration: {
       absoluteDuration: 3 * 24 * 60 * 60,
       inactivityDuration: 12 * 60 * 60,
