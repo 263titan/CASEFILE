@@ -9,11 +9,14 @@ const html = await readFile(join(root, "index.html"), "utf8");
 const app = await readFile(join(root, "app.js"), "utf8");
 const readme = await readFile(join(root, "README.md"), "utf8");
 
-test("workbench is explicitly marked as a non-operational preview", () => {
-  assert.match(html, /INTERFACE PREVIEW/);
-  assert.match(html, /no account connected/i);
-  assert.match(html, /Do not enter confidential or real investigative material/i);
-  assert.match(readme, /There is no authentication, authorization, server API, database, object storage, audit service or team collaboration/i);
+test("workbench distinguishes live account access from illustrative investigation data", () => {
+  assert.match(html, /LIVE ACCESS · DEMO DATA/);
+  assert.match(html, /Your identity and workspace membership are verified by the private server/i);
+  assert.match(html, /investigation cards and inbox records remain illustrative/i);
+  assert.match(html, /id="workspace-name"/);
+  assert.match(html, /id="account-name"/);
+  assert.match(app, /loadAuthenticatedWorkspaceContext/);
+  assert.match(readme, /authenticated workbench shell/i);
 });
 
 test("every navigation destination has a corresponding panel", () => {
@@ -30,7 +33,7 @@ test("investigation search and preview creation controls have handlers", () => {
 });
 
 test("governance screens do not imply client-side access control or publication approval", () => {
-  assert.match(html, /There is no sign-in, invitation acceptance, user directory or permission enforcement/i);
+  assert.match(html, /Team controls will not be simulated as secure/i);
   assert.match(html, /No approval action is available in this preview/i);
   assert.match(html, /Audit events require a trusted server/i);
 });
