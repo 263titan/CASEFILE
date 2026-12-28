@@ -179,6 +179,7 @@ async function loadInvestigationRecords() {
     researchRecords[type] = [];
     researchCursors[type] = null;
   }
+  populateEvidenceSelectors();
   await Promise.all(["source", "claim", "evidence"].map((type) => loadResearchRecords(type)));
 }
 
