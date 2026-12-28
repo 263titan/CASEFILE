@@ -10,7 +10,6 @@ on:
       - "archive/**"
       - "packages/validator/**"
       - ".github/workflows/publish-containers.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
