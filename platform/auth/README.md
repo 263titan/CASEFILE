@@ -134,12 +134,15 @@ only these privileges:
 - EXECUTE on `casefile_has_workspace_access(uuid, text[])`,
   `casefile_is_workspace_owner(uuid)` and
   `casefile_identity_link_has_workspace_data(uuid, uuid)`,
-  `casefile_preview_workspace_invitation(text)`, and
-  `casefile_accept_workspace_invitation(text, uuid, text, uuid, uuid, text)`.
+  `casefile_exchange_workspace_invitation(text, text, uuid, timestamptz, timestamptz)`,
+  `casefile_preview_workspace_invitation(text)`,
+  `casefile_accept_workspace_invitation(text, uuid, text, uuid, uuid, text)`, and
+  `casefile_prune_workspace_invitations(timestamptz, integer)`.
   The identity-link helper verifies the trusted primary actor context before
-  inspecting secondary workspace membership/ownership. Invitation preview and
-  acceptance helpers run with definer privileges but expose only a token-bound
-  invitation preview and an atomic verified-email membership acceptance.
+  inspecting secondary workspace membership/ownership. Invitation exchange,
+  preview, acceptance and cleanup helpers run with definer privileges. They
+  expose only a token-bound invitation preview and an atomic verified-email
+  membership acceptance; cleanup is bounded.
 
 Do not expose these tables through PostgREST or any browser-facing database
 credential. Migrations 004, 005 and 006 revoke PUBLIC access; deployment must explicitly
@@ -213,7 +216,7 @@ proxy/access logs must redact the `token` query parameter on
 `Cache-Control: no-store` on invitation pages. Expired invitation records and
 temporary invitation sessions are pruned in bounded batches.
 
-Migration 006 adds the private invitation/session tables and two narrowly
+Migration 006 adds the private invitation/session tables and four narrowly
 scoped SECURITY DEFINER helpers. The preview helper exposes only invitation
 details to a holder of the short-lived invitation cookie. The acceptance
 helper checks the trusted actor context and verified email, locks the invitation
