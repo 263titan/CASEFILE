@@ -5,7 +5,7 @@ import { createAIInvestigatorHandlers } from "./ai-investigator-handlers.mjs";
 const workspaceId = "11111111-1111-4111-8111-111111111111";
 const investigationId = "22222222-2222-4222-8222-222222222222";
 const findingId = "33333333-3333-4333-8333-333333333333";
-const context = Object.freeze({ actorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", workspaceId, role: "owner", requestId: "request-1" });
+const context = Object.freeze({ actorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", workspaceId, role: "reviewer", requestId: "request-1" });
 function res() {
   return { statusCode: 200, payload: null, headers: {}, set(value) { Object.assign(this.headers, value); return this; }, status(value) { this.statusCode = value; return this; }, json(value) { this.payload = value; return this; } };
 }
@@ -46,6 +46,7 @@ test("review API derives actor from trusted workspace context and commits the le
   await handlers.review({ params: { workspaceId, investigationId, findingId }, body: { decision: "accept", rationale: "Independently checked the cited source." } }, response);
   assert.equal(response.statusCode, 201);
   assert.equal(calls.some((call) => call.sql === "COMMIT"), true);
+  assert.equal(calls.some((call) => call.sql.includes("set_config")), true);
   const insert = calls.find((call) => call.sql.startsWith("INSERT INTO casefile_ai_investigation_reviews"));
   assert.equal(insert.values[3], context.actorId);
   assert.equal(insert.values[4], "accept");
