@@ -133,13 +133,13 @@ export function createPostgresIntelligenceAdapter({ pool } = {}) {
         const result = await client.query(
           "WITH stamp AS (SELECT clock_timestamp() AS at) " +
           "UPDATE casefile_intelligence_reviews AS reviews " +
-          "SET revision = reviews.revision + 1, review_queue = $5::jsonb, updated_by = $6::uuid, " +
+          "SET revision = reviews.revision + 1, review_queue = $4::jsonb, updated_by = $5::uuid, " +
           "updated_at = stamp.at FROM stamp " +
           "WHERE reviews.workspace_id = $1::uuid AND reviews.investigation_id = $2 " +
           "AND reviews.revision = $3 " +
           "RETURNING reviews.workspace_id, reviews.investigation_id, reviews.revision, " +
           "reviews.snapshot, reviews.review_queue, reviews.source_health_history, reviews.updated_by",
-          [workspaceId, investigationId, expectedRevision, null, JSON.stringify(reviewQueue), actorId],
+          [workspaceId, investigationId, expectedRevision, JSON.stringify(reviewQueue), actorId],
         );
         if (result.rows.length !== 1) {
           const current = await client.query(
