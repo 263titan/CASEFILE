@@ -1,7 +1,5 @@
 name: CASEFILE continuous integration
 
-name: CASEFILE continuous integration
-
 on:
   push:
     branches: [main]
