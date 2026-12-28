@@ -350,6 +350,11 @@ jobs:
           PGPASSWORD: casefile-ci-only
         run: psql "postgresql://postgres@localhost:5432/casefile_test" -v ON_ERROR_STOP=1 -f platform/data/migrations/tenant-isolation.integration.sql
 
+      - name: Verify identity isolation and internal-user membership constraints
+        env:
+          PGPASSWORD: casefile-ci-only
+        run: psql "postgresql://postgres@localhost:5432/casefile_test" -v ON_ERROR_STOP=1 -f platform/auth/postgres-auth.integration.sql
+
   quality-gate:
     name: CASEFILE required CI quality gate
     if: always()
