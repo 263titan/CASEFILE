@@ -35,4 +35,6 @@ The investigator engine is an evidence-grounded analysis boundary, not a general
 
 ## Scope and limitations
 
-This first engine core provides context construction and output validation. It does not yet dispatch model requests, retrieve new internet content, write findings to PostgreSQL, or expose an authenticated UI/API. Those require a configured model provider, server-side workspace integration, durable AI audit events, retention policy, rate limiting, and an explicit analyst review workflow. Do not describe this module as a production AI deployment until those integrations and tests are complete.
+This first engine core provides context construction and output validation. It does not yet dispatch model requests, retrieve new internet content, write findings to PostgreSQL, or expose an authenticated UI/API.
+
+Those require a configured model provider, server-side workspace integration, durable AI audit events, retention policy, rate limiting, and an explicit analyst review workflow. Do not describe this module as a production AI deployment until those integrations and tests are complete.
