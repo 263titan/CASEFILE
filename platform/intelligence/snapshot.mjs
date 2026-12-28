@@ -111,7 +111,11 @@ export function validateIntelligenceSnapshot(snapshot) {
         requireString(vulnerability[field], `items.vulnerability.${field}`, { max: 1_200 });
       }
       for (const field of ["dateAdded", "dueDate"]) {
-        if (typeof vulnerability[field] !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(vulnerability[field])) {
+        const value = vulnerability[field];
+        const parsedDate = typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)
+          ? new Date(`${value}T00:00:00.000Z`) : null;
+        if (!parsedDate || !Number.isFinite(parsedDate.getTime())
+          || parsedDate.toISOString().slice(0, 10) !== value) {
           throw new TypeError(`Invalid CISA KEV date field: ${field}`);
         }
       }
