@@ -31,6 +31,7 @@
         <button class="nav-item" data-view="intelligence"><span class="nav-icon">◉</span>Intelligence inbox <span class="nav-count">DEMO</span></button>
         <button class="nav-item" data-view="chronology"><span class="nav-icon">◷</span>Chronology</button>
         <button class="nav-item" data-view="entities"><span class="nav-icon">⌘</span>Entity map</button>
+        <button class="nav-item" data-view="caseboard"><span class="nav-icon">▧</span>Caseboard <span class="nav-count">CANVAS</span></button>
         <button class="nav-item" data-view="tasks"><span class="nav-icon">☷</span>Tasks <span class="nav-count alert">NEXT</span></button>
       </nav>
       <p class="rail-label">GOVERNANCE</p>
@@ -149,6 +150,22 @@
 
       <section class="view placeholder-view" data-panel="chronology" hidden><p class="eyebrow">ANALYSIS / TEMPORAL</p><h1>Chronology<span class="heading-period">.</span></h1><p class="lede">Compare events with explicit date precision, provenance and source references.</p><div class="placeholder-panel"><span class="placeholder-index">03 / CHRONOLOGY</span><h2>Temporal analysis workspace</h2><p>Chronology editing and date-precision safeguards will be implemented against the canonical dossier model.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
       <section class="view placeholder-view" data-panel="entities" hidden><p class="eyebrow">ANALYSIS / RELATIONSHIPS</p><h1>Entity map<span class="heading-period">.</span></h1><p class="lede">Explore documented relationships without turning association into implication.</p><div class="placeholder-panel"><span class="placeholder-index">04 / ENTITY GRAPH</span><h2>Relationship analysis</h2><p>Nodes, edges, relationship types, source support and uncertainty will be explicit. Geospatial exhibits and cross-case links follow after core records.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
+      <section class="view caseboard-view" data-panel="caseboard" hidden>
+        <div class="page-heading"><div><p class="eyebrow">VISUAL ANALYSIS / CANVAS BOARD</p><h1>Caseboard<span class="heading-period">.</span></h1><p class="lede">Arrange research questions, evidence references, entities and unresolved issues into a visual working map.</p></div><span class="subtle-tag">PRIVATE WORKSPACE TOOL</span></div>
+        <div class="caseboard-notice" role="note"><strong>WORKING CANVAS · NOT YET PERSISTED</strong><span>This canvas is an interactive design surface for the current session. Board persistence, collaboration and audit history are being added through the private workspace API. Do not use it as the sole record of evidence.</span></div>
+        <section class="caseboard-toolbar" aria-label="Caseboard tools">
+          <label for="caseboard-note">New board card</label><input id="caseboard-note" maxlength="140" placeholder="Add a question, lead or evidence reference" autocomplete="off">
+          <label for="caseboard-kind">Card type</label><select id="caseboard-kind"><option value="question">Research question</option><option value="evidence">Evidence reference</option><option value="entity">Entity</option><option value="uncertainty">Uncertainty</option><option value="task">Next action</option></select>
+          <button class="primary-button" id="caseboard-add" type="button">＋ Add card</button>
+          <button class="secondary-button" id="caseboard-connect" type="button" aria-pressed="false">Connect cards</button>
+          <button class="secondary-button" id="caseboard-reset" type="button">Reset canvas</button>
+        </section>
+        <div class="caseboard-stage">
+          <canvas id="caseboard-canvas" aria-label="Interactive caseboard canvas. Use the card list below for keyboard access." tabindex="0"></canvas>
+          <div id="caseboard-empty" class="caseboard-empty">Your caseboard is empty. Add a question, evidence reference, entity or uncertainty to begin.</div>
+        </div>
+        <section class="panel caseboard-accessible"><div class="panel-heading"><div><p class="eyebrow">ACCESSIBLE BOARD INDEX</p><h2>Board cards</h2></div><span id="caseboard-count" class="subtle-tag">0 CARDS</span></div><ul id="caseboard-card-list" aria-live="polite"><li class="footnote">No cards on this board yet.</li></ul></section>
+      </section>
       <section class="view placeholder-view" data-panel="tasks" hidden><p class="eyebrow">OPERATIONS / ASSIGNMENTS</p><h1>Task register<span class="heading-period">.</span></h1><p class="lede">Coordinate research tasks, due dates, ownership and review dependencies.</p><div class="placeholder-panel"><span class="placeholder-index">05 / TASKS</span><h2>Task management</h2><p>Task assignment and team notifications require authenticated membership and server-side authorization.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
       <section class="view placeholder-view" data-panel="reviews" hidden><p class="eyebrow">GOVERNANCE / EDITORIAL</p><h1>Editorial review<span class="heading-period">.</span></h1><p class="lede">Separate validation, factual review, legal and privacy review, editorial approval and release.</p><div class="placeholder-panel"><span class="placeholder-index">06 / REVIEW QUEUE</span><h2>Publication controls</h2><p>Only an explicit authorized human decision plus a passing canonical validator can create a publication handoff. No approval action is available in this preview.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
       <section class="view placeholder-view" data-panel="team" hidden><p class="eyebrow">GOVERNANCE / ACCESS</p><h1>Team & access<span class="heading-period">.</span></h1><p class="lede">Individual workspaces, invitation-only teams and scoped roles.</p><div class="placeholder-panel"><span class="placeholder-index">07 / MEMBERSHIP</span><h2>Identity integration not connected</h2><p>There is no sign-in, invitation acceptance, user directory or permission enforcement in this preview. Team controls will not be simulated as secure.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
@@ -169,5 +186,6 @@
     </form>
   </dialog>
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./caseboard.js"></script>
 </body>
 </html>
