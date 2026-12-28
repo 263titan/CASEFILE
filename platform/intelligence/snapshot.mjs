@@ -60,6 +60,17 @@ export function validateIntelligenceSnapshot(snapshot) {
         || !Number.isInteger(source.responseBytes) || source.responseBytes < 0) {
         throw new TypeError("Successful source is missing valid health telemetry");
       }
+      if (source.sourceId === "cisa-kev") {
+        const catalogue = source.catalogue;
+        if (!catalogue || catalogue.title !== "CISA Catalog of Known Exploited Vulnerabilities"
+          || typeof catalogue.version !== "string" || !/^\\d{4}\\.\\d{2}\\.\\d{2}$/.test(catalogue.version)
+          || !isIsoDate(catalogue.releasedAt)
+          || !Number.isSafeInteger(catalogue.declaredCount) || catalogue.declaredCount < 0
+          || catalogue.validatedCount !== catalogue.declaredCount
+          || source.count !== catalogue.validatedCount) {
+          throw new TypeError("CISA KEV catalogue metadata or record counts are inconsistent");
+        }
+      }
     } else if (source.count !== 0) {
       throw new TypeError("Failed sources cannot report collected items");
     }
@@ -85,6 +96,29 @@ export function validateIntelligenceSnapshot(snapshot) {
     if (!item.provenance || item.provenance.method !== "public-feed"
       && item.provenance.method !== "public-json-catalogue") {
       throw new TypeError("Item provenance method is missing or unsupported");
+    }
+    if (item.sourceId === "cisa-kev") {
+      const vulnerability = item.vulnerability;
+      if (item.provenance.method !== "public-json-catalogue"
+        || !vulnerability || !/^CVE-\\d{4}-\\d{4,}$/.test(vulnerability.cveID ?? "")
+        || item.id !== `cisa-kev:${vulnerability.cveID}`
+        || !["Known", "Unknown"].includes(vulnerability.knownRansomwareCampaignUse)
+        || !Array.isArray(vulnerability.cwes)
+        || !/^\\d{4}\\.\\d{2}\\.\\d{2}$/.test(item.provenance.catalogueVersion ?? "")) {
+        throw new TypeError("CISA KEV item is missing its validated vulnerability record or catalogue provenance");
+      }
+      for (const field of ["vendorProject", "product", "vulnerabilityName", "shortDescription", "requiredAction", "notes"]) {
+        requireString(vulnerability[field], `items.vulnerability.${field}`, { max: 1_200 });
+      }
+      for (const field of ["dateAdded", "dueDate"]) {
+        if (typeof vulnerability[field] !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(vulnerability[field])) {
+          throw new TypeError(`Invalid CISA KEV date field: ${field}`);
+        }
+      }
+      if (vulnerability.forensicTriage !== undefined
+        && !["Yes", "No", "Unknown"].includes(vulnerability.forensicTriage)) {
+        throw new TypeError("Invalid CISA KEV forensic triage metadata");
+      }
     }
     if (Object.hasOwn(item, "body") || Object.hasOwn(item, "html")
       || Object.hasOwn(item, "rawContent")) {
