@@ -134,6 +134,7 @@ test("validates complete CISA KEV catalogue metadata and structured vulnerabilit
       method: "public-json-catalogue",
       feedUrl: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
       catalogueVersion: "2026.12.23",
+      catalogueReleasedAt: "2026-12-23T17:48:01.474Z",
     },
     vulnerability: {
       cveID: "CVE-2026-12345",
@@ -167,6 +168,7 @@ test("rejects incomplete CISA KEV metadata and missing structured CVE details", 
   base.items[0].provenance = {
     method: "public-json-catalogue",
     catalogueVersion: "2026.12.23",
+    catalogueReleasedAt: "2026-12-23T17:48:01.474Z",
   };
   base.items[0].vulnerability = {
     cveID: "CVE-2026-12345",
