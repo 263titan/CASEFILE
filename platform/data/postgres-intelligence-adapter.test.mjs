@@ -164,6 +164,14 @@ function collectionSnapshot(generatedAt, title = "Public advisory requiring revi
   };
 }
 
+function emptyCollectionSnapshot(generatedAt) {
+  const snapshot = collectionSnapshot(generatedAt);
+  snapshot.items = [];
+  snapshot.sources[0].count = 0;
+  snapshot.summary.itemsCollected = 0;
+  return snapshot;
+}
+
 function collectionRow(snapshot, reviewQueue, revision = 1, sourceHealthHistory = createSourceHealthHistory(snapshot)) {
   return {
     workspace_id: workspaceId,
@@ -314,17 +322,20 @@ test("restores an unchanged analyst decision from the durable ledger after an it
       leadProposal: structuredClone(historicalEntry.leadProposal),
     }],
   };
-  const restoredRow = collectionRow(nextSnapshot, restoredQueue, 1);
+  const emptySnapshot = emptyCollectionSnapshot("2026-12-28T10:30:00.000Z");
+  const current = collectionRow(emptySnapshot, createIntelligenceReviewQueue(emptySnapshot), 2);
+  const nextHealth = appendSourceHealthRun(current.source_health_history, nextSnapshot);
+  const restoredRow = collectionRow(nextSnapshot, restoredQueue, 3, nextHealth);
   const pool = fakePool([
     { rows: [] }, // advisory lock
-    { rows: [] }, // current inbox absent after prior item disappearance
+    { rows: [current] }, // latest collection no longer contains the item
     { rows: [{
       item_id: historicalEntry.itemId,
       item_fingerprint: fingerprint,
       review_entry: historicalEntry,
     }] }, // durable decision ledger
     { rows: [{ snapshot_digest: "d".repeat(64) }] }, // run insert
-    { rows: [restoredRow] }, // inbox insert
+    { rows: [restoredRow] }, // inbox update
     { rows: [] }, // audit append
   ]);
   const saved = await createPostgresIntelligenceAdapter({ pool }).ingestCollection({
