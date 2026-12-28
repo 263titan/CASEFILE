@@ -18,7 +18,7 @@ Each normalized KEV item retains a structured `vulnerability` object: CVE identi
 
 The diff module is a deterministic comparison primitive. The scheduled workflow currently does not persist a private cross-run baseline or publish a durable change history. That requires a durable, access-controlled snapshot repository and transactional audit integration; short-lived workflow artifacts are not a historical database.
 
-Invalid dates and malformed catalogue entries do not discard otherwise valid records. Article metadata enrichment is limited to configured source hosts, applies robots.txt rules, and does not follow links from article pages.
+For RSS/Atom feeds, invalid publication dates are represented as unknown and unusable feed entries are skipped. CISA KEV is stricter: any malformed vulnerability record fails that source rather than silently dropping a CVE. Article metadata enrichment is limited to configured source hosts, applies robots.txt rules, and does not follow links from article pages.
 
 Source definitions and options are validated before network access. Fetches have explicit timeouts and streamed byte limits; redirects and IP-literal destinations are rejected. The parser bounds records per source and metadata fetches per run.
 
