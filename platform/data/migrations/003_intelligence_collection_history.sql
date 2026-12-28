@@ -61,7 +61,7 @@ CREATE TABLE casefile_intelligence_review_decisions (
   workspace_id uuid NOT NULL REFERENCES casefile_workspaces(id),
   investigation_id text NOT NULL CHECK (length(btrim(investigation_id)) BETWEEN 1 AND 160),
   item_id text NOT NULL CHECK (length(btrim(item_id)) BETWEEN 1 AND 8192),
-  item_fingerprint char(64) NOT NULL CHECK (item_fingerprint ~ '^[0-9a-f]{64}
+  item_fingerprint char(64) NOT NULL CHECK (length(item_fingerprint) = 64 AND item_fingerprint !~ '[^0-9a-f]'),
   review_entry jsonb NOT NULL CHECK (
     jsonb_typeof(review_entry) = 'object'
     AND review_entry->>'itemId' = item_id
