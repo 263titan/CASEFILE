@@ -80,7 +80,17 @@ export function createCasefileAuthServer({
     inactivityDurationSeconds: 12 * 60 * 60,
   });
 
+  const trustProxyHops = Number(env.TRUST_PROXY_HOPS ?? 0);
+  if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0 || trustProxyHops > 5) {
+    throw new Error("TRUST_PROXY_HOPS must be an integer between 0 and 5");
+  }
   const app = express();
+  app.set("trust proxy", trustProxyHops);
+  const authRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
+  const accountReadRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
+  const workspaceReadRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
+  const workspaceWriteRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
+  const healthRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
   app.disable("x-powered-by");
   app.use((_req, res, next) => {
     res.set({
@@ -120,10 +130,10 @@ export function createCasefileAuthServer({
   const handlers = createAuthHandlers({ catalogue, appBaseUrl: appBaseUrl.origin, pool });
   app.get("/", (_req, res) => res.redirect(303, "/account"));
   app.get("/account.css", (_req, res) => {
-    res.set("cache-control", "public, max-age=300");
-    res.sendFile(new URL("./account.css", import.meta.url).pathname);
+    res.set({ "cache-control": "public, max-age=300", "content-type": "text/css; charset=utf-8" });
+    res.send(ACCOUNT_CSS);
   });
-  app.get("/account", handlers.account);
+  app.get("/account", accountReadRateLimit, handlers.account);
   app.get("/auth/start/:method", authRateLimit, handlers.startLogin);
   app.post("/auth/logout", authRateLimit, handlers.logout);
   app.get("/api/session", accountReadRateLimit, handlers.session);
@@ -168,13 +178,8 @@ export function createCasefileAuthServer({
     }
   });
 
-  app.get("/health", async (_req, res) => {
-    try {
-      await pool.query("SELECT 1");
-      res.set("cache-control", "no-store").status(200).json({ status: "ok" });
-    } catch {
-      res.set("cache-control", "no-store").status(503).json({ status: "unavailable" });
-    }
+  app.get("/health", healthRateLimit, (_req, res) => {
+    res.set("cache-control", "no-store").status(200).json({ status: "ok" });
   });
 
   app.use((error, _req, res, next) => {
