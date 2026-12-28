@@ -232,11 +232,17 @@ test("ingests collection snapshots only through a trusted reviewer ingestion con
   assert.equal(calls[0].actorId, "analyst-1");
   assert.deepEqual(calls[0].snapshot, snapshot);
 
-  await assert.rejects(repository.ingest({
-    context: await trustedContext("editor", "editor-1", "intelligence.ingest"),
-    investigationId: "investigation-1",
-    snapshot,
-  }), { code: "FORBIDDEN" });
+  const resolveEditor = createWorkspaceRequestContext({
+    verifySession: async () => ({ userId: "editor-1" }),
+    loadMembership: async ({ userId, workspaceId }) => ({
+      userId, workspaceId, role: "editor", status: "active",
+    }),
+  });
+  const editorResult = await resolveEditor({
+    request: {}, workspaceId: "workspace-1", action: "intelligence.ingest",
+  });
+  assert.equal(editorResult.ok, false);
+  assert.equal(editorResult.error, "forbidden");
   await assert.rejects(repository.ingest({
     context: await trustedContext("reviewer"),
     investigationId: "investigation-1",
