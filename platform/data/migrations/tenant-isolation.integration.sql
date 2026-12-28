@@ -1,4 +1,4 @@
--- Live RLS regression suite. Run after migrations 001 through 005 as a
+-- Live RLS regression suite. Run after migrations 001 through 006 as a
 -- database administrator. The application role is deliberately not an owner.
 CREATE ROLE casefile_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 
@@ -18,6 +18,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON casefile_auth_sessions TO casefile_runti
 GRANT SELECT, INSERT, UPDATE ON casefile_identity_link_attempts TO casefile_runtime;
 GRANT INSERT ON casefile_identity_link_events TO casefile_runtime;
 GRANT EXECUTE ON FUNCTION casefile_identity_link_has_workspace_data(uuid, uuid) TO casefile_runtime;
+GRANT SELECT, INSERT, UPDATE ON casefile_workspace_invitations TO casefile_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON casefile_workspace_invitation_sessions TO casefile_runtime;
+GRANT EXECUTE ON FUNCTION casefile_preview_workspace_invitation(text) TO casefile_runtime;
+GRANT EXECUTE ON FUNCTION casefile_accept_workspace_invitation(text, uuid, text, uuid, uuid, text) TO casefile_runtime;
 
 -- Migration 004 requires every new workspace owner/member to have an internal
 -- CASEFILE user row. These are isolated test identities, not real accounts.
