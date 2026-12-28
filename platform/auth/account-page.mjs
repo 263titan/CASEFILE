@@ -47,6 +47,7 @@ export function renderAccountPage({
     "workspace-created": "Your private workspace has been created.",
     "link-secondary-verified": "The second identity was verified. Sign in again with your original account to confirm the link.",
     "account-linked": "The sign-in method is now explicitly linked to this CASEFILE account.",
+    "invitation-accepted": "Workspace invitation accepted. Your new membership is active.",
   };
   const noticeText = noticeMessages[notice] ?? "";
   const signedIn = user && typeof user.sub === "string";
@@ -57,9 +58,24 @@ export function renderAccountPage({
         ? user.email
         : "Verified CASEFILE account")
     : "";
-  const workspaceItems = workspaces.map((workspace) => (
-    `<li><span><strong>${escapeHtml(workspace.name)}</strong><small>${escapeHtml(workspace.kind)} workspace</small></span><em>${escapeHtml(workspace.role)}</em></li>`
-  )).join("");
+  const workspaceItems = workspaces.map((workspace) => {
+    const inviteForm = ["owner", "administrator"].includes(workspace.role)
+      ? `<form method="post" action="/api/workspaces/${encodeURIComponent(workspace.id)}/invitations">
+          <label for="invite-email-${escapeHtml(workspace.id)}">Invite by verified email</label>
+          <input id="invite-email-${escapeHtml(workspace.id)}" type="email" name="email" maxlength="320" required autocomplete="email" placeholder="colleague@example.com">
+          <label for="invite-role-${escapeHtml(workspace.id)}">Workspace role</label>
+          <select id="invite-role-${escapeHtml(workspace.id)}" name="role" required>
+            <option value="investigator">Investigator</option>
+            <option value="editor">Editor</option>
+            <option value="reviewer">Reviewer</option>
+            <option value="reader">Reader</option>
+            <option value="administrator">Administrator</option>
+          </select>
+          <button type="submit">Send invitation</button>
+        </form>`
+      : "";
+    return `<li><span><strong>${escapeHtml(workspace.name)}</strong><small>${escapeHtml(workspace.kind)} workspace</small></span><em>${escapeHtml(workspace.role)}</em>${inviteForm}</li>`;
+  }).join("");
   const workspacePanel = `<section class="workspace-panel"><h2>Your workspaces</h2>${workspaces.length
     ? `<ul>${workspaceItems}</ul>`
     : `<p>You have no active workspace memberships yet. Create a private workspace or accept an invitation from an authorized owner.</p>`}
