@@ -51,13 +51,22 @@ test("ChatGPT remains disabled until OpenAI approves and provisions a client", (
     ...configured,
     openAIClientId: "oaiapp_example",
     openAIApprovalStatus: "pending",
+    openAIRedirectUri: "https://workbench.casefile.example/auth/chatgpt/callback",
   });
   assert.equal(resolveIdentityMethod(pending, "chatgpt").ok, false);
+
+  const withoutCallback = createIdentityProviderCatalogue({
+    ...configured,
+    openAIClientId: "oaiapp_example",
+    openAIApprovalStatus: "approved",
+  });
+  assert.equal(resolveIdentityMethod(withoutCallback, "chatgpt").ok, false);
 
   const approved = createIdentityProviderCatalogue({
     ...configured,
     openAIClientId: "oaiapp_example",
     openAIApprovalStatus: "approved",
+    openAIRedirectUri: "https://workbench.casefile.example/auth/chatgpt/callback",
   });
   assert.deepEqual(resolveIdentityMethod(approved, "chatgpt"), {
     ok: true,
