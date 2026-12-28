@@ -132,13 +132,19 @@ export function createCasefileAuthServer({
   }));
 
   const accountLinkingService = createAccountLinkingService({ pool, catalogue });
-  const handlers = createAuthHandlers({ catalogue, appBaseUrl: appBaseUrl.origin, pool, accountLinkingService });
-  const linkingHandlers = createAccountLinkingHandlers({ service: accountLinkingService, appBaseUrl: appBaseUrl.origin });
   const workspaceInvitationService = createWorkspaceInvitationService({
     pool,
     resolveWorkspaceRequest,
     appBaseUrl: appBaseUrl.origin,
   });
+  const handlers = createAuthHandlers({
+    catalogue,
+    appBaseUrl: appBaseUrl.origin,
+    pool,
+    accountLinkingService,
+    workspaceInvitationService,
+  });
+  const linkingHandlers = createAccountLinkingHandlers({ service: accountLinkingService, appBaseUrl: appBaseUrl.origin });
   const invitationHandlers = createWorkspaceInvitationHandlers({
     service: workspaceInvitationService,
     appBaseUrl: appBaseUrl.origin,
