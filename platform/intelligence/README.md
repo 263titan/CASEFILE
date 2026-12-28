@@ -151,6 +151,23 @@ audit store. Production adapters must additionally enforce private storage polic
 rest, retention rules, operational monitoring, and transactional audit guarantees. The in-memory
 tests demonstrate the boundary contract only; they are not evidence of production persistence.
 
+
+### PostgreSQL review persistence adapter
+
+`platform/data/postgres-intelligence-adapter.mjs` implements the existing repository adapter contract
+for PostgreSQL. Migration `002_intelligence_review.sql` creates a private workspace/investigation
+record with forced row-level security, active-membership reads, reviewer/owner/administrator writes,
+and a database revision guard. The adapter sets the verified actor in transaction-local
+`casefile.actor_id`, scopes every query by workspace and investigation, and commits the queue
+compare-and-swap and append-only audit insert in one transaction. Audit failure rolls back the review
+mutation; stale revisions fail closed.
+
+This adapter is a storage implementation, not a deployed service. A production deployment still
+needs a trusted server route/session resolver, a controlled inbox initialization/collection-ingest
+path, configured private PostgreSQL credentials and migrations, and operational verification against
+a real PostgreSQL instance. GitHub Actions review artifacts remain temporary handoffs and are not
+silently treated as the durable inbox.
+
 ## Obsidian Record intelligence inbox projection
 
 `inbox.mjs` composes a validated collection snapshot, analyst review queue, correlation suggestions,
