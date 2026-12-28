@@ -53,7 +53,12 @@ function fakePool(options = {}) {
         async query(sql, values = []) {
           clientCalls.push({ sql, values });
           if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return { rows: [] };
-          if (sql.startsWith("SELECT set_config")) return { rows: [] };
+          if (sql.startsWith("SELECT set_config")
+            || sql.startsWith("SELECT pg_advisory_xact_lock")
+            || sql.startsWith("UPDATE casefile_user_identities SET email")) return { rows: [] };
+          if (sql.startsWith("SELECT mapping.user_id, users.disabled_at")) {
+            return { rows: [{ user_id: inviteeId, disabled_at: null }] };
+          }
           if (sql.startsWith("SELECT workspace_id, user_id, role, status FROM casefile_workspace_memberships")) {
             return { rows: options.membershipRows ?? [{
               workspace_id: workspaceId,
