@@ -229,6 +229,8 @@ identities; do not migrate membership by email matching.
 - `GET /api/workspaces/:workspaceId/investigations` lists persisted investigations with bounded keyset pagination.
 - `POST /api/workspaces/:workspaceId/investigations` creates a draft investigation. The server generates the UUID and reference code, derives actor attribution from the trusted context, and writes through the PostgreSQL research adapter and append-only audit path.
 - `GET /api/workspaces/:workspaceId/investigations/:investigationId` retrieves a single investigation scoped to the same workspace.
+- `GET /api/workspaces/:workspaceId/investigations/:investigationId/intelligence` retrieves a persisted, provenance-preserving intelligence inbox for an authorized investigation. Optional filters are `status`, `text`, `sourceId` and `topic`.
+- `POST /api/workspaces/:workspaceId/investigations/:investigationId/intelligence/decisions` records an analyst decision (`accept-as-lead`, `dismiss` or `mark-duplicate`) with an expected revision and rationale. The server derives analyst identity and decision time; revision conflicts return HTTP 409.
 
 Every route independently resolves the authenticated internal user and current membership for the requested workspace. The repository rechecks the trusted request context and role action. The database adapter predicates by workspace and investigation and runs with transaction-local actor context under RLS.
 
