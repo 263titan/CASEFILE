@@ -106,6 +106,11 @@
           <div class="panel-heading"><div><p class="eyebrow">RECORD STATUS</p><h2 id="detail-status">Loading…</h2></div></div>
           <p id="detail-description" class="detail-description">Retrieving the investigation from the private API.</p>
           <dl class="detail-metadata"><div><dt>SERVER RECORD ID</dt><dd id="detail-id">—</dd></div><div><dt>LAST UPDATED (UTC)</dt><dd id="detail-updated">—</dd></div><div><dt>REVISION</dt><dd id="detail-revision">—</dd></div></dl>
+          <div class="research-record-grid">
+            <section class="record-section"><div class="panel-heading"><div><p class="eyebrow">SOURCE REGISTER</p><h3>Sources <span id="source-count">00</span></h3></div><button id="add-source" class="secondary-button" type="button">＋ Add source</button></div><div id="source-records" class="record-list"><p>Loading sources…</p></div><button id="load-more-sources" class="text-button" type="button" hidden>Load more sources ↓</button></section>
+            <section class="record-section"><div class="panel-heading"><div><p class="eyebrow">CLAIM REGISTER</p><h3>Claims <span id="claim-count">00</span></h3></div><button id="add-claim" class="secondary-button" type="button">＋ Add claim</button></div><div id="claim-records" class="record-list"><p>Loading claims…</p></div><button id="load-more-claims" class="text-button" type="button" hidden>Load more claims ↓</button></section>
+            <section class="record-section"><div class="panel-heading"><div><p class="eyebrow">EVIDENCE LINKS</p><h3>Evidence <span id="evidence-count">00</span></h3></div><button id="add-evidence" class="secondary-button" type="button" disabled>＋ Link evidence</button></div><div id="evidence-records" class="record-list"><p>Loading evidence…</p></div><button id="load-more-evidence" class="text-button" type="button" hidden>Load more evidence ↓</button></section>
+          </div>
         </section>
       </section>
       <section class="view placeholder-view" data-panel="sources" hidden><p class="eyebrow">RESEARCH / PROVENANCE</p><h1>Source register<span class="heading-period">.</span></h1><p class="lede">Track origin, acquisition, access dates, provenance, reliability indicators and limitations.</p><div class="placeholder-panel"><span class="placeholder-index">02 / SOURCES</span><h2>Source management is next</h2><p>Source records will be linked to claims and evidence through the shared CASEFILE contracts. No live records are stored in this preview.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
@@ -164,6 +169,40 @@
       <label for="case-description">Initial scope (optional)</label><textarea id="case-description" name="description" maxlength="5000" rows="3" placeholder="Describe the research question and scope"></textarea>
       <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Create draft</button></div>
       <p id="new-feedback" class="dialog-feedback" aria-live="polite"></p>
+    </form>
+  </dialog>
+  <dialog id="source-dialog" class="new-dialog">
+    <form id="source-form" method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">SOURCE REGISTER</p><h2>Add a source</h2></div><button class="close-dialog" type="button" aria-label="Close">×</button></div>
+      <label for="source-title">Source title</label><input id="source-title" maxlength="160" required placeholder="Name of document, page or dataset">
+      <label for="source-type">Source type</label><select id="source-type" required><option value="web">Web page</option><option value="document">Document</option><option value="interview">Interview</option><option value="dataset">Dataset</option><option value="media">Media</option><option value="other">Other</option></select>
+      <label for="source-url">Source URL (optional)</label><input id="source-url" type="url" maxlength="2048" placeholder="https://…">
+      <label for="source-description">Notes (optional)</label><textarea id="source-description" maxlength="5000" rows="3"></textarea>
+      <p id="source-feedback" class="form-feedback" role="status"></p>
+      <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Save source</button></div>
+    </form>
+  </dialog>
+  <dialog id="claim-dialog" class="new-dialog">
+    <form id="claim-form" method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">CLAIM REGISTER</p><h2>Add a claim</h2></div><button class="close-dialog" type="button" aria-label="Close">×</button></div>
+      <label for="claim-text">Claim statement</label><textarea id="claim-text" maxlength="4000" rows="4" required placeholder="State one clear, testable claim…"></textarea>
+      <label for="claim-assessment">Initial assessment</label><select id="claim-assessment"><option value="unverified">Unverified</option><option value="reported">Reported</option><option value="documented">Documented</option><option value="verified">Verified</option><option value="disputed">Disputed</option><option value="unknown">Unknown</option></select>
+      <label for="claim-description">Analyst notes (optional)</label><textarea id="claim-description" maxlength="5000" rows="3"></textarea>
+      <p id="claim-feedback" class="form-feedback" role="status"></p>
+      <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Save claim</button></div>
+    </form>
+  </dialog>
+  <dialog id="evidence-dialog" class="new-dialog">
+    <form id="evidence-form" method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">EVIDENCE LINKS</p><h2>Link evidence</h2></div><button class="close-dialog" type="button" aria-label="Close">×</button></div>
+      <label for="evidence-claim">Claim</label><select id="evidence-claim" required></select>
+      <label for="evidence-source">Source</label><select id="evidence-source" required></select>
+      <label for="evidence-relationship">Relationship</label><select id="evidence-relationship" required><option value="supports">Supports</option><option value="contradicts">Contradicts</option><option value="contextualizes">Contextualizes</option></select>
+      <label for="evidence-excerpt">Relevant excerpt</label><textarea id="evidence-excerpt" maxlength="10000" rows="4" required placeholder="Record the exact relevant passage or observation…"></textarea>
+      <label for="evidence-locator">Page, timestamp or locator (optional)</label><input id="evidence-locator" maxlength="500">
+      <label for="evidence-description">Analyst notes (optional)</label><textarea id="evidence-description" maxlength="5000" rows="2"></textarea>
+      <p id="evidence-feedback" class="form-feedback" role="status"></p>
+      <div class="dialog-actions"><button class="secondary-button close-dialog" type="button">Cancel</button><button class="primary-button" type="submit">Save evidence link</button></div>
     </form>
   </dialog>
   <script type="module" src="./app.js"></script>
