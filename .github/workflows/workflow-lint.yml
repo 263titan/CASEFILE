@@ -33,10 +33,5 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install pinned actionlint
-        env:
-          GOTOOLCHAIN: auto
-        run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
-
-      - name: Lint every GitHub Actions workflow
-        run: "$(go env GOPATH)/bin/actionlint" -color
+      - name: Lint every GitHub Actions workflow with the current stable actionlint image
+        run: docker run --rm --volume "$PWD:/repo" --workdir /repo rhysd/actionlint:latest -color
