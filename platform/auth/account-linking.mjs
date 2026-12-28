@@ -101,12 +101,19 @@ export function createAccountLinkingService({ pool, catalogue = [], clock = () =
       if (active.rows.length >= 1) {
         throw error("TOO_MANY_LINK_ATTEMPTS", "Finish or cancel an existing identity-link attempt first");
       }
-      await pool.query(
-        "INSERT INTO casefile_identity_link_attempts " +
-        "(id, primary_user_id, primary_subject, expected_provider, status, expires_at, request_id, created_at, updated_at) " +
-        "VALUES ($1::uuid, $2::uuid, $3, $4, 'pending_secondary', $5, $6, $7, $7)",
-        [attemptId, primaryUserId, primarySubject, providerConfig.expectedProvider, expiresAt, requestId, now],
-      );
+      try {
+        await pool.query(
+          "INSERT INTO casefile_identity_link_attempts " +
+          "(id, primary_user_id, primary_subject, expected_provider, status, expires_at, request_id, created_at, updated_at) " +
+          "VALUES ($1::uuid, $2::uuid, $3, $4, 'pending_secondary', $5, $6, $7, $7)",
+          [attemptId, primaryUserId, primarySubject, providerConfig.expectedProvider, expiresAt, requestId, now],
+        );
+      } catch (cause) {
+        if (cause?.code === "23505") {
+          throw error("TOO_MANY_LINK_ATTEMPTS", "Finish or cancel the active identity-link attempt first");
+        }
+        throw cause;
+      }
       return Object.freeze({
         attemptId,
         connection: providerConfig.connection,
