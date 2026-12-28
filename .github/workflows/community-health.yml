@@ -37,6 +37,7 @@ jobs:
             SUPPORT.md
             ACCESSIBILITY.md
             ACCESSIBILITY-ISSUES.md
+            archive/ACCESSIBILITY-TESTING.md
             LICENSE
             .github/PULL_REQUEST_TEMPLATE.md
             .github/ISSUE_TEMPLATE/config.yml
@@ -65,4 +66,5 @@ jobs:
           grep -q "does not itself certify WCAG conformance" ACCESSIBILITY.md
           grep -q "Confirmed defects" ACCESSIBILITY-ISSUES.md
           grep -q "CF-A11Y-NNN" ACCESSIBILITY-ISSUES.md
+          grep -q "Manual assistive-technology checks" archive/ACCESSIBILITY-TESTING.md
           echo "All required community-health files and safety notices are present."
