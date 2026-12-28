@@ -278,6 +278,26 @@ export function createWorkspaceInvitationService({
       });
       const context = authorizedContext(resolved, workspaceId);
       return withActor(pool, context.actorId, async (client) => {
+        const membership = await client.query(
+          "SELECT workspace_id, user_id, role, status FROM casefile_workspace_memberships " +
+          "WHERE workspace_id = $1::uuid AND user_id = $2::uuid AND status = 'active' FOR UPDATE",
+          [workspaceId, context.actorId],
+        );
+        if (membership.rows.length !== 1) {
+          throw fail("WORKSPACE_INVITATION_FORBIDDEN", "Active workspace membership is required");
+        }
+        const decision = authorizeRoleAssignment({
+          actor: { authenticated: true, userId: context.actorId },
+          membership: {
+            workspaceId: membership.rows[0].workspace_id,
+            userId: membership.rows[0].user_id,
+            role: membership.rows[0].role,
+            status: membership.rows[0].status,
+          },
+          workspaceId,
+          targetRole: "reader",
+        });
+        if (!decision.allowed) throw fail("WORKSPACE_INVITATION_FORBIDDEN", "Your workspace role cannot view invitations");
         const result = await client.query(
           "SELECT id, email_normalized, role, status, created_at, expires_at " +
           "FROM casefile_workspace_invitations WHERE workspace_id = $1::uuid AND status = 'pending' " +
