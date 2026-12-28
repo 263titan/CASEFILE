@@ -196,10 +196,11 @@ async function createInvestigationRecord(type, body, form, dialog, feedback) {
       return;
     }
     const payload = await response.json();
-    if (!response.ok) throw new Error(payload.error || "research_record_create_failed");
+    if (!response.ok || !payload.data) throw new Error(payload.error || "research_record_create_failed");
+    researchRecords[type] = [payload.data, ...researchRecords[type]];
+    renderResearchRecordList(type);
     form.reset();
     dialog.close();
-    await loadResearchRecords(type);
   } catch (error) {
     feedback.textContent = error.message === "forbidden"
       ? "Your workspace role does not permit this action."
@@ -403,10 +404,12 @@ function openNewInvestigationDialog() {
 newButton?.addEventListener("click", openNewInvestigationDialog);
 newFromListButton?.addEventListener("click", openNewInvestigationDialog);
 document.querySelectorAll(".close-dialog").forEach((button) => {
-  button.addEventListener("click", () => dialog.close());
+  button.addEventListener("click", () => button.closest("dialog")?.close());
 });
-dialog?.addEventListener("click", (event) => {
-  if (event.target === dialog) dialog.close();
+document.querySelectorAll("dialog").forEach((item) => {
+  item.addEventListener("click", (event) => {
+    if (event.target === item) item.close();
+  });
 });
 newForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -449,6 +452,61 @@ newForm?.addEventListener("submit", async (event) => {
     submit.disabled = false;
     submit.textContent = "Create draft";
   }
+});
+
+const sourceDialog = document.querySelector("#source-dialog");
+const claimDialog = document.querySelector("#claim-dialog");
+const evidenceDialog = document.querySelector("#evidence-dialog");
+const sourceForm = document.querySelector("#source-form");
+const claimForm = document.querySelector("#claim-form");
+const evidenceForm = document.querySelector("#evidence-form");
+
+document.querySelector("#add-source")?.addEventListener("click", () => {
+  if (!activeInvestigationId) return;
+  document.querySelector("#source-feedback").textContent = "";
+  sourceDialog.showModal();
+});
+document.querySelector("#add-claim")?.addEventListener("click", () => {
+  if (!activeInvestigationId) return;
+  document.querySelector("#claim-feedback").textContent = "";
+  claimDialog.showModal();
+});
+document.querySelector("#add-evidence")?.addEventListener("click", () => {
+  if (!activeInvestigationId || researchRecords.claim.length === 0 || researchRecords.source.length === 0) return;
+  document.querySelector("#evidence-feedback").textContent = "";
+  evidenceDialog.showModal();
+});
+document.querySelector("#load-more-sources")?.addEventListener("click", () => loadResearchRecords("source", { append: true }));
+document.querySelector("#load-more-claims")?.addEventListener("click", () => loadResearchRecords("claim", { append: true }));
+document.querySelector("#load-more-evidence")?.addEventListener("click", () => loadResearchRecords("evidence", { append: true }));
+
+sourceForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void createInvestigationRecord("source", {
+    title: document.querySelector("#source-title").value,
+    sourceType: document.querySelector("#source-type").value,
+    url: document.querySelector("#source-url").value,
+    description: document.querySelector("#source-description").value,
+  }, sourceForm, sourceDialog, document.querySelector("#source-feedback"));
+});
+claimForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void createInvestigationRecord("claim", {
+    text: document.querySelector("#claim-text").value,
+    assessment: document.querySelector("#claim-assessment").value,
+    description: document.querySelector("#claim-description").value,
+  }, claimForm, claimDialog, document.querySelector("#claim-feedback"));
+});
+evidenceForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void createInvestigationRecord("evidence", {
+    claimId: document.querySelector("#evidence-claim").value,
+    sourceId: document.querySelector("#evidence-source").value,
+    relationship: document.querySelector("#evidence-relationship").value,
+    excerpt: document.querySelector("#evidence-excerpt").value,
+    locator: document.querySelector("#evidence-locator").value,
+    description: document.querySelector("#evidence-description").value,
+  }, evidenceForm, evidenceDialog, document.querySelector("#evidence-feedback"));
 });
 
 document.querySelector("#help-button")?.addEventListener("click", () => {
