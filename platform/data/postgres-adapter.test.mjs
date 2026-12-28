@@ -85,7 +85,7 @@ test("lists investigations by workspace with actor-scoped keyset pagination", as
   assert.deepEqual(page.items, [record]);
   assert.equal(page.nextCursor, null);
   const query = pool.calls.find((call) => call.text?.startsWith("SELECT payload, record_id"));
-  assert.match(query.text, /workspace_id = \\$1::uuid AND record_type = 'investigation' AND investigation_id = record_id/);
+  assert.match(query.text, /workspace_id = \$1::uuid AND record_type = 'investigation' AND investigation_id = record_id/);
   assert.deepEqual(query.values, [workspaceId, null, null, 11]);
 });
 test("uses stable keyset pagination and returns an opaque continuation cursor", async () => {
