@@ -70,7 +70,13 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinking
                 ? "link-secondary-verified"
                 : req.query.notice === "account-linked"
                   ? "account-linked"
-                  : "";
+                  : req.query.notice === "invitation-pending"
+                    ? "invitation-pending"
+                    : req.query.notice === "invitation-accepted"
+                      ? "invitation-accepted"
+                      : req.query.notice === "invitation-revoked"
+                        ? "invitation-revoked"
+                        : "";
       res.set({
         "cache-control": "private, no-store, max-age=0",
         "content-type": "text/html; charset=utf-8",
