@@ -1,30 +1,23 @@
 # Accessibility issue register
 
-This is the source of truth for confirmed accessibility defects found in CASEFILE's public archive. A reported or suspected barrier is not labelled confirmed until it is reproduced and assessed. Automated scans are useful evidence, not a complete WCAG conformance audit.
+This is the source of truth for confirmed accessibility defects found in CASEFILE's public archive. Automated scans are useful evidence, not a complete WCAG conformance audit.
 
 ## Confirmed defects
 
 | ID | Page / component | Barrier and user impact | WCAG criterion | Evidence / reproduction | Status | Fix / verification |
 | --- | --- | --- | --- | --- | --- | --- |
-| — | — | No confirmed defect has been entered in this register yet. The new browser audit must run before this can be treated as a clean baseline. | — | Initial register created 2026-12-29. | Baseline pending | Record every confirmed finding below. |
+| CF-A11Y-001 | Shared site header / brand link (all archive routes) | The brand link's explicit accessible name overrode its visible text. This can make speech-input and voice-control activation inconsistent with the words users see. | WCAG 2.2 SC 2.5.3 Label in Name (A) | axe-core 4.14.1 on the production build, workflow run 52402428921, reported serious `label-content-name-mismatch` on `.brand` on /, /breach-check/, /intelligence/ and /methodology/. | Fixed — awaiting verification | Removed the overriding `aria-label` so the link's accessible name is derived from visible content. Commit 8c8ce8e. Re-run axe before marking verified. |
 
 ## Reporting and triage
 
-For each confirmed issue, add a stable ID (CF-A11Y-NNN) and record:
-- The affected route and component.
-- The barrier, who is affected, and the practical impact.
-- The relevant WCAG 2.2 criterion and level, where established.
-- Browser, operating system, assistive technology and viewport.
-- Reproduction steps, screenshots or trace evidence (with sensitive data removed).
-- Severity, owner, status, linked issue/PR and the exact fix.
-- Verification performed after the fix, including manual testing where needed.
+For each confirmed issue, add a stable ID (CF-A11Y-NNN), affected route/component, user impact, WCAG criterion, browser/OS/assistive technology/viewport, reproduction evidence, severity, owner, status, linked issue/PR, exact fix and post-fix verification.
 
-Use these statuses: **Open**, **In progress**, **Fixed — awaiting verification**, **Verified fixed**, or **Accepted limitation**. Accepted limitations require a rationale, owner and review date; they must not silently disappear from the register.
+Use these statuses: **Open**, **In progress**, **Fixed — awaiting verification**, **Verified fixed**, or **Accepted limitation**. Accepted limitations require a rationale, owner and review date.
 
 ## Automated coverage
 
-The archive build includes structural HTML checks. The browser suite at archive/tests/accessibility/archive.spec.mjs adds axe-core WCAG 2.2 AA scans, keyboard/focus checks, accessible-name and live-region checks, and viewport/text-enlargement reflow checks. A passing automated suite does not prove full WCAG conformance: screen-reader usability, meaningful focus order, cognitive accessibility and complex interactive visualisations still require human testing.
+The archive browser suite at archive/tests/accessibility/archive.spec.mjs adds axe-core WCAG 2.2 AA scans, keyboard/focus checks, accessible-name and live-region checks, and viewport/text-enlargement reflow checks. Passing automation does not prove full WCAG conformance: screen-reader usability, meaningful focus order, cognitive accessibility and complex interactive visualisations still require human testing.
 
 ## Manual test record
 
-Record manual screen-reader and keyboard sessions here or link to a dated test report. Do not claim a browser/assistive-technology combination is supported until it has been exercised and material findings have been addressed.
+No NVDA, VoiceOver or TalkBack session has yet been performed or verified for this cycle. Record each manual session here or link to a dated test report. Do not claim a browser/assistive-technology combination is supported until it has been exercised and material findings have been addressed.
