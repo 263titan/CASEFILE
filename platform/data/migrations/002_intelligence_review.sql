@@ -54,7 +54,7 @@ BEGIN
     OR NEW.investigation_id IS DISTINCT FROM OLD.investigation_id
     OR NEW.created_at IS DISTINCT FROM OLD.created_at
     OR NEW.revision <> OLD.revision + 1
-    OR NEW.updated_at < OLD.updated_at THEN
+    THEN
     RAISE EXCEPTION 'CASEFILE intelligence review identity and revision are immutable'
       USING ERRCODE = '23514';
   END IF;
