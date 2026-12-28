@@ -81,9 +81,21 @@ export function renderAccountPage({
         + "<button type=\"submit\">Create invitation link</button>"
         + "<small>Access begins only after the recipient verifies the invited email and accepts.</small></form>"
       : "";
+    const pendingInvitations = Array.isArray(workspace.invitations) ? workspace.invitations : [];
+    const invitationItems = pendingInvitations.map((invitation) => (
+      "<li><span><strong>" + escapeHtml(invitation.email) + "</strong><small>" + escapeHtml(invitation.role)
+      + " · expires " + escapeHtml(new Date(invitation.expiresAt).toISOString()) + "</small></span>"
+      + "<form method=\"post\" action=\"/api/workspaces/" + encodeURIComponent(workspace.id)
+      + "/invitations/" + encodeURIComponent(invitation.id) + "/revoke\"><button type=\"submit\">Revoke</button></form></li>"
+    )).join("");
+    const invitationList = canInvite
+      ? "<div class=\"pending-invitations\"><h3>Pending invitations</h3>"
+        + (pendingInvitations.length ? "<ul>" + invitationItems + "</ul>" : "<p>No pending invitations.</p>")
+        + "</div>"
+      : "";
     return "<li><span><strong>" + escapeHtml(workspace.name) + "</strong><small>"
       + escapeHtml(workspace.kind) + " workspace</small></span><em>" + escapeHtml(role)
-      + "</em>" + inviteForm + "</li>";
+      + "</em>" + inviteForm + invitationList + "</li>";
   }).join("");
   const workspacePanel = `<section class="workspace-panel"><h2>Your workspaces</h2>${workspaces.length
     ? `<ul>${workspaceItems}</ul>`
