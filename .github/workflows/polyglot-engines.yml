@@ -24,15 +24,18 @@ jobs:
     name: Rust core validation tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    container: rust:1.101.0
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install pinned stable Rust toolchain
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup component add rustfmt --toolchain 1.101.0
       - name: Test Rust core
         working-directory: engines/rust
-        run: cargo test --locked
+        run: cargo +1.101.0 test --locked
 
   go:
     name: Go worker protocol tests and race detector
