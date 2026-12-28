@@ -118,6 +118,15 @@ test("persists encrypted Auth0 StateData and resolves a stable internal user ide
   assert.equal(pool.users.size, 1);
 });
 
+test("authenticates encrypted session payloads against their database session and user identity", async () => {
+  const pool = fakePool();
+  const store = createPostgresAuthSessionStore({ pool, encryptionKey: randomBytes(32), clock: () => initialTime });
+  await store.set("session-reference-aad-binding-123", stateData);
+  const row = [...pool.sessions.values()][0];
+  row.user_id = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+  await assert.rejects(store.get("session-reference-aad-binding-123"));
+});
+
 test("does not silently merge two provider identities that share an email address", async () => {
   const pool = fakePool();
   const store = createPostgresAuthSessionStore({ pool, encryptionKey: randomBytes(32), clock: () => initialTime });
