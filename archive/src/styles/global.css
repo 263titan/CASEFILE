@@ -568,3 +568,9 @@ button:focus-visible, .button-like:focus-visible { outline: 3px solid var(--cf-s
   .breach-primary { width: 100%; }
   .breach-external-note { width: 100%; }
 }
+
+.breach-home-entry { display: flex; align-items: center; justify-content: space-between; gap: 2rem; margin: 2rem 0 3rem; padding: 1.5rem; border: 1px solid #a9a294; background: #ebe5d9; }
+.breach-home-entry h2 { margin: .5rem 0; font-size: clamp(1.35rem, 3vw, 2rem); }
+.breach-home-entry p { max-width: 52ch; margin: 0; color: #59636c; }
+.breach-home-entry a { flex: 0 0 auto; font-weight: 700; }
+@media (max-width: 720px) { .breach-home-entry { align-items: flex-start; flex-direction: column; } }
