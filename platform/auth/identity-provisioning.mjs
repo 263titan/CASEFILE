@@ -86,6 +86,11 @@ export async function ensureAuthenticatedIdentity({ request, pool } = {}) {
     return userId;
   } catch (error) {
     if (began) await client.query("ROLLBACK").catch(() => {});
+    if (error?.code !== "IDENTITY_MAPPING_AMBIGUOUS" && error?.code !== "IDENTITY_DISABLED") {
+      const unavailable = new Error("CASEFILE identity store is unavailable");
+      unavailable.code = "IDENTITY_STORE_UNAVAILABLE";
+      throw unavailable;
+    }
     throw error;
   } finally {
     client.release();
