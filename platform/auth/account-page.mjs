@@ -12,7 +12,7 @@ function escapeHtml(value) {
   })[character]);
 }
 
-export function renderAccountPage({ catalogue = [], mode = "login", notice = "" } = {}) {
+export function renderAccountPage({ catalogue = [], mode = "login", notice = "", user = null } = {}) {
   const selectedMode = mode === "signup" ? "signup" : "login";
   const noticeText = notice === "signed-out"
     ? "You have been signed out."
@@ -21,6 +21,8 @@ export function renderAccountPage({ catalogue = [], mode = "login", notice = "" 
       : notice === "provider-unavailable"
         ? "That sign-in method is not configured yet."
         : "";
+  const signedIn = user && typeof user.sub === "string";
+  const userLabel = signedIn ? (typeof user.name === "string" && user.name.trim() ? user.name : typeof user.email === "string" ? user.email : "Verified CASEFILE account") : "";
   const methods = catalogue.filter((method) => method.id !== "username-password");
   const buttons = methods.map((method) => {
     const label = labels[method.id] ?? method.label;
@@ -60,8 +62,7 @@ export function renderAccountPage({ catalogue = [], mode = "login", notice = "" 
         <a href="/account?mode=signup" ${selectedMode === "signup" ? 'aria-current="page"' : ""}>Create account</a>
       </nav>
       ${noticeText ? `<p class="notice" role="status">${escapeHtml(noticeText)}</p>` : ""}
-      <div class="method-list">${buttons}</div>
-      <p class="recovery">Forgot your password? Choose <strong>Email or username</strong> and use the password recovery link on Auth0's secure sign-in page.</p>
+      ${signedIn ? `<div class="signed-in"><span class="signed-in-dot"></span><div><strong>Signed in</strong><small>${escapeHtml(userLabel)}</small></div><form method="post" action="/auth/logout"><button type="submit">Sign out</button></form></div>` : `<div class="method-list">${buttons}</div><p class="recovery">Forgot your password? Use the recovery link on the secure hosted sign-in page.</p>`}
       <div class="security-note"><span aria-hidden="true">◈</span><p><strong>Identity is not workspace permission.</strong> Signing in never grants access to an existing investigation. Workspace membership and roles are checked independently on every private request.</p></div>
     </section>
     <footer>CASEFILE · RESEARCH WITH PROVENANCE · <a href="https://virtuewise.github.io/CASEFILE/">PUBLIC ARCHIVE</a></footer>
