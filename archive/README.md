@@ -126,3 +126,20 @@ enable such a lookup until that service and its controls are deployed and verifi
 
 The page explains the limits of breach matches and provides account-protection steps. It is not
 affiliated with Have I Been Pwned.
+
+## Public crime and abuse index
+
+The `/crime-watch/` route organises publication-ready investigations across digital
+piracy ecosystems, music and media exploitation, film distribution abuse, online
+fraud, scams and abusive infrastructure. It is a research taxonomy, not a directory
+of infringing services. Category totals are derived from dossiers that have cleared
+the existing publication gate; no unverified crawler leads are exposed.
+
+## Private workspace entry
+
+The `/workspace/` route is the public sign-in and registration gateway. Configure
+the GitHub repository Actions variable `CASEFILE_WORKSPACE_URL` with the HTTPS
+origin of the deployed private Auth0 application (the origin hosting `/account`).
+The Pages build passes this variable as `PUBLIC_WORKSPACE_URL`. Until configured,
+the page intentionally displays an unavailable state rather than a fake login form.
+Never place credentials or secrets in this public variable.
