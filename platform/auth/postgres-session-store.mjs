@@ -157,7 +157,13 @@ export function createPostgresAuthSessionStore({
     }
     const identity = identityFor(stateData);
     const now = clock();
-    const expiresAt = expiryFor(stateData, now, absoluteDurationSeconds, inactivityDurationSeconds);
+    let expiresAt;
+    try {
+      expiresAt = expiryFor(stateData, now, absoluteDurationSeconds, inactivityDurationSeconds);
+    } catch (error) {
+      if (onlyIfExists && error.message === "Cannot persist an expired Auth0 session") return false;
+      throw error;
+    }
     const encrypted = encrypt(stateData);
     const client = await pool.connect();
     let began = false;
