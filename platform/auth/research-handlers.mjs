@@ -41,7 +41,7 @@ export function createResearchHandlers({ repository, resolveWorkspaceRequest } =
   }
 
   return Object.freeze({
-    async list(req, res, next) {
+    async list(req, res) {
       const limit = parseLimit(req.query.limit);
       if (limit === null) return sendJson(res, 400, { error: "invalid_limit" });
       const cursor = req.query.cursor ?? null;
@@ -61,7 +61,7 @@ export function createResearchHandlers({ repository, resolveWorkspaceRequest } =
       }
     },
 
-    async create(req, res, next) {
+    async create(req, res) {
       const body = req.body;
       if (!isPlainObject(body) || Object.keys(body).some((key) => !["title", "description", "referenceCode"].includes(key))) {
         return sendJson(res, 400, { error: "invalid_investigation" });
@@ -105,7 +105,7 @@ export function createResearchHandlers({ repository, resolveWorkspaceRequest } =
       }
     },
 
-    async get(req, res, next) {
+    async get(req, res) {
       try {
         const decision = await resolveWorkspaceRequest({
           request: req, workspaceId: req.params.workspaceId, action: "investigation.read",
