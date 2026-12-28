@@ -1,16 +1,12 @@
-use serde::{Deserialize, Serialize};
-
 pub const MAX_CORRELATION_INPUTS: usize = 500;
 pub const MAX_TITLE_BYTES: usize = 16_384;
 pub const MAX_TAGS: usize = 64;
 
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IntelligenceRecord {
     pub id: String,
     pub source_id: String,
     pub title: String,
-    #[serde(default)]
     pub tags: Vec<String>,
 }
 
