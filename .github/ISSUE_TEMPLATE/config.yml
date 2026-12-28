@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability reporting
+    url: https://github.com/virtuewise/CASEFILE/security/advisories/new
+    about: Report vulnerabilities privately. Do not disclose exploit details, confidential information, or personal data in public issues.
+  - name: Project handbook and usage guidance
+    url: https://github.com/virtuewise/CASEFILE/blob/main/docs/wiki/README.md
+    about: Read the project documentation before opening a general support request.

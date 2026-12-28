@@ -105,7 +105,9 @@ Suggested workflow statuses:
 
 ## Get involved
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request. Please do not submit private personal information, unlawfully obtained material, or unverified accusations.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md) before opening an issue or pull request. For usage questions, see [SUPPORT.md](SUPPORT.md).
+
+See the [Accessibility statement](ACCESSIBILITY.md), [accessibility issue register](ACCESSIBILITY-ISSUES.md), and [archive accessibility test protocol](archive/ACCESSIBILITY-TESTING.md) for scope, known barriers, remediation status and verification methods. Please do not submit private personal information, unlawfully obtained material, or unverified accusations.
 
 ## Disclaimer
 

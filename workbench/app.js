@@ -33,6 +33,7 @@ document.querySelectorAll("[data-go]").forEach((button) => {
 });
 
 let activeWorkspaceId = null;
+let activeAIInvestigationId = null;
 let activeWorkspaceRole = null;
 let investigations = [];
 let nextInvestigationCursor = null;
@@ -80,6 +81,7 @@ async function openInvestigation(investigationId, updateUrl = true) {
     const record = payload.data;
     if (!record || record.id !== investigationId || record.workspaceId !== activeWorkspaceId
       || record.type !== "investigation") throw new Error("The investigation response was invalid");
+    activeAIInvestigationId = investigationId;
     if (title) title.textContent = record.title;
     if (reference) reference.textContent = record.referenceCode;
     if (status) status.textContent = record.status.toLocaleUpperCase("en-US");
@@ -88,6 +90,7 @@ async function openInvestigation(investigationId, updateUrl = true) {
     if (updated) updated.textContent = new Date(record.updatedAt).toISOString();
     if (revision) revision.textContent = String(record.revision);
     showView("investigation-detail");
+    await loadAIFindings();
     if (updateUrl) {
       const url = new URL(window.location.href);
       url.searchParams.set("investigationId", investigationId);
@@ -695,5 +698,123 @@ async function loadAuthenticatedWorkspaceContext() {
     }
   }
 }
+
+
+async function loadAIFindings() {
+  const list = document.querySelector("#ai-findings-list");
+  const status = document.querySelector("#ai-review-status");
+  if (!activeWorkspaceId || !activeAIInvestigationId || !list) return;
+  list.replaceChildren();
+  const response = await fetch("/api/workspaces/" + encodeURIComponent(activeWorkspaceId)
+    + "/investigations/" + encodeURIComponent(activeAIInvestigationId) + "/ai-findings", {
+    credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" },
+  });
+  if (response.status === 401) { window.location.replace("/account?mode=login&returnTo=%2F"); return; }
+  if (!response.ok) throw new Error("AI findings could not be loaded");
+  const payload = await response.json();
+  const records = Array.isArray(payload.data) ? payload.data : [];
+  if (status) status.textContent = records.length + " persisted finding record(s). AI output is not verified evidence.";
+  if (records.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "footnote";
+    empty.textContent = "No AI findings have been generated for this investigation.";
+    list.append(empty);
+    return;
+  }
+  for (const record of records) {
+    const card = document.createElement("article");
+    card.className = "ai-finding-card";
+    const heading = document.createElement("h3");
+    heading.textContent = "Finding " + record.id.slice(0, 8) + " · " + (record.review_decision || "REVIEW REQUIRED").toUpperCase();
+    const summary = document.createElement("p");
+    summary.textContent = record.findings?.summary || "No summary supplied.";
+    const claims = document.createElement("ul");
+    const evidenceById = new Map((record.findings?.evidenceManifest || []).map((evidence) => [evidence.evidenceId, evidence]));
+    for (const claim of (record.findings?.claims || [])) {
+      const item = document.createElement("li");
+      const statement = document.createElement("span");
+      statement.textContent = claim.statement + " [" + claim.status + "]";
+      item.append(statement);
+      const refs = [...(claim.supportedBy || []).map((id) => ({ id, kind: "supports" })), ...(claim.challengedBy || []).map((id) => ({ id, kind: "challenges" }))];
+      for (const ref of refs) {
+        const evidence = evidenceById.get(ref.id);
+        if (!evidence) continue;
+        const link = document.createElement("a");
+        link.href = evidence.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = " " + ref.kind + ": " + evidence.sourceId;
+        item.append(link);
+      }
+      claims.append(item);
+    }
+    const evidenceList = document.createElement("p");
+    evidenceList.className = "footnote";
+    evidenceList.textContent = "Evidence manifest: " + evidenceById.size + " validated source record(s). Source links above are provenance references, not endorsements.";
+    const rationale = document.createElement("textarea");
+    rationale.rows = 2;
+    rationale.maxLength = 4000;
+    rationale.placeholder = "Analyst rationale (required)";
+    rationale.setAttribute("aria-label", "Analyst rationale for finding " + record.id);
+    const amendment = document.createElement("textarea");
+    amendment.rows = 2;
+    amendment.maxLength = 4000;
+    amendment.placeholder = "Amended summary (required only for Amend)";
+    amendment.setAttribute("aria-label", "Amended summary for finding " + record.id);
+    const actions = document.createElement("div");
+    actions.className = "ai-review-actions";
+    for (const action of ["accept", "amend", "dismiss"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = action === "accept" ? "primary-button" : "secondary-button";
+      button.textContent = action[0].toUpperCase() + action.slice(1);
+      button.disabled = Boolean(record.review_decision);
+      button.addEventListener("click", async () => {
+        if (!rationale.value.trim()) { rationale.focus(); return; }
+        if (action === "amend" && !amendment.value.trim()) { amendment.focus(); return; }
+        const body = { decision: action, rationale: rationale.value.trim() };
+        if (action === "amend") body.amendedFindings = { ...record.findings, summary: amendment.value.trim() };
+        button.disabled = true;
+        try {
+          const saved = await fetch("/api/workspaces/" + encodeURIComponent(activeWorkspaceId)
+            + "/investigations/" + encodeURIComponent(activeAIInvestigationId)
+            + "/ai-findings/" + encodeURIComponent(record.id) + "/review", {
+            method: "POST", credentials: "same-origin", cache: "no-store",
+            headers: { accept: "application/json", "content-type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          if (saved.status === 401) { window.location.replace("/account?mode=login&returnTo=%2F"); return; }
+          if (!saved.ok) throw new Error("Review was not saved");
+          await loadAIFindings();
+        } catch {
+          button.disabled = false;
+          if (status) status.textContent = "Review was not saved. Retry; no local decision was recorded.";
+        }
+      });
+      actions.append(button);
+    }
+    card.append(heading, summary, claims, evidenceList, rationale, amendment, actions);
+    list.append(card);
+  }
+}
+document.querySelector("#run-ai-investigation")?.addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  const status = document.querySelector("#ai-review-status");
+  if (!activeWorkspaceId || !activeAIInvestigationId) return;
+  button.disabled = true;
+  if (status) status.textContent = "Running evidence-grounded analysis through the configured safety gateway…";
+  try {
+    const response = await fetch("/api/workspaces/" + encodeURIComponent(activeWorkspaceId)
+      + "/investigations/" + encodeURIComponent(activeAIInvestigationId) + "/ai-investigate", {
+      method: "POST", credentials: "same-origin", cache: "no-store",
+      headers: { accept: "application/json", "content-type": "application/json" }, body: "{}",
+    });
+    if (response.status === 401) { window.location.replace("/account?mode=login&returnTo=%2F"); return; }
+    if (!response.ok) throw new Error("AI investigation is unavailable");
+    await loadAIFindings();
+  } catch {
+    if (status) status.textContent = "Analysis unavailable. Confirm runtime and trusted evaluator configuration; no finding was created.";
+  } finally { button.disabled = false; }
+});
 
 void loadAuthenticatedWorkspaceContext();

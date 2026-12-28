@@ -22,6 +22,9 @@ import { createIntelligenceRepository } from "../intelligence/repository.mjs";
 import { createIntelligenceHandlers } from "./intelligence-handlers.mjs";
 import { createCollectionIngestionService, createWorkerWorkspaceResolver } from "./ingest-collection.mjs";
 import { createResearchHandlers } from "./research-handlers.mjs";
+import { createModelRuntimeAdapter } from "../ai-safety/runtimes.mjs";
+import { createTrustedSafetyEvaluator } from "../ai-safety/trusted-evaluator.mjs";
+import { createAIInvestigatorHandlers } from "./ai-investigator-handlers.mjs";
 
 const ACCOUNT_CSS = readFileSync(fileURLToPath(new URL("./account.css", import.meta.url)), "utf8");
 const WORKBENCH_DIR = fileURLToPath(new URL("../../workbench/", import.meta.url));
@@ -89,6 +92,21 @@ export function createCasefileAuthServer({
   const resolveWorkspaceRequest = createAuth0WorkspaceResolver({ pool });
   const researchRepository = createResearchRepository({ adapter: createPostgresResearchAdapter({ pool }) });
   const intelligenceRepository = createIntelligenceRepository({ adapter: createPostgresIntelligenceAdapter({ pool }) });
+  const aiConfigKeys = ["CASEFILE_AI_RUNTIME", "CASEFILE_AI_RUNTIME_URL", "CASEFILE_AI_MODEL", "CASEFILE_AI_RUNTIME_TOKEN", "CASEFILE_AI_EVALUATOR_URL", "CASEFILE_AI_EVALUATOR_TOKEN", "CASEFILE_AI_EVALUATOR_ID"];
+  const configuredAIKeys = aiConfigKeys.filter((key) => Boolean(env[key]));
+  if (configuredAIKeys.length !== 0 && configuredAIKeys.length !== aiConfigKeys.length) {
+    throw new Error("CASEFILE AI runtime and trusted evaluator configuration must be supplied together");
+  }
+  const aiRuntime = configuredAIKeys.length === aiConfigKeys.length ? createModelRuntimeAdapter({
+    runtime: required(env, "CASEFILE_AI_RUNTIME"),
+    baseUrl: required(env, "CASEFILE_AI_RUNTIME_URL"),
+    tokenProvider: async () => required(env, "CASEFILE_AI_RUNTIME_TOKEN"),
+  }) : null;
+  const aiEvaluator = aiRuntime ? createTrustedSafetyEvaluator({
+    endpoint: required(env, "CASEFILE_AI_EVALUATOR_URL"),
+    evaluatorId: required(env, "CASEFILE_AI_EVALUATOR_ID"),
+    tokenProvider: async () => required(env, "CASEFILE_AI_EVALUATOR_TOKEN"),
+  }) : null;
   const collectionIngestionSecret = env.CASEFILE_COLLECTION_INGESTION_SECRET;
   const collectionActorId = env.CASEFILE_COLLECTION_ACTOR_ID;
   if (Boolean(collectionIngestionSecret) !== Boolean(collectionActorId)) {
@@ -176,6 +194,10 @@ export function createCasefileAuthServer({
   const linkingHandlers = createAccountLinkingHandlers({ service: accountLinkingService, appBaseUrl: appBaseUrl.origin });
   const researchHandlers = createResearchHandlers({ repository: researchRepository, resolveWorkspaceRequest });
   const intelligenceHandlers = createIntelligenceHandlers({ repository: intelligenceRepository, resolveWorkspaceRequest });
+  const aiInvestigatorHandlers = createAIInvestigatorHandlers({
+    pool, resolveWorkspaceRequest, intelligenceRepository, runtime: aiRuntime,
+    model: env.CASEFILE_AI_MODEL, evaluateSignals: aiEvaluator, evaluatorId: env.CASEFILE_AI_EVALUATOR_ID,
+  });
   const invitationHandlers = createWorkspaceInvitationHandlers({
     service: workspaceInvitationService,
     appBaseUrl: appBaseUrl.origin,
@@ -240,6 +262,17 @@ export function createCasefileAuthServer({
   }, researchHandlers.create);
   app.get("/api/workspaces/:workspaceId/investigations/:investigationId", workspaceReadRateLimit, researchHandlers.get);
   app.get("/api/workspaces/:workspaceId/investigations/:investigationId/intelligence", workspaceReadRateLimit, intelligenceHandlers.get);
+  app.get("/api/workspaces/:workspaceId/investigations/:investigationId/ai-findings", workspaceReadRateLimit, aiInvestigatorHandlers.list);
+  app.post("/api/workspaces/:workspaceId/investigations/:investigationId/ai-investigate", workspaceWriteRateLimit, (req, res, next) => {
+    if (req.get("origin") !== appBaseUrl.origin) return res.status(403).set("cache-control", "no-store").json({ error: "origin_rejected" });
+    if (!req.is("application/json")) return res.status(415).set("cache-control", "no-store").json({ error: "json_required" });
+    return express.json({ limit: "1kb", strict: true })(req, res, next);
+  }, aiInvestigatorHandlers.run);
+  app.post("/api/workspaces/:workspaceId/investigations/:investigationId/ai-findings/:findingId/review", workspaceWriteRateLimit, (req, res, next) => {
+    if (req.get("origin") !== appBaseUrl.origin) return res.status(403).set("cache-control", "no-store").json({ error: "origin_rejected" });
+    if (!req.is("application/json")) return res.status(415).set("cache-control", "no-store").json({ error: "json_required" });
+    return express.json({ limit: "32kb", strict: true })(req, res, next);
+  }, aiInvestigatorHandlers.review);
   app.post("/internal/collections/ingest", collectionIngestRateLimit, (req, res, next) => {
     if (!collectionIngestion || !collectionIngestionSecret) {
       return res.set("cache-control", "no-store").status(404).json({ error: "not_found" });

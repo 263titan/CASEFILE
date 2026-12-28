@@ -1,0 +1,70 @@
+name: CASEFILE community health
+
+on:
+  # Run on every pull request and every main-branch push. Community standards
+  # are repository-wide invariants, not checks limited to edits to these files.
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: casefile-community-health-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  required-community-files:
+    name: Validate community health files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify required community files and safe issue templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            README.md
+            CONTRIBUTING.md
+            CODE_OF_CONDUCT.md
+            SECURITY.md
+            SUPPORT.md
+            ACCESSIBILITY.md
+            ACCESSIBILITY-ISSUES.md
+            archive/ACCESSIBILITY-TESTING.md
+            LICENSE
+            .github/PULL_REQUEST_TEMPLATE.md
+            .github/ISSUE_TEMPLATE/config.yml
+            .github/ISSUE_TEMPLATE/bug_report.yml
+            .github/ISSUE_TEMPLATE/feature_request.yml
+            .github/workflows/community-health.yml
+          )
+          for file in "${required[@]}"; do
+            test -s "$file" || { echo "::error file=$file::Required community-health file is missing or empty"; exit 1; }
+          done
+          grep -qi "independent, open-source" README.md
+          grep -q "Apache License" LICENSE
+          grep -q "Contributor Covenant" CODE_OF_CONDUCT.md
+          grep -qi "contribut" CONTRIBUTING.md
+          grep -qi "security" SECURITY.md
+          grep -qi "support" SUPPORT.md
+          grep -q "private vulnerability reporting" SECURITY.md
+          grep -q "credentials" .github/ISSUE_TEMPLATE/bug_report.yml
+          grep -q "confidential" .github/ISSUE_TEMPLATE/config.yml
+          grep -q "WCAG 2.2 Level AA" ACCESSIBILITY.md
+          grep -q "accessibility" README.md
+          grep -q "LICENSES.md" CONTRIBUTING.md
+          grep -q "Do not include credentials" .github/ISSUE_TEMPLATE/bug_report.yml
+          grep -q "Problem or use case" .github/ISSUE_TEMPLATE/feature_request.yml
+          grep -q "WCAG 2.2 Level AA" ACCESSIBILITY.md
+          grep -q "does not itself certify WCAG conformance" ACCESSIBILITY.md
+          grep -q "Confirmed defects" ACCESSIBILITY-ISSUES.md
+          grep -q "CF-A11Y-NNN" ACCESSIBILITY-ISSUES.md
+          grep -q "Manual assistive-technology checks" archive/ACCESSIBILITY-TESTING.md
+          echo "All required community-health files and safety notices are present."

@@ -177,3 +177,33 @@ rejection.
 - Grant the private runtime role `SELECT, INSERT` on
   `casefile_ai_investigation_findings`. Do not grant UPDATE, DELETE, ownership or
   BYPASSRLS. Existing audit-event grants remain `SELECT, INSERT` only.
+
+
+## AI investigation persistence and analyst review
+
+Apply migrations 007 and 008 after migration 006. Migration 007 stores immutable,
+evidence-grounded AI findings. Migration 008 stores append-only analyst decisions
+(`accept`, `amend`, or `dismiss`) in a separate ledger. An amendment never
+rewrites the model-generated finding; it records an analyst-authored amended
+projection and rationale. The review table uses forced RLS and a composite
+foreign key that binds each review to the exact finding, workspace and
+investigation. Ordinary runtime roles must receive only SELECT and INSERT on
+both AI tables; no UPDATE, DELETE, TRUNCATE, ownership or BYPASSRLS privileges.
+
+The authenticated application enables AI investigation only when all of the
+following server-side environment values are configured together:
+`CASEFILE_AI_RUNTIME`, `CASEFILE_AI_RUNTIME_URL`, `CASEFILE_AI_MODEL`,
+`CASEFILE_AI_RUNTIME_TOKEN`, `CASEFILE_AI_EVALUATOR_URL`,
+`CASEFILE_AI_EVALUATOR_TOKEN`, and `CASEFILE_AI_EVALUATOR_ID`.
+The generation runtime and evaluator are separate services. The evaluator
+endpoint must be an operator-managed HTTPS service; its identity is pinned by
+the server configuration, not accepted from evaluator response data. Missing,
+partial, malformed or unavailable evaluator configuration fails closed. Model
+availability alone is not safety approval.
+
+The workbench exposes workspace-scoped AI findings and append-only analyst
+accept/amend/dismiss decisions. These decisions do not publish findings or
+promote an unverified claim to established fact. Production deployment still
+requires the operator to provision and validate the trusted evaluator service,
+model endpoint, credentials, database grants, network egress policy and actual
+PostgreSQL role-isolation tests.

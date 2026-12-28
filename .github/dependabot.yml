@@ -52,3 +52,51 @@ updates:
     labels:
       - dependencies
       - javascript
+
+  - package-ecosystem: docker
+    directory: /platform/auth
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:45"
+      timezone: Africa/Johannesburg
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - containers
+    commit-message:
+      prefix: "build(auth)"
+
+  - package-ecosystem: docker
+    directory: /archive
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Africa/Johannesburg
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - containers
+    commit-message:
+      prefix: "build(archive)"
+
+  - package-ecosystem: docker
+    directory: /packages/validator
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:15"
+      timezone: Africa/Johannesburg
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - containers
+    commit-message:
+      prefix: "build(validator)"

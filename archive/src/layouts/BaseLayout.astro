@@ -23,7 +23,7 @@ const indexablePage = indexableProp ?? true;
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href={baseUrl} aria-label="CASEFILE home">
+      <a class="brand" href={baseUrl}>
         <span class="brand-mark" aria-hidden="true">C</span>
         <span><strong>CASEFILE</strong><small>INDEPENDENT OPEN-SOURCE INVESTIGATIONS</small></span>
       </a>
@@ -35,7 +35,7 @@ const indexablePage = indexableProp ?? true;
         <a href="https://github.com/virtuewise/CASEFILE" target="_blank" rel="noreferrer">Research repository ↗</a>
       </nav>
     </header>
-    <main id="main" data-pagefind-body={indexablePage ? true : undefined}><slot /></main>
+    <main id="main" tabindex="-1" data-pagefind-body={indexablePage ? true : undefined}><slot /></main>
     <footer class="site-footer">
       <div><strong>CASEFILE</strong><p>Investigate carefully. Verify transparently. Show the evidence.</p></div>
       <p>Independent research archive · Evidence first. Conclusions second.</p>

@@ -4,18 +4,23 @@ WORKDIR /workspace
 
 COPY archive/ ./archive/
 COPY packages/ ./packages/
+COPY platform/intelligence/ ./platform/intelligence/
 
 RUN npm --prefix archive ci --no-audit --no-fund
 RUN npm --prefix archive run validate:publication
 RUN npm --prefix archive test
 RUN npm --prefix archive run build
 
-FROM nginx:1.29-alpine
+FROM nginx:1.30.9-alpine
+
+# Apply current Alpine security fixes to the final nginx runtime layer.
+RUN apk upgrade --no-cache
 
 COPY archive/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=101:101 --from=build /workspace/archive/dist/ /usr/share/nginx/html/
 
-RUN chown -R 101:101 /var/cache/nginx /var/run /var/log/nginx /usr/share/nginx/html
+RUN chown -R 101:101 /var/cache/nginx /var/run /var/log/nginx /usr/share/nginx/html \
+    && chown 101:101 /run
 
 EXPOSE 8080
 

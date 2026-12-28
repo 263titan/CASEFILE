@@ -4,6 +4,7 @@ import test from "node:test";
 
 const migration = await readFile(new URL("./migrations/001_private_persistence.sql", import.meta.url), "utf8");
 const intelligenceMigration = await readFile(new URL("./migrations/002_intelligence_review.sql", import.meta.url), "utf8");
+const aiReviewMigration = await readFile(new URL("./migrations/008_ai_investigation_reviews.sql", import.meta.url), "utf8");
 
 test("private persistence migration enables row-level security on every tenant table", () => {
   for (const table of [
@@ -102,4 +103,16 @@ test("intelligence review persistence is tenant-scoped, forced through RLS, and 
   assert.match(intelligenceMigration, /NEW\.revision <> OLD\.revision \+ 1/);
   assert.match(intelligenceMigration, /CREATE TRIGGER casefile_intelligence_review_guard/);
   assert.doesNotMatch(intelligenceMigration, /TO PUBLIC|public_url|public_bucket|anonymous/i);
+});
+
+test("AI analyst review ledger is append-only and bound to the exact tenant finding", () => {
+  assert.match(aiReviewMigration, /CREATE TABLE casefile_ai_investigation_reviews/);
+  assert.match(aiReviewMigration, /FOREIGN KEY \(workspace_id, investigation_id, finding_id\)/);
+  assert.match(aiReviewMigration, /REFERENCES casefile_ai_investigation_findings\(workspace_id, investigation_id, id\)/);
+  assert.match(aiReviewMigration, /ALTER TABLE casefile_ai_investigation_reviews ENABLE ROW LEVEL SECURITY/);
+  assert.match(aiReviewMigration, /ALTER TABLE casefile_ai_investigation_reviews FORCE ROW LEVEL SECURITY/);
+  assert.match(aiReviewMigration, /casefile_has_workspace_access\(workspace_id, ARRAY\['owner', 'administrator', 'reviewer'\]\)/);
+  assert.match(aiReviewMigration, /decision IN \('accept', 'amend', 'dismiss'\)/);
+  assert.match(aiReviewMigration, /CREATE TRIGGER casefile_ai_reviews_immutable BEFORE UPDATE OR DELETE/);
+  assert.match(aiReviewMigration, /CREATE TRIGGER casefile_ai_reviews_no_truncate/);
 });
