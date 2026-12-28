@@ -5,6 +5,19 @@ const labels = Object.freeze({
   "email-password": "Email or username",
   chatgpt: "ChatGPT",
 });
+const providerLabels = Object.freeze({
+  github: "GitHub",
+  "google-oauth2": "Google",
+  facebook: "Facebook",
+  auth0: "Email/password",
+});
+const primaryProviderMethods = Object.freeze({
+  github: "github",
+  "google-oauth2": "google",
+  facebook: "facebook",
+  auth0: "email-password",
+});
+const LINK_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -12,21 +25,50 @@ function escapeHtml(value) {
   })[character]);
 }
 
-export function renderAccountPage({ catalogue = [], mode = "login", notice = "", user = null, workspaces = [] } = {}) {
-  const selectedMode = mode === "signup" ? "signup" : "login";
-  const noticeText = notice === "signed-out"
-    ? "You have been signed out."
-    : notice === "authenticated"
-      ? "Identity verified. Workspace access is still checked separately."
-      : notice === "provider-unavailable"
-        ? "That sign-in method is not configured yet."
-        : notice === "workspace-created"
-          ? "Your private workspace has been created."
-        : "";
+export function renderAccountPage({
+  catalogue = [],
+  mode = "login",
+  notice = "",
+  user = null,
+  workspaces = [],
+  linkAttemptId = "",
+  pendingLink = null,
+  linkingEnabled = false,
+} = {}) {
+  const validLinkAttemptId = typeof linkAttemptId === "string" && LINK_ID.test(linkAttemptId)
+    ? linkAttemptId
+    : "";
+  const selectedMode = validLinkAttemptId ? "login" : mode === "signup" ? "signup" : "login";
+  const linkQuery = validLinkAttemptId ? "&linkAttemptId=" + encodeURIComponent(validLinkAttemptId) : "";
+  const noticeMessages = {
+    "signed-out": "You have been signed out.",
+    authenticated: "Identity verified. Workspace access is still checked separately.",
+    "provider-unavailable": "That sign-in method is not configured yet.",
+    "workspace-created": "Your private workspace has been created.",
+    "link-secondary-verified": "The second identity was verified. Sign in again with your original account to confirm the link.",
+    "account-linked": "The sign-in method is now explicitly linked to this CASEFILE account.",
+  };
+  const noticeText = noticeMessages[notice] ?? "";
   const signedIn = user && typeof user.sub === "string";
-  const userLabel = signedIn ? (typeof user.name === "string" && user.name.trim() ? user.name : typeof user.email === "string" ? user.email : "Verified CASEFILE account") : "";
-  const workspaceItems = workspaces.map((workspace) => `<li><span><strong>${escapeHtml(workspace.name)}</strong><small>${escapeHtml(workspace.kind)} workspace</small></span><em>${escapeHtml(workspace.role)}</em></li>`).join("");
-  const workspacePanel = `<section class="workspace-panel"><h2>Your workspaces</h2>${workspaces.length ? `<ul>${workspaceItems}</ul>` : `<p>You have no active workspace memberships yet. Create a private workspace or accept an invitation from an authorized owner.</p>`}<form method="post" action="/api/workspaces"><label for="workspace-name">Private workspace name</label><input id="workspace-name" name="name" maxlength="120" required autocomplete="off"><button type="submit">Create private workspace</button></form></section>`;
+  const userLabel = signedIn
+    ? (typeof user.name === "string" && user.name.trim()
+      ? user.name
+      : typeof user.email === "string"
+        ? user.email
+        : "Verified CASEFILE account")
+    : "";
+  const workspaceItems = workspaces.map((workspace) => (
+    `<li><span><strong>${escapeHtml(workspace.name)}</strong><small>${escapeHtml(workspace.kind)} workspace</small></span><em>${escapeHtml(workspace.role)}</em></li>`
+  )).join("");
+  const workspacePanel = `<section class="workspace-panel"><h2>Your workspaces</h2>${workspaces.length
+    ? `<ul>${workspaceItems}</ul>`
+    : `<p>You have no active workspace memberships yet. Create a private workspace or accept an invitation from an authorized owner.</p>`}
+    <form method="post" action="/api/workspaces">
+      <label for="workspace-name">Private workspace name</label>
+      <input id="workspace-name" name="name" maxlength="120" required autocomplete="off">
+      <button type="submit">Create private workspace</button>
+    </form>
+  </section>`;
   const methods = catalogue.filter((method) => method.id !== "username-password");
   const buttons = methods.map((method) => {
     const label = labels[method.id] ?? method.label;
@@ -39,9 +81,43 @@ export function renderAccountPage({ catalogue = [], mode = "login", notice = "",
     if (!enabled) {
       return `<div class="method method-disabled" aria-disabled="true"><span>${escapeHtml(label)}</span><small>${escapeHtml(note || "Not configured")}</small><span class="method-status">NOT AVAILABLE</span></div>`;
     }
-    const href = `/auth/start/${encodeURIComponent(method.id)}?mode=${selectedMode}`;
+    const href = `/auth/start/${encodeURIComponent(method.id)}?mode=${selectedMode}${linkQuery}`;
     return `<a class="method" href="${href}"><span class="method-label">${escapeHtml(label)}</span><span class="method-arrow" aria-hidden="true">↗</span>${note ? `<small>${escapeHtml(note)}</small>` : ""}</a>`;
   }).join("");
+
+  let linkingPanel = "";
+  if (signedIn && linkingEnabled && pendingLink) {
+    const providerName = providerLabels[pendingLink.provider] ?? "the second identity provider";
+    const primaryMethod = primaryProviderMethods[pendingLink.primaryProvider];
+    const reauthenticate = primaryMethod
+      ? `<a class="method" href="/auth/start/${primaryMethod}?mode=login&amp;linkAttemptId=${encodeURIComponent(pendingLink.id)}">Re-authenticate primary account</a>`
+      : "";
+    linkingPanel = `<section class="link-panel"><h2>Confirm identity link</h2>
+      <p>${escapeHtml(providerName)} has been verified as a second sign-in method. Re-authenticate your original account, then explicitly confirm the link.</p>
+      ${reauthenticate}
+      <form method="post" action="/api/account/links/${encodeURIComponent(pendingLink.id)}/confirm">
+        <button type="submit">Confirm linking to this account</button>
+      </form>
+    </section>`;
+  } else if (signedIn && linkingEnabled) {
+    linkingPanel = `<section class="link-panel"><h2>Additional sign-in methods</h2>
+      <p>Linking requires a fresh sign-in to both identities. Matching email addresses never link accounts automatically. Accounts with existing workspace access must be reviewed separately.</p>
+      <form method="post" action="/api/account/links">
+        <label for="link-provider">Sign-in method to link</label>
+        <select id="link-provider" name="provider" required>
+          <option value="">Choose a provider</option>
+          <option value="github">GitHub</option>
+          <option value="google">Google</option>
+          <option value="facebook">Facebook</option>
+          <option value="email-password">Email/password account</option>
+        </select>
+        <button type="submit">Verify second identity</button>
+      </form>
+    </section>`;
+  }
+  const pendingLinkNote = !signedIn && validLinkAttemptId
+    ? '<p class="notice" role="status">The second identity was verified. Sign in with your original CASEFILE account to finish linking.</p>'
+    : "";
 
   return `<!doctype html>
 <html lang="en">
@@ -63,10 +139,13 @@ export function renderAccountPage({ catalogue = [], mode = "login", notice = "",
       <p class="intro">${selectedMode === "signup" ? "Establish your CASEFILE identity. Workspace access is granted separately." : "Sign in to continue to your private research environment."}</p>
       <nav class="mode-tabs" aria-label="Account access">
         <a href="/account?mode=login" ${selectedMode === "login" ? 'aria-current="page"' : ""}>Sign in</a>
-        <a href="/account?mode=signup" ${selectedMode === "signup" ? 'aria-current="page"' : ""}>Create account</a>
+        ${validLinkAttemptId ? "" : `<a href="/account?mode=signup" ${selectedMode === "signup" ? 'aria-current="page"' : ""}>Create account</a>`}
       </nav>
       ${noticeText ? `<p class="notice" role="status">${escapeHtml(noticeText)}</p>` : ""}
-      ${signedIn ? `<div class="signed-in"><span class="signed-in-dot"></span><div><strong>Signed in</strong><small>${escapeHtml(userLabel)}</small></div><form method="post" action="/auth/logout"><button type="submit">Sign out</button></form></div>${workspacePanel}` : `<div class="method-list">${buttons}</div><p class="recovery">Forgot your password? Use the recovery link on the secure hosted sign-in page.</p>`}
+      ${pendingLinkNote}
+      ${signedIn
+        ? `<div class="signed-in"><span class="signed-in-dot"></span><div><strong>Signed in</strong><small>${escapeHtml(userLabel)}</small></div><form method="post" action="/auth/logout"><button type="submit">Sign out</button></form></div>${workspacePanel}${linkingPanel}`
+        : `<div class="method-list">${buttons}</div><p class="recovery">Forgot your password? Use the recovery link on the secure hosted sign-in page.</p>`}
       <div class="security-note"><span aria-hidden="true">◈</span><p><strong>Identity is not workspace permission.</strong> Signing in never grants access to an existing investigation. Workspace membership and roles are checked independently on every private request.</p></div>
     </section>
     <footer>CASEFILE · RESEARCH WITH PROVENANCE · <a href="https://virtuewise.github.io/CASEFILE/">PUBLIC ARCHIVE</a></footer>
