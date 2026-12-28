@@ -8,6 +8,8 @@ RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund \
     && npm cache clean --force
 
 COPY platform/auth/ ./platform/auth/
+COPY platform/ai-safety/ ./platform/ai-safety/
+COPY platform/ai-investigator/ ./platform/ai-investigator/
 COPY platform/security/ ./platform/security/
 COPY platform/data/ ./platform/data/
 COPY platform/intelligence/ ./platform/intelligence/
