@@ -118,7 +118,7 @@ export function renderAccountPage({
       </form>` : `<p>No additional sign-in methods are configured for linking.</p>`}
     </section>`;
   }
-  const pendingLinkNote = !signedIn && validLinkAttemptId
+  const pendingLinkNote = !signedIn && !noticeText && validLinkAttemptId
     ? '<p class="notice" role="status">The second identity was verified. Sign in with your original CASEFILE account to finish linking.</p>'
     : "";
 
