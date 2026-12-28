@@ -11,7 +11,7 @@ const STATUS = Object.freeze({
   WORKSPACE_INVITATION_FORBIDDEN: 403,
   INVITATION_ALREADY_PENDING: 409,
   INVITATION_NOT_PENDING: 409,
-  INVALID_INVITATION_TOKEN: 410,
+  INVITATION_ACCEPTANCE_FAILED: 409,
 });
 
 function escapeHtml(value) {
@@ -176,6 +176,7 @@ export function createWorkspaceInvitationHandlers({ service, appBaseUrl } = {}) 
       try {
         if (typeof req.query.token === "string" && req.query.token) {
           const cookieToken = await service.exchangeToken({ token: req.query.token });
+          res.set("Cache-Control", "no-store").set("Referrer-Policy", "no-referrer");
           setInvitationCookie(res, cookieToken);
           return res.redirect(303, "/invitations/accept");
         }
