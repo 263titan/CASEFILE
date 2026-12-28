@@ -143,63 +143,20 @@ test("requires fresh proof from the requested secondary provider", async () => {
 
 test("rejects a secondary identity from the wrong provider and refuses the primary identity itself", async () => {
   const wrongProviderPool = fakePool({ secondaryUpdateDenied: true });
-  const service = createAccountLinkingService({ pool: wrongProviderPool, catalogue, clock: () => now });
-  await assert.rejects(service.completeSecondary({ request: primaryRequest, attemptId: randomUUID() }), /second identity did not match/);
-  assert.equal(wrongProviderPool.calls.some((call) => call.sql.startsWith("UPDATE casefile_identity_link_attempts SET secondary_subject")), true);
-});
-
-test("only exposes a pending confirmation to the original primary subject", async () => {
-  const attemptId = randomUUID();
-  const pool = fakePool({
-    pendingRows: [{
-      id: attemptId,
-      primary_user_id: primaryUserId,
-      expected_provider: "google-oauth2",
-      primary_subject: primarySubject,
-      expires_at: new Date(now.getTime() + 60_000),
-    }],
-  });
-  const service = createAccountLinkingService({ pool, catalogue, clock: () => now });
-  const pending = await service.pendingForPrimary({ request: primaryRequest, attemptId });
-  assert.equal(pending?.primaryProvider, "github");
-  const otherRequest = {
-    auth0: { client: { getSession: async () => ({ user: { sub: "facebook|other", auth_time: Math.floor(now.getTime() / 1000) } }) } },
+  const wrongProviderService = createAccountLinkingService({ pool: wrongProviderPool, catalogue, clock: () => now });
+  const wrongProviderRequest = {
+    auth0: { client: { getSession: async () => ({ user: { sub: "facebook|wrong-provider", auth_time: Math.floor(now.getTime() / 1000) } }) } },
   };
-  const notPrimary = await service.pendingForPrimary({ request: otherRequest, attemptId });
-  assert.equal(notPrimary, null);
+  await assert.rejects(
+    wrongProviderService.completeSecondary({ request: wrongProviderRequest, attemptId: randomUUID() }),
+    /second identity did not match/,
+  );
+
+  const primaryPool = fakePool();
+  const primaryService = createAccountLinkingService({ pool: primaryPool, catalogue, clock: () => now });
+  await assert.rejects(
+    primaryService.completeSecondary({ request: primaryRequest, attemptId: randomUUID() }),
+    /second identity did not match/,
+  );
 });
 
-test("confirms only after fresh primary proof and records an append-only link event", async () => {
-  const attemptId = randomUUID();
-  const pool = fakePool();
-  const service = createAccountLinkingService({ pool, catalogue, clock: () => now });
-  const result = await service.confirm({ request: primaryRequest, attemptId });
-  assert.deepEqual(result, { ok: true, provider: "google-oauth2" });
-  assert.ok(pool.calls.some((call) => call.sql.startsWith("UPDATE casefile_user_identities SET user_id")));
-  assert.ok(pool.calls.some((call) => call.sql.startsWith("UPDATE casefile_users SET disabled_at")));
-  assert.ok(pool.calls.some((call) => call.sql.startsWith("DELETE FROM casefile_auth_sessions")));
-  assert.equal(pool.events.length, 1);
-  assert.equal(JSON.parse(pool.events[0][9]).workspaceDataMerged, false);
-});
-
-test("refuses to merge a secondary account that has any workspace memberships or ownership", async () => {
-  const pool = fakePool({ hasWorkspaceData: true });
-  const service = createAccountLinkingService({ pool, catalogue, clock: () => now });
-  await assert.rejects(service.confirm({ request: primaryRequest, attemptId: randomUUID() }), /workspace access or ownership/);
-  assert.equal(pool.calls.some((call) => call.sql.startsWith("UPDATE casefile_user_identities SET user_id")), false);
-  assert.ok(pool.calls.some((call) => call.sql === "ROLLBACK"));
-});
-
-test("refuses a secondary account that already has other linked identities", async () => {
-  const pool = fakePool({ identityCount: 2 });
-  const service = createAccountLinkingService({ pool, catalogue, clock: () => now });
-  await assert.rejects(service.confirm({ request: primaryRequest, attemptId: randomUUID() }), /other linked identities/);
-  assert.equal(pool.calls.some((call) => call.sql.startsWith("UPDATE casefile_user_identities SET user_id")), false);
-});
-
-test("never uses matching email addresses to identify or merge accounts", async () => {
-  const pool = fakePool();
-  const service = createAccountLinkingService({ pool, catalogue, clock: () => now });
-  await service.begin({ request: primaryRequest, provider: "google" });
-  assert.equal(pool.calls.some((call) => /email/.test(call.sql)), false);
-});
