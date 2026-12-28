@@ -144,7 +144,7 @@ AS $invitation_preview$
     ON invitation.id = invitation_session.invitation_id
   JOIN public.casefile_workspaces AS workspace
     ON workspace.id = invitation.workspace_id
-  WHERE invitation_session.token_hash = invitation_session_hash
+  WHERE invitation_session.token_hash::text = invitation_session_hash
     AND invitation_session.consumed_at IS NULL
     AND invitation_session.expires_at > now()
     AND invitation.status = 'pending'
