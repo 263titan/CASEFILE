@@ -23,10 +23,7 @@ GRANT EXECUTE ON FUNCTION casefile_exchange_workspace_invitation(text, text, uui
 GRANT EXECUTE ON FUNCTION casefile_accept_workspace_invitation(text, uuid, text, uuid, uuid, text) TO casefile_runtime;
 GRANT EXECUTE ON FUNCTION casefile_prune_workspace_invitations(timestamptz, integer) TO casefile_runtime;
 GRANT EXECUTE ON FUNCTION casefile_identity_link_has_workspace_data(uuid, uuid) TO casefile_runtime;
-GRANT SELECT, INSERT, UPDATE ON casefile_workspace_invitations TO casefile_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON casefile_workspace_invitation_sessions TO casefile_runtime;
-GRANT EXECUTE ON FUNCTION casefile_preview_workspace_invitation(text) TO casefile_runtime;
-GRANT EXECUTE ON FUNCTION casefile_accept_workspace_invitation(text, uuid, text, uuid, uuid, text) TO casefile_runtime;
 
 -- Migration 004 requires every new workspace owner/member to have an internal
 -- CASEFILE user row. These are isolated test identities, not real accounts.
