@@ -18,11 +18,14 @@ one identity and no workspace membership or ownership. Existing workspace
 data is never merged. All secondary sessions are revoked and an append-only
 identity-link event is recorded.
 
-A successful login grants no workspace membership. The account entry screen
-offers sign-in and registration; after registration, a user must be explicitly
-granted or create a workspace through a separately authorized workflow. This
-runtime does not silently create memberships or grant access to existing
-investigations.
+A successful login provisions or resolves exactly one internal CASEFILE user
+from the Auth0 provider subject (`provider + subject`) under a transaction lock.
+Email is stored only as profile metadata and is never used to find or merge
+users. A new identity receives no workspace membership. The account entry screen
+offers sign-in and registration; the user can explicitly create a private
+workspace, which atomically creates that user's owner membership, or accept an
+invitation from an authorized existing workspace. This runtime never silently
+creates memberships or grants access to existing investigations.
 
 ## Runtime dependencies
 
