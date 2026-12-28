@@ -16,7 +16,7 @@ test("workbench distinguishes live account access from illustrative investigatio
   assert.match(html, /id="workspace-name"/);
   assert.match(html, /id="account-name"/);
   assert.match(app, /loadAuthenticatedWorkspaceContext/);
-  assert.match(readme, /authenticated workbench shell/i);
+  assert.match(readme, /private authenticated runtime/i);
 });
 
 test("every navigation destination has a corresponding panel", () => {
