@@ -8,9 +8,19 @@ function fakePool() {
   return {
     async query(sql) {
       if (sql === "SELECT 1") return { rows: [{ "?column?": 1 }] };
-      throw new Error("Unexpected query");
+      if (sql.startsWith("SELECT identity.user_id")) return { rows: [{ user_id: "8d7d2c9c-8b91-4a7a-8d2c-7e4d9c2a1234" }] };
+      throw new Error("Unexpected query: " + sql);
     },
-    async connect() { throw new Error("No session write expected"); },
+    async connect() {
+      return {
+        async query(sql) {
+          if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK" || sql.startsWith("SELECT set_config")) return { rows: [] };
+          if (sql.startsWith("SELECT workspace.id")) return { rows: [] };
+          throw new Error("Unexpected client query: " + sql);
+        },
+        release() {},
+      };
+    },
     async end() {},
   };
 }
