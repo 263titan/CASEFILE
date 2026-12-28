@@ -58,7 +58,7 @@ test("creates a server-identified draft investigation and ignores no untrusted f
   assert.equal(record.description, "Initial scope");
   assert.equal(record.type, "investigation");
   assert.equal(record.id, record.investigationId);
-  assert.match(record.referenceCode, /^CF-\\d{4}-[0-9A-F]{8}$/);
+  assert.match(record.referenceCode, /^CF-\d{4}-[0-9A-F]{8}$/);
   assert.equal(record.status, "draft");
   assert.equal(record.revision, 1);
   assert.equal(calls[0].input.action, "investigation.create");
