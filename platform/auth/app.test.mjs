@@ -304,3 +304,36 @@ test("rejects insecure non-local origins and incomplete production configuration
     createAuth0Middleware: () => (req, res, next) => next(),
   }), /AUTH0_DOMAIN/);
 });
+
+
+test("intelligence inbox and review APIs enforce workspace membership and same-origin writes", async () => {
+  const harness = createHarness();
+  const workspaceId = "8d7d2c9c-8b91-4a7a-8d2c-7e4d9c2a1234";
+  const investigationId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  await withServer(harness.app, async (origin) => {
+    const read = await fetch(origin + "/api/workspaces/" + workspaceId
+      + "/investigations/" + investigationId + "/intelligence");
+    assert.equal(read.status, 403);
+    assert.deepEqual(await read.json(), { error: "forbidden" });
+
+    const crossOrigin = await fetch(origin + "/api/workspaces/" + workspaceId
+      + "/investigations/" + investigationId + "/intelligence/decisions", {
+      method: "POST",
+      headers: { origin: "https://attacker.example", "content-type": "application/json" },
+      body: JSON.stringify({
+        expectedRevision: 1, itemId: "source-a:item-1",
+        decision: "accept-as-lead", rationale: "Attempted cross-origin decision.",
+      }),
+    });
+    assert.equal(crossOrigin.status, 403);
+    assert.deepEqual(await crossOrigin.json(), { error: "origin_rejected" });
+
+    const unsupported = await fetch(origin + "/api/workspaces/" + workspaceId
+      + "/investigations/" + investigationId + "/intelligence/decisions", {
+      method: "POST",
+      headers: { origin: appBaseUrl, "content-type": "text/plain" },
+      body: "decision=dismiss",
+    });
+    assert.equal(unsupported.status, 415);
+  });
+});
