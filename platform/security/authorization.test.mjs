@@ -87,10 +87,11 @@ test("editor may submit review and request publication but cannot approve or rel
   }
 });
 
-test("reviewer can decide reviews without gaining research administration rights", () => {
+test("reviewer can decide reviews and ingest collections without gaining research administration rights", () => {
   const reviewer = membership({ role: "reviewer" });
   assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "review.decide" }).allowed, true);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "audit.read" }).allowed, true);
+  assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "intelligence.ingest" }).allowed, true);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "source.update" }).allowed, false);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "membership.invite" }).allowed, false);
 });
