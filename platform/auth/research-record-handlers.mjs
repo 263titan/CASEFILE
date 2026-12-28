@@ -72,7 +72,7 @@ function baseRecord(type, investigationId, title, description, fields) {
 
 export function createResearchRecordHandlers({ repository, resolveWorkspaceRequest } = {}) {
   if (!repository || typeof repository.create !== "function"
-    || typeof repository.get !== "function || typeof repository.list !== "function") {
+    || typeof repository.get !== "function" || typeof repository.list !== "function") {
     throw new TypeError("A CASEFILE research repository is required");
   }
   if (typeof resolveWorkspaceRequest !== "function") {
