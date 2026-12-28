@@ -9,7 +9,7 @@ def item(identifier, source, title="Ransomware group targets regional hospital i
 def test_returns_unverified_cross_source_candidates_with_provenance():
     results = suggest_correlations([
         item("a", "source-a"), item("b", "source-b"),
-        item("same-source", "source-a"),
+        item("same-source", "source-a", title="Completely unrelated weather service maintenance notice"),
     ])
     assert len(results) == 1
     assert results[0]["assessment"] == "unverified"
