@@ -205,6 +205,9 @@ test("health endpoint reports database connectivity without exposing configurati
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { status: "ok" });
     assert.match(response.headers.get("cache-control"), /no-store/);
+    const readiness = await fetch(origin + "/ready");
+    assert.equal(readiness.status, 200);
+    assert.deepEqual(await readiness.json(), { status: "ready" });
   });
 });
 
