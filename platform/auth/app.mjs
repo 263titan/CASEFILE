@@ -9,6 +9,8 @@ import { createPostgresAuthSessionStore } from "./postgres-session-store.mjs";
 import { createAuthHandlers } from "./auth-handlers.mjs";
 import { createAccountLinkingService } from "./account-linking.mjs";
 import { createAccountLinkingHandlers } from "./account-linking-handlers.mjs";
+import { createWorkspaceInvitationService } from "./workspace-invitations.mjs";
+import { createWorkspaceInvitationHandlers } from "./workspace-invitation-handlers.mjs";
 import { createPrivateWorkspace, getWorkspaceSummary, listUserWorkspaces } from "./workspace-service.mjs";
 import { createAuth0WorkspaceResolver } from "./workspace-identity-resolver.mjs";
 
@@ -130,14 +132,33 @@ export function createCasefileAuthServer({
   }));
 
   const accountLinkingService = createAccountLinkingService({ pool, catalogue });
-  const handlers = createAuthHandlers({ catalogue, appBaseUrl: appBaseUrl.origin, pool, accountLinkingService });
+  const workspaceInvitationService = createWorkspaceInvitationService({
+    pool,
+    resolveWorkspaceRequest,
+    appBaseUrl: appBaseUrl.origin,
+  });
+  const handlers = createAuthHandlers({
+    catalogue,
+    appBaseUrl: appBaseUrl.origin,
+    pool,
+    accountLinkingService,
+    workspaceInvitationService,
+  });
   const linkingHandlers = createAccountLinkingHandlers({ service: accountLinkingService, appBaseUrl: appBaseUrl.origin });
+  const invitationHandlers = createWorkspaceInvitationHandlers({
+    service: workspaceInvitationService,
+    appBaseUrl: appBaseUrl.origin,
+  });
   app.get("/", (_req, res) => res.redirect(303, "/account"));
   app.get("/account.css", (_req, res) => {
     res.set({ "cache-control": "public, max-age=300", "content-type": "text/css; charset=utf-8" });
     res.send(ACCOUNT_CSS);
   });
   app.get("/account", accountReadRateLimit, handlers.account);
+  app.post("/api/workspaces/:workspaceId/invitations", workspaceWriteRateLimit, express.urlencoded({ extended: false, limit: "4kb" }), invitationHandlers.create);
+  app.post("/api/workspaces/:workspaceId/invitations/:invitationId/revoke", workspaceWriteRateLimit, express.urlencoded({ extended: false, limit: "1kb" }), invitationHandlers.revoke);
+  app.get("/invitations/accept", authRateLimit, invitationHandlers.acceptPage);
+  app.post("/api/workspace-invitations/accept", authRateLimit, express.urlencoded({ extended: false, limit: "1kb" }), invitationHandlers.accept);
   app.get("/auth/start/:method", authRateLimit, handlers.startLogin);
   app.post("/api/account/links", authRateLimit, express.urlencoded({ extended: false, limit: "4kb" }), linkingHandlers.start);
   app.get("/auth/link/secondary-complete", authRateLimit, linkingHandlers.completeSecondary);
@@ -206,5 +227,5 @@ export function createCasefileAuthServer({
     return res.status(503).send("The identity service could not complete this request. Please try again.");
   });
 
-  return Object.freeze({ app, pool, catalogue, sessionStore, resolveWorkspaceRequest, accountLinkingService });
+  return Object.freeze({ app, pool, catalogue, sessionStore, resolveWorkspaceRequest, accountLinkingService, workspaceInvitationService });
 }

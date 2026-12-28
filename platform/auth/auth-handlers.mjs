@@ -2,7 +2,7 @@ import { resolveIdentityMethod } from "../security/identity-providers.mjs";
 import { renderAccountPage } from "./account-page.mjs";
 import { listUserWorkspaces } from "./workspace-service.mjs";
 
-const SAFE_RETURN_PATHS = new Set(["/account"]);
+const SAFE_RETURN_PATHS = new Set(["/account", "/invitations/accept"]);
 const LINK_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function safeReturnPath(value) {
@@ -19,7 +19,7 @@ function json(res, status, value) {
   return res.status(status).json(value);
 }
 
-export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinkingService = null } = {}) {
+export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinkingService = null, workspaceInvitationService = null } = {}) {
   if (!Array.isArray(catalogue)) throw new TypeError("A trusted identity provider catalogue is required");
   const base = new URL(appBaseUrl);
   if (base.protocol !== "https:" && base.hostname !== "localhost") {
@@ -34,11 +34,22 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinking
       const linkAttemptId = typeof req.query.linkAttemptId === "string" && LINK_ID.test(req.query.linkAttemptId)
         ? req.query.linkAttemptId
         : "";
+      const returnTo = safeReturnPath(req.query.returnTo);
       try {
         const session = await req.auth0?.client?.getSession();
         user = session?.user ?? null;
         if (user) {
           workspaces = await listUserWorkspaces({ request: req, pool });
+          if (workspaceInvitationService) {
+            workspaces = await Promise.all(workspaces.map(async (workspace) => {
+              if (workspace.role !== "owner" && workspace.role !== "administrator") return workspace;
+              const invitations = await workspaceInvitationService.listForWorkspace({
+                request: req,
+                workspaceId: workspace.id,
+              });
+              return { ...workspace, invitations };
+            }));
+          }
           if (linkAttemptId && accountLinkingService) {
             pendingLink = await accountLinkingService.pendingForPrimary({ request: req, attemptId: linkAttemptId });
           }
@@ -59,7 +70,13 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinking
                 ? "link-secondary-verified"
                 : req.query.notice === "account-linked"
                   ? "account-linked"
-                  : "";
+                  : req.query.notice === "invitation-pending"
+                    ? "invitation-pending"
+                    : req.query.notice === "invitation-accepted"
+                      ? "invitation-accepted"
+                      : req.query.notice === "invitation-revoked"
+                        ? "invitation-revoked"
+                        : "";
       res.set({
         "cache-control": "private, no-store, max-age=0",
         "content-type": "text/html; charset=utf-8",
@@ -69,7 +86,7 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinking
         "content-security-policy": "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
       });
       return res.status(200).send(renderAccountPage({
-        catalogue, mode, notice, user, workspaces, linkAttemptId, pendingLink,
+        catalogue, mode, notice, user, workspaces, linkAttemptId, returnTo, pendingLink,
         linkingEnabled: Boolean(accountLinkingService),
       }));
     },

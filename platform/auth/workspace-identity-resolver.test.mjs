@@ -11,7 +11,6 @@ function fakePool({ identityRows = [{ user_id: userId }], membershipRows = [] } 
     calls,
     async query(sql, values) {
       calls.push({ sql, values });
-      if (sql.startsWith("SELECT identity.user_id FROM casefile_user_identities")) return { rows: identityRows };
       throw new Error("Unexpected pool query");
     },
     async connect() {
@@ -19,7 +18,10 @@ function fakePool({ identityRows = [{ user_id: userId }], membershipRows = [] } 
         async query(sql, values) {
           calls.push({ sql, values });
           if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK"
-            || sql.startsWith("SELECT set_config")) return { rows: [] };
+            || sql.startsWith("SELECT set_config")
+            || sql.startsWith("SELECT pg_advisory_xact_lock")
+            || sql.startsWith("UPDATE casefile_user_identities")) return { rows: [] };
+          if (sql.startsWith("SELECT mapping.user_id")) return { rows: identityRows };
           if (sql.startsWith("SELECT workspace_id, user_id, role, status")) return { rows: membershipRows };
           throw new Error("Unexpected client query");
         },
@@ -39,7 +41,7 @@ test("resolves identity only from a server-verified Auth0 subject", async () => 
   });
   assert.equal(result.ok, false);
   assert.equal(result.error, "forbidden");
-  assert.equal(pool.calls[0].values[0], "github|123");
+  assert.equal(pool.calls.find((call) => call.sql.startsWith("SELECT pg_advisory_xact_lock")).values[0], "github|123");
 });
 
 test("rejects absent sessions and never uses email as an identity fallback", async () => {
@@ -78,6 +80,17 @@ test("denies missing membership and unknown subjects without granting access", a
   });
   assert.equal(result.ok, false);
   assert.equal(result.error, "forbidden");
+});
+
+test("denies disabled internal identities as unauthenticated", async () => {
+  const pool = fakePool({ identityRows: [{ user_id: userId, disabled_at: new Date() }] });
+  const resolver = createAuth0WorkspaceResolver({ pool });
+  const result = await resolver({
+    request: { auth0: { client: { getSession: async () => ({ user: { sub: "github|disabled" } }) } } },
+    workspaceId,
+    action: "workspace.read",
+  });
+  assert.equal(result.error, "unauthenticated");
 });
 
 test("rejects ambiguous identity mappings instead of selecting one", async () => {

@@ -11,7 +11,6 @@ function fakePool({ workspaces = [] } = {}) {
     calls,
     async query(sql, values = []) {
       calls.push({ sql, values });
-      if (sql.startsWith("SELECT identity.user_id")) return { rows: [{ user_id: userId }] };
       throw new Error("Unexpected pool query: " + sql);
     },
     async connect() {
@@ -19,7 +18,12 @@ function fakePool({ workspaces = [] } = {}) {
         async query(sql, values = []) {
           calls.push({ sql, values });
           if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK"
-            || sql.startsWith("SELECT set_config")) return { rows: [] };
+            || sql.startsWith("SELECT set_config")
+            || sql.startsWith("SELECT pg_advisory_xact_lock")
+            || sql.startsWith("UPDATE casefile_user_identities")
+            || sql.startsWith("INSERT INTO casefile_users")
+            || sql.startsWith("INSERT INTO casefile_user_identities")) return { rows: [] };
+          if (sql.startsWith("SELECT mapping.user_id")) return { rows: [{ user_id: userId }] };
           if (sql.startsWith("SELECT workspace.id")) return { rows: workspaces };
           if (sql.startsWith("SELECT id, name, kind, created_at FROM casefile_workspaces")) return { rows: [{ id: workspaceId, name: "Private casework", kind: "individual", created_at: new Date("2026-12-28T12:00:00.000Z") }] };
           if (sql.startsWith("INSERT INTO casefile_workspaces")) {

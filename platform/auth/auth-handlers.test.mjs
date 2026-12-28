@@ -75,6 +75,32 @@ test("forces fresh primary authentication and preserves the pending link after c
   assert.deepEqual(options.appState, { returnTo: "/account?linkAttemptId=" + linkAttemptId });
 });
 
+test("allows only the fixed invitation acceptance path as a post-login return target", async () => {
+  const handlers = createAuthHandlers({ catalogue, appBaseUrl: base });
+  let options;
+  const res = response();
+  await handlers.startLogin({
+    params: { method: "github" },
+    query: { mode: "login", returnTo: "/invitations/accept" },
+    auth0: { client: { startInteractiveLogin: async (value) => {
+      options = value;
+      return new URL("https://casefile.example.auth0.com/authorize?state=opaque");
+    } } },
+  }, res, (error) => { throw error; });
+  assert.deepEqual(options.appState, { returnTo: "/invitations/accept" });
+
+  const unsafe = response();
+  await handlers.startLogin({
+    params: { method: "github" },
+    query: { mode: "login", returnTo: "https://attacker.example" },
+    auth0: { client: { startInteractiveLogin: async (value) => {
+      options = value;
+      return new URL("https://casefile.example.auth0.com/authorize?state=opaque");
+    } } },
+  }, unsafe, (error) => { throw error; });
+  assert.deepEqual(options.appState, { returnTo: "/account" });
+});
+
 test("rejects unknown and disabled provider methods before calling Auth0", async () => {
   const handlers = createAuthHandlers({ catalogue, appBaseUrl: base });
   const res = response();
