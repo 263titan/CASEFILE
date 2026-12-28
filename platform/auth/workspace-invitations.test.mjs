@@ -32,6 +32,8 @@ function fakePool(options = {}) {
       if (sql.startsWith("SELECT identity.user_id FROM casefile_user_identities")) {
         return { rows: [{ user_id: inviteeId }] };
       }
+      if (sql.startsWith("SELECT casefile_exchange_workspace_invitation")) return { rows: [{ exchanged: true }] };
+      if (sql.startsWith("SELECT casefile_prune_workspace_invitations")) return { rows: [{ pruned: 3 }] };
       if (sql.startsWith("SELECT * FROM casefile_preview_workspace_invitation")) {
         return { rows: options.previewRows ?? [{
           email_normalized: "invitee@example.org",
@@ -157,10 +159,12 @@ test("exchanges the bearer invitation token for a short-lived hashed browser coo
   const pool = fakePool();
   const cookie = await service(pool).exchangeToken({ token });
   assert.equal(cookie.length, 43);
-  const sessionInsert = pool.insertedSessions[0];
-  assert.equal(sessionInsert[1], invitationId);
-  assert.equal(sessionInsert[2], createHash("sha256").update(cookie).digest("hex"));
-  assert.notEqual(sessionInsert[2], cookie);
+  const exchange = pool.poolCalls.find((call) => call.sql.startsWith("SELECT casefile_exchange_workspace_invitation"));
+  assert.ok(exchange);
+  assert.equal(exchange.values[0], createHash("sha256").update(token).digest("hex"));
+  assert.equal(exchange.values[1], createHash("sha256").update(cookie).digest("hex"));
+  assert.notEqual(exchange.values[1], cookie);
+  assert.equal(exchange.values[4].getTime() - exchange.values[3].getTime(), 10 * 60 * 1000);
   await assert.rejects(service(pool).exchangeToken({ token: "invalid" }), /invalid or expired/);
 });
 
@@ -215,6 +219,7 @@ test("prunes expired invitations and temporary invitation sessions in bounded ba
   const pool = fakePool();
   const result = await service(pool).pruneExpired(100);
   assert.equal(result, 3);
+  assert.ok(pool.poolCalls.some((call) => call.sql.startsWith("SELECT casefile_prune_workspace_invitations")));
   await assert.rejects(service(pool).pruneExpired(0), /cleanup limit/);
 });
 
