@@ -10,7 +10,7 @@ const app = await readFile(join(root, "app.js"), "utf8");
 const readme = await readFile(join(root, "README.md"), "utf8");
 
 test("workbench distinguishes live account access from illustrative investigation data", () => {
-  assert.match(html, /LIVE ACCESS · DEMO DATA/);
+  assert.match(html, /LIVE ACCESS · INVESTIGATIONS LIVE/);
   assert.match(html, /Your identity and workspace membership are verified by the private server/i);
   assert.match(html, /intelligence inbox remains illustrative/i);
   assert.match(html, /id="workspace-name"/);
