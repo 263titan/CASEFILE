@@ -62,8 +62,12 @@ collection, port scanning, exploit testing, malware execution, or form submissio
 - A source's authority class describes the publisher, not the truth of every statement it publishes.
 - The collector does not create investigation, claim, evidence, entity, or publication records and
 does not automatically publish content.
-- Collection snapshots are uploaded as short-lived GitHub Actions artifacts for analyst review,
-retained for seven days. They are not a permanent database or a confidential case store.
+- Each successful collection run attaches the validated source snapshot and matching pending
+review queue as a seven-day GitHub Actions artifact named `casefile-review-bundle-<run-id>`.
+The artifact is available from that workflow run to users with the repository permissions
+required by GitHub Actions. It contains public-source metadata and review state, not private
+analyst decisions. It is a temporary review handoff—not a permanent database, confidential
+case store, or substitute for workspace authorization and durable audit storage.
 
 ## Output contract
 
