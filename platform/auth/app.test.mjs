@@ -345,6 +345,22 @@ test("private collection ingestion requires a configured bearer token and active
   const investigationId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
   const actorId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
   const token = "s".repeat(64);
+  const generatedAt = "2026-12-28T12:00:00.000Z";
+  const validSnapshot = {
+    schemaVersion: 1,
+    generatedAt,
+    collector: { name: "CASEFILE public intelligence intake", version: "1.1.0", scope: "curated-public-sources-only" },
+    summary: { sourcesAttempted: 1, sourcesSucceeded: 1, itemsCollected: 1, correlationCandidates: 0, errors: 0 },
+    sources: [{ sourceId: "source-a", status: "ok", count: 1, httpStatus: 200, durationMs: 10, responseBytes: 128 }],
+    items: [{
+      id: "source-a:item-1", sourceId: "source-a", title: "Public report", summary: "Unverified",
+      url: "https://publisher.example.test/report", publishedAt: null, collectedAt: generatedAt,
+      tags: ["incident"], assessment: "unverified",
+      provenance: { method: "public-feed", feedUrl: "https://publisher.example.test/rss", publisher: "Publisher" },
+    }],
+    correlationSuggestions: [],
+    errors: [],
+  };
   const unconfigured = createHarness();
   await withServer(unconfigured.app, async (origin) => {
     const response = await fetch(origin + "/internal/collections/ingest", {
@@ -378,7 +394,7 @@ test("private collection ingestion requires a configured bearer token and active
     const noMembership = await fetch(origin + "/internal/collections/ingest", {
       method: "POST",
       headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-      body: JSON.stringify({ workspaceId, investigationId, snapshot: {} }),
+      body: JSON.stringify({ workspaceId, investigationId, snapshot: validSnapshot }),
     });
     assert.equal(noMembership.status, 403);
   });
