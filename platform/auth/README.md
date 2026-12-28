@@ -247,7 +247,7 @@ The private API also exposes workspace- and investigation-scoped source, claim a
 
 Each operation re-resolves current workspace membership and the corresponding `source.*`, `claim.*` or `evidence.*` role action. The parent investigation is checked in the same workspace before records can be listed or created. Evidence creation additionally verifies that both the referenced claim and source belong to that exact investigation; cross-investigation references are rejected.
 
-Source entry stores analyst-provided metadata only. It does not fetch, crawl, download or assert the truth of the submitted URL. Claims default to `unverified`. Evidence records preserve the selected claim/source relationship, analyst-supplied excerpt and locator. Every create operation uses server-generated record IDs and the existing durable audit path.
+Source entry stores analyst-provided metadata only. It does not fetch, crawl, download or assert the truth of the submitted URL. Claims default to `unverified`; the create API does not allow a new claim to be marked `verified` before the evidence-review workflow. Evidence records preserve the selected claim/source relationship, analyst-supplied excerpt and locator. Every create operation uses server-generated record IDs and the existing durable audit path.
 
 ## Container packaging and workbench serving
 
