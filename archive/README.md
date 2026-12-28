@@ -1,6 +1,7 @@
 # CASEFILE Public Archive
 
-A separate, static-first publishing application for CASEFILE. Research files remain the source of truth; the public archive includes only dossiers that have passed the explicit publication gate.
+A separate, static-first publishing application for CASEFILE. Research files remain the source of
+truth; the public archive includes only dossiers that have passed the explicit publication gate.
 
 ## Pinned toolchain
 
@@ -32,11 +33,16 @@ The generated site is written to `dist/`.
 
 - Browser-only dossier editor at `/editor/`; content is not uploaded or saved to a server.
 - JSON Schema reference at `schemas/investigation.schema.json`.
-- Dependency-free validator with stable identifier, duplicate ID, source, evidence, claim, chronology, and relationship checks.
-- Deterministic investigative integrity report (JSON or Markdown) covering source provenance, evidence-to-claim traceability, chronology completeness, publisher concentration signals, and human-review metadata; it never assigns a truth score or replaces editorial approval.
+- Dependency-free validator with stable identifier, duplicate ID, source, evidence, claim,
+chronology, and relationship checks.
+- Deterministic investigative integrity report (JSON or Markdown) covering source provenance,
+evidence-to-claim traceability, chronology completeness, publisher concentration signals, and
+human-review metadata; it never assigns a truth score or replaces editorial approval.
 - Strict release validation that fails on warnings and errors.
-- Publication candidate gate: only explicitly non-fictional, human-approved `Approved` or `Published` dossiers can pass release validation.
-- Public archive filtering: only `Published`, `fictional: false`, `review.status: approved` records enter the generated website.
+- Publication candidate gate: only explicitly non-fictional, human-approved `Approved` or
+`Published` dossiers can pass release validation.
+- Public archive filtering: only `Published`, `fictional: false`, `review.status: approved` records
+enter the generated website.
 - Pull request editorial checklist and GitHub Actions validation.
 - Version comparison and correction/history records.
 - Repeatable Markdown, CSV, and presentation-outline exports, plus print-ready report styling for browser PDF output.
@@ -67,21 +73,30 @@ human editorial/legal review remain authoritative.
 4. Record a reviewer, review date, and approval notes in the dossier only after human review.
 5. Set `fictional: false` and status `Approved` to pass the release gate.
 6. Set status `Published` and a publication date to include it in the public archive.
-7. On a push to `main`, GitHub Actions validates candidates, runs tests, builds the static site, uploads the Pages artifact, and deploys it to GitHub Pages.
+7. On a push to `main`, GitHub Actions validates candidates, runs tests, builds the static site,
+uploads the Pages artifact, and deploys it to GitHub Pages.
 
-The GitHub Pages deployment workflow is `.github/workflows/astro.yml`. In repository settings, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The workflow uses the official Pages build and deployment actions; deployment is considered complete only after both the build and deploy jobs succeed.
+The GitHub Pages deployment workflow is `.github/workflows/astro.yml`. In repository settings, set
+**Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The workflow uses the
+official Pages build and deployment actions; deployment is considered complete only after both the
+build and deploy jobs succeed.
 
 ## Current content
 
-`DEMO-001` is a fictional training dossier. It remains in the repository for demonstrations and tests but is deliberately excluded from the public archive.
+`DEMO-001` is a fictional training dossier. It remains in the repository for demonstrations and
+tests but is deliberately excluded from the public archive.
 
 ## Dependency policy
 
-Keep dependencies minimal. Update Astro only after checking its current stable release, Node compatibility, security advisories, and migration notes. Commit the generated package lockfile after installing dependencies with the pinned Node.js/npm toolchain; do not hand-author it.
+Keep dependencies minimal. Update Astro only after checking its current stable release, Node
+compatibility, security advisories, and migration notes. Commit the generated package lockfile after
+installing dependencies with the pinned Node.js/npm toolchain; do not hand-author it.
 
 ## Editorial and legal standard
 
-A passing script is not editorial, legal, or factual approval. Every consequential claim requires human scrutiny. Preserve provenance, limitations, uncertainty, correction history, privacy, and safety safeguards.
+A passing script is not editorial, legal, or factual approval. Every consequential claim requires
+human scrutiny. Preserve provenance, limitations, uncertainty, correction history, privacy, and
+safety safeguards.
 
 
 ## Licensing
@@ -97,8 +112,17 @@ The archive's publication of material does not grant permission to reuse it.
 
 ## Email breach-check guide
 
-The public archive includes a privacy-first guide at `/breach-check/`, linked from the global navigation and archive homepage. It directs visitors to the official Have I Been Pwned website to perform an email lookup. CASEFILE does not ask visitors to enter an email address, proxy the lookup, collect addresses, or retain lookup history.
+The public archive includes a privacy-first guide at `/breach-check/`, linked from the global
+navigation and archive homepage. It directs visitors to the official Have I Been Pwned website to
+perform an email lookup. CASEFILE does not ask visitors to enter an email address, proxy the lookup,
+collect addresses, or retain lookup history.
 
-This is intentionally an external hand-off, not a claim that CASEFILE operates its own breach database or lookup API. The current publication is a static GitHub Pages site; an HIBP API key must never be embedded in browser code or committed to this repository. A first-party lookup would require a separately deployed server-side integration with protected secrets, abuse/rate limiting, strict input handling, privacy-preserving logging, and a documented data-retention policy. Do not enable such a lookup until that service and its controls are deployed and verified.
+This is intentionally an external hand-off, not a claim that CASEFILE operates its own breach
+database or lookup API. The current publication is a static GitHub Pages site; an HIBP API key must
+never be embedded in browser code or committed to this repository. A first-party lookup would
+require a separately deployed server-side integration with protected secrets, abuse/rate limiting,
+strict input handling, privacy-preserving logging, and a documented data-retention policy. Do not
+enable such a lookup until that service and its controls are deployed and verified.
 
-The page explains the limits of breach matches and provides account-protection steps. It is not affiliated with Have I Been Pwned.
+The page explains the limits of breach matches and provides account-protection steps. It is not
+affiliated with Have I Been Pwned.
