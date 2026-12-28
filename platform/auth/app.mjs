@@ -7,6 +7,8 @@ import { Pool } from "pg";
 import { createIdentityProviderCatalogue } from "../security/identity-providers.mjs";
 import { createPostgresAuthSessionStore } from "./postgres-session-store.mjs";
 import { createAuthHandlers } from "./auth-handlers.mjs";
+import { createAccountLinkingService } from "./account-linking.mjs";
+import { createAccountLinkingHandlers } from "./account-linking-handlers.mjs";
 import { createPrivateWorkspace, getWorkspaceSummary, listUserWorkspaces } from "./workspace-service.mjs";
 import { createAuth0WorkspaceResolver } from "./workspace-identity-resolver.mjs";
 
@@ -127,7 +129,9 @@ export function createCasefileAuthServer({
     },
   }));
 
-  const handlers = createAuthHandlers({ catalogue, appBaseUrl: appBaseUrl.origin, pool });
+  const accountLinkingService = createAccountLinkingService({ pool, catalogue });
+  const handlers = createAuthHandlers({ catalogue, appBaseUrl: appBaseUrl.origin, pool, accountLinkingService });
+  const linkingHandlers = createAccountLinkingHandlers({ service: accountLinkingService, appBaseUrl: appBaseUrl.origin });
   app.get("/", (_req, res) => res.redirect(303, "/account"));
   app.get("/account.css", (_req, res) => {
     res.set({ "cache-control": "public, max-age=300", "content-type": "text/css; charset=utf-8" });
@@ -135,6 +139,9 @@ export function createCasefileAuthServer({
   });
   app.get("/account", accountReadRateLimit, handlers.account);
   app.get("/auth/start/:method", authRateLimit, handlers.startLogin);
+  app.post("/api/account/links", authRateLimit, express.urlencoded({ extended: false, limit: "4kb" }), linkingHandlers.start);
+  app.get("/auth/link/secondary-complete", authRateLimit, linkingHandlers.completeSecondary);
+  app.post("/api/account/links/:attemptId/confirm", authRateLimit, express.urlencoded({ extended: false, limit: "1kb" }), linkingHandlers.confirm);
   app.post("/auth/logout", authRateLimit, handlers.logout);
   app.get("/api/session", accountReadRateLimit, handlers.session);
   app.get("/api/workspaces/:workspaceId", workspaceReadRateLimit, async (req, res) => {
@@ -199,5 +206,5 @@ export function createCasefileAuthServer({
     return res.status(503).send("The identity service could not complete this request. Please try again.");
   });
 
-  return Object.freeze({ app, pool, catalogue, sessionStore, resolveWorkspaceRequest });
+  return Object.freeze({ app, pool, catalogue, sessionStore, resolveWorkspaceRequest, accountLinkingService });
 }

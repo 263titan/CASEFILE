@@ -57,6 +57,24 @@ test("provider login uses only a server allowlisted connection and hosted signup
   assert.equal(res.statusCode, 303);
 });
 
+test("forces fresh primary authentication and preserves the pending link after callback", async () => {
+  const handlers = createAuthHandlers({ catalogue, appBaseUrl: base });
+  const linkAttemptId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  let options;
+  const res = response();
+  await handlers.startLogin({
+    params: { method: "github" },
+    query: { mode: "login", linkAttemptId },
+    auth0: { client: { startInteractiveLogin: async (value) => {
+      options = value;
+      return new URL("https://casefile.example.auth0.com/authorize?state=opaque");
+    } } },
+  }, res, (error) => { throw error; });
+  assert.equal(options.authorizationParams.prompt, "login");
+  assert.equal(options.authorizationParams.max_age, 0);
+  assert.deepEqual(options.appState, { returnTo: "/account?linkAttemptId=" + linkAttemptId });
+});
+
 test("rejects unknown and disabled provider methods before calling Auth0", async () => {
   const handlers = createAuthHandlers({ catalogue, appBaseUrl: base });
   const res = response();

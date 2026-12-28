@@ -9,7 +9,14 @@ database. It must never be bundled into Astro or GitHub Pages.
 Auth0 verifies the external identity. CASEFILE maps the verified provider
 subject to an internal UUID, then independently loads active membership for
 the requested workspace. Email is profile metadata only; it is never a
-membership key and matching email addresses never merge identities.
+membership key and matching email addresses never merge identities. Explicit
+account linking requires a fresh authentication to the secondary provider,
+logout of that session, then fresh authentication to the original primary
+account before confirmation. CASEFILE links only the internal identity mapping;
+it does not merge Auth0 user profiles. The secondary account must have exactly
+one identity and no workspace membership or ownership. Existing workspace
+data is never merged. All secondary sessions are revoked and an append-only
+identity-link event is recorded.
 
 A successful login grants no workspace membership. The account entry screen
 offers sign-in and registration; after registration, a user must be explicitly
@@ -108,20 +115,25 @@ window. Logout delegates to the Auth0 SDK, which clears the application session
 and performs its supported refresh-token revocation behavior. Back-channel
 logout removes sessions by verified provider `sid` and/or subject.
 
-The identity and session tables are server-only. Grant the private runtime role
+The identity, session and account-link tables are server-only. Grant the private runtime role
 only these privileges:
 
-- `casefile_users`: SELECT and INSERT.
+- `casefile_users`: SELECT, INSERT and UPDATE (UPDATE is used only to disable a secondary account after explicit linking).
 - `casefile_user_identities`: SELECT, INSERT and UPDATE.
 - `casefile_auth_sessions`: SELECT, INSERT, UPDATE and DELETE.
+- `casefile_identity_link_attempts`: SELECT, INSERT and UPDATE.
+- `casefile_identity_link_events`: INSERT only.
 - `casefile_workspace_memberships`: SELECT and INSERT for explicit owner membership.
 - `casefile_workspaces`: SELECT and INSERT for explicit individual-workspace creation.
 - `casefile_audit_events`: INSERT only for the workspace-creation audit event.
-- EXECUTE on `casefile_has_workspace_access(uuid, text[])` and
-  `casefile_is_workspace_owner(uuid)` for RLS-backed membership operations.
+- EXECUTE on `casefile_has_workspace_access(uuid, text[])`,
+  `casefile_is_workspace_owner(uuid)` and
+  `casefile_identity_link_has_workspace_data(uuid, uuid)`. The identity-link
+  helper verifies the trusted primary actor context before inspecting the
+  secondary account's workspace membership/ownership.
 
 Do not expose these tables through PostgREST or any browser-facing database
-credential. Migration 004 revokes PUBLIC access; deployment must explicitly
+credential. Migrations 004 and 005 revoke PUBLIC access; deployment must explicitly
 grant the dedicated runtime role. Keep the role non-owner and without
 BYPASSRLS.
 
@@ -132,6 +144,9 @@ BYPASSRLS.
 - `GET /auth/start/:method`: allowlisted Auth0 connection redirect.
 - `GET /auth/callback`: Auth0 authorization-code callback handled by the SDK.
 - `POST /auth/logout`: same-origin logout.
+- `POST /api/account/links`: begin a second-provider proof ceremony.
+- `GET /auth/link/secondary-complete`: record the secondary proof and end that session.
+- `POST /api/account/links/:attemptId/confirm`: confirm after fresh primary authentication.
 - `GET /api/session`: minimal profile claims only; no tokens.
 - `GET /api/workspaces`: active memberships for the verified internal user only.
 - `POST /api/workspaces`: explicit creation of a private individual workspace,
@@ -151,18 +166,19 @@ connection names and external redirect URLs are rejected.
 This PR adds the runtime code and schema, not an active production deployment.
 Before enabling it:
 
-1. Apply migration 004 to the private PostgreSQL database.
+1. Apply migrations 004 and 005 to the private PostgreSQL database.
 2. Grant the private runtime role the minimum required database privileges.
 3. Create the Auth0 Regular Web Application and configure exact callbacks.
 4. Store all secrets in the deployment secret manager.
 5. Configure and verify email delivery, email verification, password reset,
    brute-force protection, breached-password detection and MFA policy.
 6. Run end-to-end login, registration, logout, session expiry, back-channel
-   logout and multi-instance persistence tests against the real tenant.
+   logout, dual-proof identity linking and multi-instance persistence tests
+   against the real tenant.
 7. Deploy the private runtime behind HTTPS and keep the public archive isolated.
 
-Account linking and workspace invitations remain separate, explicit workflows.
-They are not inferred from login or matching email addresses. Existing
-workspace membership is never granted to a newly registered identity. Legacy
+Workspace invitations remain a separate, explicit workflow. They are not
+inferred from login or matching email addresses. Existing workspace membership
+is never granted to a newly registered identity. Legacy
 workspace owners and members must be explicitly mapped to verified internal
 user identities; do not migrate membership by email matching.

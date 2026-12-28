@@ -3,6 +3,7 @@ import { renderAccountPage } from "./account-page.mjs";
 import { listUserWorkspaces } from "./workspace-service.mjs";
 
 const SAFE_RETURN_PATHS = new Set(["/account"]);
+const LINK_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function safeReturnPath(value) {
   return typeof value === "string" && SAFE_RETURN_PATHS.has(value) ? value : "/account";
@@ -18,7 +19,7 @@ function json(res, status, value) {
   return res.status(status).json(value);
 }
 
-export function createAuthHandlers({ catalogue, appBaseUrl, pool } = {}) {
+export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinkingService = null } = {}) {
   if (!Array.isArray(catalogue)) throw new TypeError("A trusted identity provider catalogue is required");
   const base = new URL(appBaseUrl);
   if (base.protocol !== "https:" && base.hostname !== "localhost") {
@@ -29,10 +30,19 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool } = {}) {
     async account(req, res, next) {
       let user = null;
       let workspaces = [];
+      let pendingLink = null;
+      const linkAttemptId = typeof req.query.linkAttemptId === "string" && LINK_ID.test(req.query.linkAttemptId)
+        ? req.query.linkAttemptId
+        : "";
       try {
         const session = await req.auth0?.client?.getSession();
         user = session?.user ?? null;
-        if (user) workspaces = await listUserWorkspaces({ request: req, pool });
+        if (user) {
+          workspaces = await listUserWorkspaces({ request: req, pool });
+          if (linkAttemptId && accountLinkingService) {
+            pendingLink = await accountLinkingService.pendingForPrimary({ request: req, attemptId: linkAttemptId });
+          }
+        }
       } catch (error) {
         return next(error);
       }
@@ -45,7 +55,11 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool } = {}) {
             ? "provider-unavailable"
             : req.query.notice === "workspace-created"
               ? "workspace-created"
-              : "";
+              : req.query.notice === "link-secondary-verified"
+                ? "link-secondary-verified"
+                : req.query.notice === "account-linked"
+                  ? "account-linked"
+                  : "";
       res.set({
         "cache-control": "private, no-store, max-age=0",
         "content-type": "text/html; charset=utf-8",
@@ -54,7 +68,10 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool } = {}) {
         "x-frame-options": "DENY",
         "content-security-policy": "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
       });
-      return res.status(200).send(renderAccountPage({ catalogue, mode, notice, user, workspaces }));
+      return res.status(200).send(renderAccountPage({
+        catalogue, mode, notice, user, workspaces, linkAttemptId, pendingLink,
+        linkingEnabled: Boolean(accountLinkingService),
+      }));
     },
 
     async startLogin(req, res, next) {
@@ -67,6 +84,9 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool } = {}) {
           return res.redirect(303, "/account?notice=provider-unavailable");
         }
         const mode = req.query.mode === "signup" ? "signup" : "login";
+        const linkAttemptId = typeof req.query.linkAttemptId === "string" && LINK_ID.test(req.query.linkAttemptId)
+          ? req.query.linkAttemptId
+          : "";
         const client = req.auth0?.client;
         if (!client || typeof client.startInteractiveLogin !== "function") {
           return res.status(503).send("Identity service is unavailable.");
@@ -77,9 +97,14 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool } = {}) {
             connection: resolved.connection,
             redirect_uri: callback,
             scope: "openid profile email",
-            ...(mode === "signup" ? { screen_hint: "signup" } : {}),
+            ...(mode === "signup" && !linkAttemptId ? { screen_hint: "signup" } : {}),
+            ...(linkAttemptId ? { prompt: "login", max_age: 0 } : {}),
           },
-          appState: { returnTo: safeReturnPath(req.query.returnTo) },
+          appState: {
+            returnTo: linkAttemptId
+              ? "/account?linkAttemptId=" + encodeURIComponent(linkAttemptId)
+              : safeReturnPath(req.query.returnTo),
+          },
         });
         if (!authorizationUrl || authorizationUrl.protocol !== "https:") {
           throw new Error("Identity provider returned an invalid authorization URL");

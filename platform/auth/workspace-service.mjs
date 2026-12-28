@@ -8,7 +8,7 @@ function fail(code, message) {
   return error;
 }
 
-async function resolveInternalUser(request, pool) {
+export async function resolveInternalUser(request, pool) {
   const session = await request?.auth0?.client?.getSession();
   const subject = session?.user?.sub;
   if (typeof subject !== "string" || !subject.trim() || subject.length > 255) {

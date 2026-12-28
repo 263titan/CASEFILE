@@ -1,14 +1,20 @@
 import { createCasefileAuthServer } from "./app.mjs";
 
-const { app, pool, sessionStore } = createCasefileAuthServer();
+const { app, pool, sessionStore, accountLinkingService } = createCasefileAuthServer();
 const cleanupInterval = setInterval(() => {
   void sessionStore.pruneExpiredSessions(1000).catch(() => {
-    process.stderr.write("CASEFILE expired-session cleanup failed\\n");
+    process.stderr.write("CASEFILE expired-session cleanup failed\n");
+  });
+  void accountLinkingService.pruneExpiredAttempts(1000).catch(() => {
+    process.stderr.write("CASEFILE expired identity-link cleanup failed\n");
   });
 }, 60 * 60 * 1000);
 cleanupInterval.unref();
 void sessionStore.pruneExpiredSessions(1000).catch(() => {
-  process.stderr.write("CASEFILE expired-session cleanup failed\\n");
+  process.stderr.write("CASEFILE expired-session cleanup failed\n");
+});
+void accountLinkingService.pruneExpiredAttempts(1000).catch(() => {
+  process.stderr.write("CASEFILE expired identity-link cleanup failed\n");
 });
 const port = Number.parseInt(process.env.PORT ?? "3000", 10);
 if (!Number.isSafeInteger(port) || port < 1 || port > 65535) {
@@ -22,6 +28,7 @@ const server = app.listen(port, "0.0.0.0", () => {
 
 async function shutdown(signal) {
   process.stdout.write("CASEFILE identity runtime received " + signal + "\n");
+  clearInterval(cleanupInterval);
   server.close(async () => {
     try {
       await pool.end();
