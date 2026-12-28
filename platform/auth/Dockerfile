@@ -3,6 +3,9 @@ FROM node:26.15.1-alpine
 ENV NODE_ENV=production
 WORKDIR /app
 
+# Refresh Alpine security fixes in the base image (including BusyBox) at build time.
+RUN apk upgrade --no-cache
+
 COPY platform/auth/package.json ./package.json
 RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund \
     && npm cache clean --force \
