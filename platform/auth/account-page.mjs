@@ -99,7 +99,7 @@ export function renderAccountPage({
       ? `<a class="method" href="/auth/start/${primaryMethod}?mode=login&amp;linkAttemptId=${encodeURIComponent(pendingLink.id)}">Re-authenticate primary account</a>`
       : "";
     linkingPanel = `<section class="link-panel"><h2>Confirm identity link</h2>
-      <p>${escapeHtml(providerName)} has been verified as a second sign-in method. Re-authenticate your original account, then explicitly confirm the link.</p>
+      <p>${escapeHtml(providerName)} has been verified as a second sign-in method. Re-authenticate your original account, then explicitly confirm the link. Matching email addresses never link accounts automatically.</p>
       ${reauthenticate}
       <form method="post" action="/api/account/links/${encodeURIComponent(pendingLink.id)}/confirm">
         <button type="submit">Confirm linking to this account</button>
