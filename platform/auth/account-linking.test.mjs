@@ -42,6 +42,11 @@ function fakePool(options = {}) {
         return { rows: options.activeAttempts ?? [] };
       }
       if (sql.startsWith("INSERT INTO casefile_identity_link_attempts")) {
+        if (options.duplicateOnInsert) {
+          const conflict = new Error("duplicate active link attempt");
+          conflict.code = "23505";
+          throw conflict;
+        }
         attempts.push({
           id: values[0],
           primary_user_id: values[1],
@@ -132,6 +137,16 @@ test("does not start linking through a disabled provider or an arbitrary connect
   await assert.rejects(service.begin({ request: primaryRequest, provider: "facebook" }), /not configured/);
   await assert.rejects(service.begin({ request: primaryRequest, provider: "https://evil.example" }), /not configured/);
   assert.equal(pool.attempts.length, 0);
+});
+
+test("serializes active link attempts and handles concurrent uniqueness conflicts", async () => {
+  const activePool = fakePool({ activeAttempts: [{ id: randomUUID() }] });
+  const activeService = createAccountLinkingService({ pool: activePool, catalogue, clock: () => now });
+  await assert.rejects(activeService.begin({ request: primaryRequest, provider: "google" }), /Finish or cancel/);
+
+  const conflictPool = fakePool({ duplicateOnInsert: true });
+  const conflictService = createAccountLinkingService({ pool: conflictPool, catalogue, clock: () => now });
+  await assert.rejects(conflictService.begin({ request: primaryRequest, provider: "google" }), /Finish or cancel/);
 });
 
 test("requires fresh proof from the requested secondary provider", async () => {
