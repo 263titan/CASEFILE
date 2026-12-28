@@ -17,11 +17,14 @@ FROM nginx/nginx-unprivileged:1.30.9-alpine3.24-slim
 USER root
 RUN apk upgrade --no-cache && apk add --no-cache wget
 
+COPY archive/nginx-main.conf /etc/nginx/nginx.conf
 COPY archive/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=101:101 --from=build /workspace/archive/dist/ /usr/share/nginx/html/
 
-RUN chown -R 101:101 /usr/share/nginx/html \
-    && chown 101:101 /tmp
+RUN mkdir -p /var/cache/nginx/client_temp /var/cache/nginx/proxy_temp \
+      /var/cache/nginx/fastcgi_temp /var/cache/nginx/uwsgi_temp \
+      /var/cache/nginx/scgi_temp \
+    && chown -R 101:101 /usr/share/nginx/html /var/cache/nginx
 
 EXPOSE 8080
 
