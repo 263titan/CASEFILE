@@ -84,7 +84,8 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'workspace invitation is invalid or expired';
   END IF;
 
-  IF invitation.email_normalized <> lower(btrim(verified_email)) THEN
+  IF verified_email IS NULL OR btrim(verified_email) = ''
+    OR invitation.email_normalized <> lower(btrim(verified_email)) THEN
     RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'verified email does not match invitation';
   END IF;
 
@@ -115,13 +116,41 @@ BEGIN
      occurred_at, request_id, summary, metadata)
   VALUES
     (audit_id, invitation.workspace_id, accepting_user,
-     'workspace.invitation.accept', 'membership', membership_id,
+     'workspace.invitation.accept', 'membership', membership_id::text,
      now(), request_id, 'Workspace invitation accepted',
      jsonb_build_object('invitationId', invitation.id, 'role', invitation.role));
 
   RETURN invitation.workspace_id;
 END;
 $invitation_accept$;
+
+CREATE FUNCTION casefile_preview_workspace_invitation(invitation_session_hash text)
+RETURNS TABLE (
+  email_normalized text,
+  role text,
+  expires_at timestamptz,
+  workspace_name text
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $invitation_preview$
+  SELECT invitation.email_normalized, invitation.role, invitation.expires_at, workspace.name
+  FROM public.casefile_workspace_invitation_sessions AS invitation_session
+  JOIN public.casefile_workspace_invitations AS invitation
+    ON invitation.id = invitation_session.invitation_id
+  JOIN public.casefile_workspaces AS workspace
+    ON workspace.id = invitation.workspace_id
+  WHERE invitation_session.token_hash = invitation_session_hash
+    AND invitation_session.consumed_at IS NULL
+    AND invitation_session.expires_at > now()
+    AND invitation.status = 'pending'
+    AND invitation.expires_at > now()
+  LIMIT 1;
+$invitation_preview$;
+
+REVOKE ALL ON FUNCTION casefile_preview_workspace_invitation(text) FROM PUBLIC;
 
 REVOKE ALL ON casefile_workspace_invitations FROM PUBLIC;
 REVOKE ALL ON casefile_workspace_invitation_sessions FROM PUBLIC;
