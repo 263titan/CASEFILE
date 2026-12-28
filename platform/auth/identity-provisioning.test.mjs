@@ -79,6 +79,15 @@ test("unverified email is stored as unverified metadata and is not used as an id
   assert.equal(insert.values[5], false);
 });
 
+test("refuses to reactivate an internally disabled identity", async () => {
+  const pool = fakePool({ existing: [{ user_id: existingId, disabled_at: new Date("2026-12-28T00:00:00.000Z") }] });
+  await assert.rejects(
+    ensureAuthenticatedIdentity({ request: request("github|disabled"), pool }),
+    (error) => error.code === "IDENTITY_DISABLED",
+  );
+  assert.equal(pool.calls.at(-1).sql, "ROLLBACK");
+});
+
 test("rejects absent or malformed provider subjects without database writes", async () => {
   const pool = fakePool();
   await assert.rejects(ensureAuthenticatedIdentity({
