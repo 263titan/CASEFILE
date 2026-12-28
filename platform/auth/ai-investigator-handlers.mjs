@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createModelSafetyGateway } from "../ai-safety/gateway.mjs";
 import { createAuthenticatedAIInvestigator } from "../ai-investigator/service.mjs";
 import { createPostgresAIInvestigationRepository } from "../data/postgres-ai-investigator-adapter.mjs";
@@ -20,7 +21,7 @@ async function appendSafetyAudit(pool, context, event) {
     await client.query("SELECT set_config('casefile.actor_id', $1, true)", [context.actorId]);
     await client.query(
       "INSERT INTO casefile_audit_events (id, workspace_id, actor_id, action, resource_type, resource_id, occurred_at, request_id, summary, metadata) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7::timestamptz, $8, $9, $10::jsonb)",
-      [event.interactionId, context.workspaceId, context.actorId, "ai.safety.decision", "ai_investigation", event.interactionId, event.evaluatedAt, context.requestId, "AI safety policy decision recorded.", JSON.stringify({ stage: event.stage, decision: event.decision, reason: event.reason, policyVersion: event.policyVersion, evaluatorId: event.evaluatorId, categories: event.categories })],
+      [randomUUID(), context.workspaceId, context.actorId, "ai.safety.decision", "ai_investigation", event.interactionId, event.evaluatedAt, context.requestId, "AI safety policy decision recorded.", JSON.stringify({ stage: event.stage, decision: event.decision, reason: event.reason, policyVersion: event.policyVersion, evaluatorId: event.evaluatorId, categories: event.categories })],
     );
     await client.query("COMMIT");
   } catch (error) {
