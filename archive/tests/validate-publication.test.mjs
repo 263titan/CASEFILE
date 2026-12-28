@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   isIsoCalendarDate,
   isPubliclyPublishable,
-  releaseEligibilityIssues,
+  releaseEligibilityIssues,\n  sortPublications,
 } from "../src/data/publication-eligibility.ts";
 
 const approved = {
@@ -56,4 +56,23 @@ test("publication dates must be real calendar dates, not merely date-shaped stri
 
 test("only fully approved, non-fictional published dossiers are publicly eligible", () => {
   assert.equal(isPubliclyPublishable(approved), true);
+});
+
+
+test("published dossiers are ordered newest-first with deterministic tie-breakers", () => {
+  const records = [
+    { slug: "older", published: "2026-01-01", updated: "2026-01-02" },
+    { slug: "same-date-z", published: "2026-12-17", updated: "2026-12-17" },
+    { slug: "newest", published: "2026-12-18", updated: "2026-12-18" },
+    { slug: "same-date-a", published: "2026-12-17", updated: "2026-12-17" },
+    { slug: "recently-updated", published: "2026-12-17", updated: "2026-12-20" },
+  ];
+  assert.deepEqual(sortPublications(records).map((record) => record.slug), [
+    "newest",
+    "recently-updated",
+    "same-date-a",
+    "same-date-z",
+    "older",
+  ]);
+  assert.equal(records[0].slug, "older", "sorting must not mutate the caller's array");
 });
