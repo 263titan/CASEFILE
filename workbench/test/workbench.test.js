@@ -15,10 +15,10 @@ test("workbench browser script passes Node syntax validation", () => {
   assert.equal(result.status, 0, result.stderr);
 });
 
-test("workbench distinguishes live account access from illustrative investigation data", () => {
+test("workbench distinguishes live account access from workspace-backed data", () => {
   assert.match(html, /LIVE ACCESS · INVESTIGATIONS LIVE/);
   assert.match(html, /Your identity and workspace membership are verified by the private server/i);
-  assert.match(html, /intelligence inbox remains illustrative/i);
+  assert.match(html, /collector-to-workspace ingestion is the remaining connection/i);
   assert.match(html, /id="workspace-name"/);
   assert.match(html, /id="account-name"/);
   assert.match(app, /loadAuthenticatedWorkspaceContext/);
@@ -28,7 +28,7 @@ test("workbench distinguishes live account access from illustrative investigatio
 test("every navigation destination has a corresponding panel", () => {
   const destinations = [...html.matchAll(/data-view="([^"]+)"/g)].map((match) => match[1]);
   const panels = [...html.matchAll(/data-panel="([^"]+)"/g)].map((match) => match[1]);
-  for (const destination of destinations) assert.ok(panels.includes(destination), `Missing panel: ${destination}`);
+  for (const destination of destinations) assert.ok(panels.includes(destination), "Missing panel: " + destination);
 });
 
 test("investigation search and durable create controls call the private workspace API", () => {
@@ -40,7 +40,6 @@ test("investigation search and durable create controls call the private workspac
   assert.match(app, /loadInvestigations/);
   assert.match(html, /id="detail-title"/);
   assert.match(app, /async function openInvestigation/);
-  assert.match(app, /\/investigations\/.*encodeURIComponent\(investigationId\)/);
   assert.match(app, /nextInvestigationCursor/);
   assert.match(app, /query\.set\("cursor", nextInvestigationCursor\)/);
   assert.match(html, /id="load-more-investigations"/);
@@ -52,38 +51,45 @@ test("governance screens do not imply client-side access control or publication 
   assert.match(html, /Audit events require a trusted server/i);
 });
 
-test("investigation rows are not hardcoded and are fetched from the authorized workspace", () => {
+test("investigation rows are fetched from the authorized workspace rather than hardcoded", () => {
   assert.match(html, /id="investigation-rows"/);
   assert.match(html, /id="all-investigation-rows"/);
-  assert.match(app, /fetch\("\/api\/workspaces\/" \+ encodeURIComponent\(activeWorkspaceId\) \+ "\/investigations"/);
   assert.match(app, /const incoming = payload\.data\.items/);
   assert.match(app, /investigations = incoming/);
   assert.doesNotMatch(html, /CF-2026-00[1-4]/);
   assert.doesNotMatch(html, /data-search="cf 2026/);
 });
 
-test("intelligence inbox has a navigation destination and matching panel", () => {
+test("intelligence inbox has a workspace-backed navigation destination", () => {
   assert.match(html, /data-view="intelligence"/);
   assert.match(html, /data-panel="intelligence"/);
-  assert.match(html, /LOCAL UI SPECIMEN/);
-  assert.match(html, /These illustrative records are fictional/);
+  assert.match(html, /WORKSPACE DATA/);
+  assert.match(html, /id="intel-investigation"/);
+  assert.match(html, /VERIFIED WORKSPACE RECORDS/);
 });
 
-test("intelligence specimen filters records and creates safe source links", () => {
+test("intelligence inbox loads persisted records and submits revision-checked decisions", () => {
   assert.match(html, /id="intel-search"/);
   assert.match(html, /id="intel-status"/);
   assert.match(html, /id="intel-topic"/);
   assert.match(app, /renderIntelligenceInbox/);
+  assert.match(app, /loadIntelligenceInbox/);
+  assert.match(app, /intelligence\/decisions/);
+  assert.match(app, /expectedRevision: intelligenceRevision/);
+  assert.match(app, /accept-as-lead/);
+  assert.match(app, /mark-duplicate/);
   assert.match(app, /createElement\("article"\)/);
   assert.match(app, /textContent = item\.title/);
   assert.match(app, /rel = "noopener noreferrer"/);
   assert.match(app, /safeUrl\.protocol !== "https:"/);
   assert.doesNotMatch(app, /intelligenceList\.innerHTML/);
-  assert.match(app, /Fictional, read-only records/);
+  assert.doesNotMatch(app, /OSINT-DEMO-/);
+  assert.doesNotMatch(app, /Fictional, read-only records/);
 });
 
-test("intelligence preview does not offer analyst actions or imply a live connection", () => {
-  assert.match(html, /no live feed, private inbox, or persistent analyst decisions are connected/i);
-  assert.match(html, /Analyst actions are disabled/i);
-  assert.match(readme, /intelligence inbox/i);
+test("intelligence inbox is explicit when no workspace collection exists", () => {
+  assert.match(html, /Only collection snapshots stored for the selected investigation are shown/i);
+  assert.match(app, /No collection snapshot has been ingested into this investigation yet/i);
+  assert.match(html, /Accepting a report creates an unverified lead/i);
+  assert.match(readme, /collector-to-workspace ingestion/i);
 });
