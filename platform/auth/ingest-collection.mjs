@@ -86,8 +86,11 @@ async function createWorkerResolver({ pool, actorId }) {
         began = true;
         await client.query("SELECT set_config('casefile.actor_id', $1, true)", [userId]);
         const result = await client.query(
-          "SELECT workspace_id, user_id, role, status FROM casefile_workspace_memberships " +
-          "WHERE workspace_id = $1::uuid AND user_id = $2::uuid AND status = 'active' LIMIT 1",
+          "SELECT membership.workspace_id, membership.user_id, membership.role, membership.status " +
+          "FROM casefile_workspace_memberships AS membership " +
+          "JOIN casefile_users AS users ON users.id = membership.user_id " +
+          "WHERE membership.workspace_id = $1::uuid AND membership.user_id = $2::uuid " +
+          "AND membership.status = 'active' AND users.disabled_at IS NULL LIMIT 1",
           [workspaceId, userId],
         );
         await client.query("COMMIT");
