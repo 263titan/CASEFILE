@@ -94,6 +94,28 @@ export function createIntelligenceRepository({ adapter } = {}) {
   }
 
   return Object.freeze({
+    async ingest({ context, investigationId, snapshot } = {}) {
+      const scope = resolveScope(context, investigationId, "intelligence.ingest");
+      if (context.action !== "intelligence.ingest") {
+        throw failure("INVALID_REQUEST_CONTEXT", "A trusted intelligence-ingestion context is required");
+      }
+      if (typeof adapter.ingestCollection !== "function") {
+        throw failure("INGESTION_UNAVAILABLE", "The configured intelligence adapter does not support collection ingestion");
+      }
+      validateIntelligenceSnapshot(snapshot);
+      const state = await adapter.ingestCollection({
+        workspaceId: scope.workspaceId,
+        investigationId: scope.investigationId,
+        actorId: scope.actorId,
+        snapshot: clone(snapshot),
+      });
+      if (state === null) {
+        throw failure("INVALID_ADAPTER_RESPONSE", "Intelligence ingestion did not return committed state");
+      }
+      validateStoredState(state, scope);
+      return clone(state);
+    },
+
     async load({ context, investigationId } = {}) {
       const scope = resolveScope(context, investigationId, "review.read");
       const state = await adapter.load({
