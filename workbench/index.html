@@ -86,14 +86,19 @@
           <section class="panel activity-panel">
             <div class="panel-heading"><div><p class="eyebrow">WORKSPACE HISTORY</p><h2>Recent activity</h2></div><button class="text-button" data-go="audit">Audit trail ↗</button></div>
             <p class="footnote">No activity events are displayed until the workspace audit feed is connected.</p>
-            <ol class="activity-list"><p>CF-2026-003 · Event CF-EV-028</p><small>RESEARCH OPERATOR <span>·</span> YESTERDAY</small></div></li>
-            </ol>
           </section>
         </div>
       </section>
 
-      <section class="view placeholder-view" data-panel="investigations" hidden><p class="eyebrow">RESEARCH / DOSSIER REGISTER</p><h1>Investigations<span class="heading-period">.</span></h1><p class="lede">A workspace-scoped register for active, paused and review-stage investigations.</p><div class="placeholder-panel"><span class="placeholder-index">01 / REGISTER</span><h2>Four illustrative dossiers</h2><p>The overview register is interactive in this preview. Persistent dossier creation, editing and team sharing will be connected after identity and database authorization are implemented.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
-      <section class="view placeholder-view" data-panel="sources" hidden><p class="eyebrow">RESEARCH / PROVENANCE</p><h1>Source register<span class="heading-period">.</span></h1><p class="lede">Track origin, acquisition, access dates, provenance, reliability indicators and limitations.</p><div class="placeholder-panel"><span class="placeholder-index">02 / SOURCES</span><h2>Source management is next</h2><p>Source records will be linked to claims and evidence through the shared CASEFILE contracts. No live records are stored in this preview.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
+      <section class="view placeholder-view" data-panel="investigations" hidden>
+        <div class="page-heading"><div><p class="eyebrow">RESEARCH / LIVE DOSSIER REGISTER</p><h1>Investigations<span class="heading-period">.</span></h1><p class="lede">Persisted investigation records belonging to this authorized workspace.</p></div><button class="primary-button" id="new-investigation-from-list" type="button">＋ New investigation</button></div>
+        <section class="panel investigations-panel">
+          <div class="panel-heading"><div><p class="eyebrow" id="all-investigation-queue-label">LOADING WORKSPACE RECORDS</p><h2>Workspace investigation register</h2></div></div>
+          <div class="table-tools"><label class="search-field"><span>⌕</span><input id="all-investigation-search" type="search" placeholder="Search reference or title…" aria-label="Search workspace investigations"></label><span class="sort-label">SORT: RECENT ACTIVITY ↓</span></div>
+          <div class="table-scroll"><table class="case-table"><thead><tr><th>CASE IDENTIFIER</th><th>INVESTIGATION</th><th>STATUS</th><th>UPDATED</th><th></th></tr></thead><tbody id="all-investigation-rows"><tr><td colspan="5">Loading workspace investigations…</td></tr></tbody></table></div>
+          <p id="all-investigation-empty" class="empty-search" hidden>No matching investigations in this workspace.</p>
+        </section>
+      </section>      <section class="view placeholder-view" data-panel="sources" hidden><p class="eyebrow">RESEARCH / PROVENANCE</p><h1>Source register<span class="heading-period">.</span></h1><p class="lede">Track origin, acquisition, access dates, provenance, reliability indicators and limitations.</p><div class="placeholder-panel"><span class="placeholder-index">02 / SOURCES</span><h2>Source management is next</h2><p>Source records will be linked to claims and evidence through the shared CASEFILE contracts. No live records are stored in this preview.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
       <section class="view intelligence-view" data-panel="intelligence" hidden>
         <div class="page-heading">
           <div><p class="eyebrow">OPEN-SOURCE MONITORING / ANALYST CONTROL</p><h1>Intelligence inbox<span class="heading-period">.</span></h1><p class="lede">Review public cyber reporting, monitor source availability and retain provenance before creating investigative leads.</p></div>
