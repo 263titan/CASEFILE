@@ -187,9 +187,10 @@ Migration `003_intelligence_collection_history.sql` adds two append-only stores:
   disappearance and later reappearance without transferring a decision to materially changed
   content.
 
-Collection timestamps and crawl telemetry are excluded from the item fingerprint; titles, URLs,
-summaries, tags, assessment, publisher provenance, and structured catalogue data remain part of
-the fingerprint. If substantive source content changes under the same item ID, the new queue entry
+Collection timestamps, crawl telemetry, and catalogue-wide version/release metadata are excluded
+from the item fingerprint. Titles, URLs, summaries, tags, assessment, publisher provenance, and
+the structured vulnerability record remain part of the fingerprint, so a changed CVE record is
+reviewed again without needlessly resetting every unchanged record when the catalogue version advances. If substantive source content changes under the same item ID, the new queue entry
 returns to pending. Duplicate decisions are restored only while their target remains unchanged and
 present. Review decisions and collection history are committed with the current inbox revision and
 audit event in the same database transaction; any failure rolls the whole operation back.
@@ -199,7 +200,10 @@ security protects reads and inserts. These migrations have been added to the rep
 not been applied to a production database. The ingestion operation is an integration boundary, not
 a live scheduled collector connection: a deployment still needs a trusted service session,
 membership provisioning, private PostgreSQL credentials, migration execution, and operational
-verification. The static GitHub Pages publication must never host this private service.
+verification. No automatic retention or disposal policy is configured; production operators must
+define and approve lawful retention, archival, and deletion procedures before storing any
+personal or sensitive investigative data. The static GitHub Pages publication must never host
+this private service.
 
 ## Obsidian Record intelligence inbox projection
 
