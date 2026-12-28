@@ -5,6 +5,7 @@ import { createIdentityProviderCatalogue } from "../security/identity-providers.
 import { createPostgresAuthSessionStore } from "./postgres-session-store.mjs";
 import { createAuthHandlers } from "./auth-handlers.mjs";
 import { createPrivateWorkspace, listUserWorkspaces } from "./workspace-service.mjs";
+import { createAuth0WorkspaceResolver } from "./workspace-identity-resolver.mjs";
 
 function required(env, key, minimumLength = 1) {
   const value = env[key];
@@ -56,6 +57,7 @@ export function createCasefileAuthServer({
     application_name: "casefile-private-auth",
     ...(env.PGSSL === "require" ? { ssl: { rejectUnauthorized: true } } : {}),
   });
+  const resolveWorkspaceRequest = createAuth0WorkspaceResolver({ pool });
   const sessionStore = createPostgresAuthSessionStore({
     pool,
     encryptionKey,
@@ -150,8 +152,10 @@ export function createCasefileAuthServer({
     // Never return provider errors, tokens, database messages or stack traces.
     if (res.headersSent) return next(error);
     res.set("cache-control", "no-store");
+    if (error?.type === "entity.too.large") return res.status(413).send("Request is too large.");
+    if (error?.type === "entity.parse.failed" || error?.status === 400) return res.status(400).send("Request body is invalid.");
     return res.status(503).send("The identity service could not complete this request. Please try again.");
   });
 
-  return Object.freeze({ app, pool, catalogue, sessionStore });
+  return Object.freeze({ app, pool, catalogue, sessionStore, resolveWorkspaceRequest });
 }
