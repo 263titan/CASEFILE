@@ -99,6 +99,7 @@ export function createIntelligenceRepository({ adapter } = {}) {
       const state = await adapter.load({
         workspaceId: scope.workspaceId,
         investigationId: scope.investigationId,
+        actorId: scope.actorId,
       });
       if (state === null) return null;
       validateStoredState(state, scope);
