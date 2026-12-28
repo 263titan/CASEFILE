@@ -58,3 +58,12 @@ investigation contents are hardcoded into the production UI.
 ## Security boundary
 
 The public Astro archive and private workbench runtime are separate applications. Private data, identities, invitations, evidence and audit records must never be included in the GitHub Pages build or its search index. Only an explicitly approved and validated publication handoff may enter the public archive.
+
+## Visual caseboard
+
+The authenticated workbench includes an interactive canvas for arranging research
+questions, evidence references, entities, uncertainties and next actions. Cards can
+be moved, linked and selected through the accessible card index. This first delivery
+is session-only: the interface explicitly warns that it is not yet persisted and
+must not be treated as the authoritative evidence record. Durable caseboard storage,
+workspace collaboration and audit events are a separate backend milestone.
