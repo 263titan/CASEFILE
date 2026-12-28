@@ -71,7 +71,7 @@ export function createCollectionIngestionService({ repository, resolveWorkspaceR
   };
 }
 
-async function createWorkerResolver({ pool, actorId }) {
+export function createWorkerWorkspaceResolver({ pool, actorId } = {}) {
   if (!UUID.test(actorId ?? "")) throw failure("INVALID_CONFIGURATION", "Collection worker actor ID is invalid");
   return createWorkspaceRequestContext({
     async verifySession() {
@@ -142,7 +142,7 @@ async function main() {
     ...(process.env.PGSSL === "require" ? { ssl: { rejectUnauthorized: true } } : {}),
   });
   try {
-    const resolveWorkspaceRequest = await createWorkerResolver({ pool, actorId });
+    const resolveWorkspaceRequest = createWorkerWorkspaceResolver({ pool, actorId });
     const repository = createIntelligenceRepository({
       adapter: createPostgresIntelligenceAdapter({ pool }),
     });
