@@ -1,3 +1,4 @@
+import { ensureAuthenticatedIdentity } from "./identity-provisioning.mjs";
 import { randomUUID } from "node:crypto";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -9,21 +10,7 @@ function fail(code, message) {
 }
 
 export async function resolveInternalUser(request, pool) {
-  const session = await request?.auth0?.client?.getSession();
-  const subject = session?.user?.sub;
-  if (typeof subject !== "string" || !subject.trim() || subject.length > 255) {
-    throw fail("UNAUTHENTICATED", "A verified identity session is required");
-  }
-  const result = await pool.query(
-    "SELECT identity.user_id FROM casefile_user_identities AS identity " +
-    "JOIN casefile_users AS users ON users.id = identity.user_id " +
-    "WHERE identity.subject = $1 AND users.disabled_at IS NULL ORDER BY identity.created_at ASC LIMIT 2",
-    [subject],
-  );
-  if (result.rows.length !== 1 || !UUID.test(result.rows[0].user_id)) {
-    throw fail("UNAUTHENTICATED", "The CASEFILE identity is not active");
-  }
-  return result.rows[0].user_id;
+  return ensureAuthenticatedIdentity({ request, pool });
 }
 
 async function withActor(pool, userId, operation) {
