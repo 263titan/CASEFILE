@@ -149,14 +149,6 @@ function reconcileReviewQueue(previous, next, decisionRows = []) {
   return { schemaVersion: 1, generatedAt: next.generatedAt, entries };
 }
 
-function countPreservedDecisions(previous, next) {
-  const previousById = new Map(previous.entries.map((entry) => [entry.itemId, entry]));
-  return next.entries.filter((entry) => {
-    const prior = previousById.get(entry.itemId);
-    return prior && prior.status !== "pending" && entry.status === prior.status;
-  }).length;
-}
-
 export function createPostgresIntelligenceAdapter({ pool } = {}) {
   if (!pool || typeof pool.connect !== "function") {
     throw new TypeError("A node-postgres-compatible pool is required");
