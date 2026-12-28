@@ -168,6 +168,39 @@ path, configured private PostgreSQL credentials and migrations, and operational 
 a real PostgreSQL instance. GitHub Actions review artifacts remain temporary handoffs and are not
 silently treated as the durable inbox.
 
+## Durable collection ingestion and decision continuity
+
+The private repository now exposes an `ingest` operation that requires a trusted server request
+context authorized for the dedicated `intelligence.ingest` action. The reviewer, owner, or
+administrator membership must be loaded by the server; browser-provided actor, role, and workspace
+fields are never accepted as authority. The PostgreSQL adapter also scopes every operation by
+workspace and investigation and sets the verified actor in transaction-local database context.
+
+Migration `003_intelligence_collection_history.sql` adds two append-only stores:
+
+- `casefile_intelligence_collection_runs` records each validated snapshot, its SHA-256 digest,
+  and the review queue as reconciled at ingestion time. A transaction-scoped advisory lock
+  serializes first-time creation and concurrent collection runs. Re-ingesting the exact snapshot
+  is idempotent and cannot rewind a newer inbox.
+- `casefile_intelligence_review_decisions` stores immutable terminal decisions against a
+  fingerprint of the substantive source item. This lets decisions survive temporary feed
+  disappearance and later reappearance without transferring a decision to materially changed
+  content.
+
+Collection timestamps and crawl telemetry are excluded from the item fingerprint; titles, URLs,
+summaries, tags, assessment, publisher provenance, and structured catalogue data remain part of
+the fingerprint. If substantive source content changes under the same item ID, the new queue entry
+returns to pending. Duplicate decisions are restored only while their target remains unchanged and
+present. Review decisions and collection history are committed with the current inbox revision and
+audit event in the same database transaction; any failure rolls the whole operation back.
+
+The immutable history tables reject row updates, deletes, and truncation. Workspace row-level
+security protects reads and inserts. These migrations have been added to the repository but have
+not been applied to a production database. The ingestion operation is an integration boundary, not
+a live scheduled collector connection: a deployment still needs a trusted service session,
+membership provisioning, private PostgreSQL credentials, migration execution, and operational
+verification. The static GitHub Pages publication must never host this private service.
+
 ## Obsidian Record intelligence inbox projection
 
 `inbox.mjs` composes a validated collection snapshot, analyst review queue, correlation suggestions,
