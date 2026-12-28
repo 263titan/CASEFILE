@@ -41,8 +41,8 @@ export function renderAccountPage({
     : "";
   const selectedMode = validLinkAttemptId ? "login" : mode === "signup" ? "signup" : "login";
   const linkQuery = validLinkAttemptId ? "&amp;linkAttemptId=" + encodeURIComponent(validLinkAttemptId) : "";
-  const safeReturnTo = returnTo === "/invitations/accept" && !validLinkAttemptId ? returnTo : "";
-  const returnQuery = safeReturnTo ? "&amp;returnTo=%2Finvitations%2Faccept" : "";
+  const safeReturnTo = ["/", "/invitations/accept"].includes(returnTo) && !validLinkAttemptId ? returnTo : "";
+  const returnQuery = safeReturnTo ? "&amp;returnTo=" + encodeURIComponent(safeReturnTo) : "";
   const noticeMessages = {
     "signed-out": "You have been signed out.",
     authenticated: "Identity verified. Workspace access is still checked separately.",
@@ -53,6 +53,8 @@ export function renderAccountPage({
     "invitation-pending": "A workspace invitation is waiting. Sign in with the invited verified email address to accept it.",
     "invitation-accepted": "Workspace invitation accepted. Your membership is now active.",
     "invitation-revoked": "Workspace invitation revoked.",
+    "workspace-required": "Create a private workspace or accept an invitation before opening the workbench.",
+    "choose-workspace": "Choose one of your authorized workspaces below to continue.",
   };
   const noticeText = noticeMessages[notice] ?? "";
   const signedIn = user && typeof user.sub === "string";
@@ -95,7 +97,8 @@ export function renderAccountPage({
       : "";
     return "<li><span><strong>" + escapeHtml(workspace.name) + "</strong><small>"
       + escapeHtml(workspace.kind) + " workspace</small></span><em>" + escapeHtml(role)
-      + "</em>" + inviteForm + invitationList + "</li>";
+      + "</em><a class=\\"workspace-open-link\\" href=\\"/?workspaceId=" + encodeURIComponent(workspace.id) + "\\">Open workspace</a>"
+      + inviteForm + invitationList + "</li>";
   }).join("");
   const workspacePanel = `<section class="workspace-panel"><h2>Your workspaces</h2>${workspaces.length
     ? `<ul>${workspaceItems}</ul>`
