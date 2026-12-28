@@ -220,7 +220,7 @@ export function createCasefileAuthServer({
     if (!req.is("application/json")) {
       return res.status(415).set("cache-control", "no-store").json({ error: "json_required" });
     }
-    return express.json({ limit: "8kb", strict: true })(req, res, next);
+    return express.json({ limit: "24kb", strict: true })(req, res, next);
   };
   app.post("/api/workspaces/:workspaceId/investigations", workspaceWriteRateLimit, requireSameOriginJson, researchHandlers.create);
   app.get("/api/workspaces/:workspaceId/investigations/:investigationId/sources", workspaceReadRateLimit, researchRecordHandlers.listSource);
