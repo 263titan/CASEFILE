@@ -1,57 +1,49 @@
 # CASEFILE — Obsidian Record
 
-This directory is the standalone interface shell for the professional research workbench.
+The workbench is now served by the private CASEFILE identity runtime. It is no longer intended to be the production application on GitHub Pages.
 
-## Run locally
+## Run the visual shell locally
 
-No framework, package installation, account, paid service or local database is required.
+For design-only inspection, serve this directory with a static file server or open `index.html`. The static preview has no authentication and contains clearly labelled illustrative records. Never enter real investigative material into a static preview.
 
-Serve this directory with any static file server, or open `index.html` directly in a browser. Some browsers restrict ES module loading from `file://`; use a local static server in that case.
-
-Run the structural UI tests:
+Run interface tests:
 
 ```sh
 npm test
 ```
 
-The interface uses local system font stacks and does not request remote font files. The page also sets a no-referrer policy.
+## Private authenticated runtime
 
-## Current scope
+The production entry point is `platform/auth/server.mjs`. Its Express server serves the workbench shell and the account interface from one HTTPS origin, so the Auth0 HttpOnly session cookie and private APIs share the same origin.
 
-The first interface increment includes:
-- Obsidian Record visual system and responsive navigation;
-- workspace overview and illustrative dossier register;
-- searchable investigation rows;
-- source, chronology, entity, task, editorial, team and audit destinations;
-- a clearly marked, non-persistent new-investigation preview;
-- keyboard focus visibility and reduced-motion support.
+Build the container from the repository root:
 
-All records are fictional interface fixtures. The new-investigation dialog does not create or persist data.
+```sh
+docker build -f platform/auth/Dockerfile -t casefile-private-workbench .
+```
 
-## Intelligence inbox interface specimen
+Run it only after configuring the private Auth0 application, PostgreSQL database, migrations and secret manager. The required environment variables and minimum database grants are documented in `platform/auth/README.md`. The container exposes port 3000 and provides `/health` and `/ready` probes.
 
-The workbench includes a read-only Intelligence inbox interface specimen with illustrative public-report cards, topic and status filters, and a source-watch layout.
+## Real access flow
 
-Its records are fictional, and its source-health labels are examples only. It is not connected to the scheduled collector or a live API.
+1. Unauthenticated requests to the workbench redirect to `/account`.
+2. Auth0 verifies the selected provider identity.
+3. CASEFILE resolves the provider subject to its internal user ID.
+4. The server lists only active workspace memberships for that internal user.
+5. A requested workspace is independently authorized before the workbench HTML is served.
+6. The browser fetches minimal session and workspace metadata from same-origin, no-store APIs.
+7. A user without a membership must create a private workspace or accept an authorized invitation.
 
-The production integration must fetch a validated inbox projection through a server-authenticated, workspace-authorized route. The browser must never supply trusted analyst or membership identifiers. Analyst review actions remain unavailable in this preview.
+The browser never supplies a trusted user ID or role. A workspace ID in the URL is only a selector; it is not proof of access.
 
-## Security status — not production-ready
+## Current product boundary
 
-**There is no authentication, authorization, server API, database, object storage, audit service or team collaboration in this preview.** Do not enter confidential, personal, sensitive or real investigative material. The UI is not a secure workspace and must not be deployed as an operational application.
+**The authenticated account and workspace shell are connected to the private server API. Investigation records are not yet connected to durable private dossier APIs.**
 
-The next implementation stages will add:
-1. a server-verified identity/session integration;
-2. private individual and invitation-only team workspaces;
-3. workspace-scoped role authorization and database row-level security;
-4. server-side append-only audit records and version history;
-5. source, claim, evidence, chronology, entity and task persistence;
-6. editorial review and explicit publication handoff to the canonical validator.
+The overview cards, dossier rows and Intelligence inbox examples remain illustrative UI fixtures. They must not be treated as evidence, actual case records, collector output or analyst decisions. Creating an investigation is still a preview action and does not persist a record.
 
-The public Astro archive must remain isolated from all private workbench records. Only an explicitly approved, successfully validated publication handoff may enter the public build and Pagefind index.
+The next product milestone is durable, workspace-scoped investigation creation and retrieval, followed by source/evidence ingestion and review actions. All records must be fetched from the server for the currently authorized workspace; no dossier IDs or investigation contents may be hardcoded into the production UI.
 
-## Design direction
+## Security boundary
 
-- Obsidian Record: graphite surfaces, hairline borders, restrained amber/cyan accents.
-- Editorial serif display typography, compact sans-serif UI, monospaced identifiers and timestamps.
-- Evidence statuses remain descriptive and distinct; no aggregate score is used to imply truth or quality.
+The public Astro archive and private workbench runtime are separate applications. Private data, identities, invitations, evidence and audit records must never be included in the GitHub Pages build or its search index. Only an explicitly approved and validated publication handoff may enter the public archive.

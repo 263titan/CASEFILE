@@ -187,3 +187,64 @@ function renderIntelligenceInbox() {
   control?.addEventListener("change", renderIntelligenceInbox);
 });
 renderIntelligenceInbox();
+
+
+async function loadAuthenticatedWorkspaceContext() {
+  const workspaceId = new URLSearchParams(window.location.search).get("workspaceId");
+  const status = document.querySelector("#integrity-status");
+  const detail = document.querySelector("#integrity-detail");
+  if (!workspaceId) {
+    window.location.replace("/account?notice=choose-workspace");
+    return;
+  }
+
+  try {
+    const [sessionResponse, workspaceResponse] = await Promise.all([
+      fetch("/api/session", { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } }),
+      fetch("/api/workspaces/" + encodeURIComponent(workspaceId), {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { accept: "application/json" },
+      }),
+    ]);
+    if (sessionResponse.status === 401 || workspaceResponse.status === 401) {
+      window.location.replace("/account?mode=login&returnTo=%2F");
+      return;
+    }
+    if (workspaceResponse.status === 403 || workspaceResponse.status === 404) {
+      window.location.replace("/account?notice=choose-workspace");
+      return;
+    }
+    if (!sessionResponse.ok || !workspaceResponse.ok) {
+      throw new Error("Private workspace context is temporarily unavailable");
+    }
+
+    const session = await sessionResponse.json();
+    const workspace = await workspaceResponse.json();
+    if (session.data?.authenticated !== true || !workspace.data?.id || workspace.data.id !== workspaceId) {
+      throw new Error("The server returned an invalid workspace context");
+    }
+
+    const name = session.data.name || session.data.email || "CASEFILE researcher";
+    const displayName = document.querySelector("#account-name");
+    const avatar = document.querySelector("#account-avatar");
+    const workspaceName = document.querySelector("#workspace-name");
+    const workspaceKind = document.querySelector("#workspace-kind");
+    if (displayName) displayName.textContent = name;
+    if (avatar) avatar.textContent = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("en-US");
+    if (workspaceName) workspaceName.textContent = workspace.data.name;
+    if (workspaceKind) workspaceKind.textContent = workspace.data.kind + " workspace · " + workspace.data.role;
+    if (status) status.textContent = "WORKSPACE ACCESS VERIFIED";
+    if (detail) detail.textContent = "Role: " + workspace.data.role + " · Membership active";
+  } catch {
+    if (status) status.textContent = "ACCESS STATUS UNAVAILABLE";
+    if (detail) detail.textContent = "Reload or return to account settings";
+    const banner = document.querySelector(".preview-banner");
+    if (banner) {
+      banner.querySelector("strong").textContent = "WORKSPACE DATA UNAVAILABLE";
+      banner.querySelector("span").textContent = "The private server could not confirm your workspace context. Do not use this screen until the connection is restored.";
+    }
+  }
+}
+
+void loadAuthenticatedWorkspaceContext();

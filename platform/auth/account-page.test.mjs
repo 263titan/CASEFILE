@@ -46,3 +46,15 @@ test("offers only configured link providers and keeps ChatGPT disabled", () => {
   assert.doesNotMatch(signedOut, /href="\/auth\/start\/chatgpt/);
 });
 
+
+test("preserves a safe workbench return path and links only listed memberships", () => {
+  const signedOut = renderAccountPage({ catalogue: [{ id: "github", enabled: true, label: "GitHub" }], returnTo: "/" });
+  assert.match(signedOut, /returnTo=%2F/);
+  const workspaceId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const signedIn = renderAccountPage({
+    user: { sub: "github|primary", name: "Analyst" },
+    workspaces: [{ id: workspaceId, name: "Private Research", kind: "individual", role: "owner" }],
+  });
+  assert.match(signedIn, new RegExp("/\\?workspaceId=" + workspaceId));
+  assert.match(signedIn, /Open workspace/);
+});

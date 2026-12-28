@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0d10">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="CASEFILE professional research workbench interface preview.">
+  <meta name="description" content="CASEFILE authenticated private research workspace.">
   <title>Obsidian Record — CASEFILE Workbench</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -18,11 +18,11 @@
         <span class="brand-mark">C<span>F</span></span>
         <span class="brand-copy"><strong>CASEFILE</strong><small>RESEARCH SYSTEMS</small></span>
       </a>
-      <div class="workspace-switcher">
-        <span class="switcher-icon">V</span>
-        <span><strong>Virtue Research</strong><small>Individual workspace</small></span>
+      <a class="workspace-switcher" href="/account" aria-label="Switch workspace or manage account">
+        <span class="switcher-icon">C</span>
+        <span><strong id="workspace-name">Loading workspace…</strong><small id="workspace-kind">Verifying membership</small></span>
         <span class="chevron">⌄</span>
-      </div>
+      </a>
       <p class="rail-label">WORKSPACE</p>
       <nav class="primary-nav" aria-label="Primary">
         <button class="nav-item active" data-view="overview" aria-current="page"><span class="nav-icon">▦</span>Overview</button>
@@ -40,21 +40,21 @@
         <button class="nav-item" data-view="audit"><span class="nav-icon">≋</span>Audit trail</button>
       </nav>
       <div class="rail-bottom">
-        <div class="integrity-indicator"><span></span><div><strong>LOCAL PREVIEW</strong><small>No account connected</small></div></div>
-        <button class="profile-button" type="button" aria-label="Preview profile"><span class="avatar">VR</span><span><strong>Research operator</strong><small>Preview identity</small></span><span class="chevron">···</span></button>
+        <div class="integrity-indicator"><span></span><div><strong id="integrity-status">CHECKING ACCESS</strong><small id="integrity-detail">Server-side workspace verification</small></div></div>
+        <a class="profile-button" href="/account" aria-label="Manage CASEFILE account"><span class="avatar" id="account-avatar">CF</span><span><strong id="account-name">Authenticated account</strong><small>Account & membership</small></span><span class="chevron">↗</span></a>
       </div>
     </aside>
 
     <main id="main" class="main-area">
       <header class="topbar">
         <div class="breadcrumbs"><span>WORKSPACE</span><b>/</b><strong id="breadcrumb-current">Overview</strong></div>
-        <div class="top-actions"><span class="environment-tag"><i></i> DEVELOPMENT PREVIEW</span><button class="icon-button" type="button" aria-label="Notifications">♧<sup>2</sup></button><button class="help-button" type="button" id="help-button">Help & methodology ↗</button></div>
+        <div class="top-actions"><span class="environment-tag" id="session-state"><i></i> AUTHENTICATED WORKSPACE</span><button class="icon-button" type="button" aria-label="Notifications">♧<sup>2</sup></button><button class="help-button" type="button" id="help-button">Help & methodology ↗</button></div>
       </header>
-      <div class="preview-banner" role="note"><strong>INTERFACE PREVIEW</strong><span>Illustrative records only. Authentication, server persistence and team access are not connected. Do not enter confidential or real investigative material.</span></div>
+      <div class="preview-banner" role="note"><strong>LIVE ACCESS · DEMO DATA</strong><span>Your identity and workspace membership are verified by the private server. Investigation cards and inbox records remain illustrative until the dossier and collection APIs are connected. Do not enter confidential material yet.</span></div>
 
       <section class="view active-view" data-panel="overview">
         <div class="page-heading">
-          <div><p class="eyebrow">MONDAY, 22 DECEMBER 2026 <span>·</span> PRIVATE RESEARCH ENVIRONMENT</p><h1>Research overview<span class="heading-period">.</span></h1><p class="lede">A clear view of active investigations, evidence coverage and the work that needs attention.</p></div>
+          <div><p class="eyebrow">PRIVATE WORKSPACE <span>·</span> AUTHENTICATED SESSION <span>·</span> ILLUSTRATIVE DASHBOARD DATA</p><h1>Research overview<span class="heading-period">.</span></h1><p class="lede">A clear view of active investigations, evidence coverage and the work that needs attention.</p></div>
           <button class="primary-button" id="new-investigation" type="button"><span>＋</span> New investigation</button>
         </div>
         <div class="metrics-grid" aria-label="Workspace summary">
@@ -150,7 +150,7 @@
       <section class="view placeholder-view" data-panel="reviews" hidden><p class="eyebrow">GOVERNANCE / EDITORIAL</p><h1>Editorial review<span class="heading-period">.</span></h1><p class="lede">Separate validation, factual review, legal and privacy review, editorial approval and release.</p><div class="placeholder-panel"><span class="placeholder-index">06 / REVIEW QUEUE</span><h2>Publication controls</h2><p>Only an explicit authorized human decision plus a passing canonical validator can create a publication handoff. No approval action is available in this preview.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
       <section class="view placeholder-view" data-panel="team" hidden><p class="eyebrow">GOVERNANCE / ACCESS</p><h1>Team & access<span class="heading-period">.</span></h1><p class="lede">Individual workspaces, invitation-only teams and scoped roles.</p><div class="placeholder-panel"><span class="placeholder-index">07 / MEMBERSHIP</span><h2>Identity integration not connected</h2><p>There is no sign-in, invitation acceptance, user directory or permission enforcement in this preview. Team controls will not be simulated as secure.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
       <section class="view placeholder-view" data-panel="audit" hidden><p class="eyebrow">GOVERNANCE / ACCOUNTABILITY</p><h1>Audit trail<span class="heading-period">.</span></h1><p class="lede">Append-only records of consequential workspace, evidence and publication actions.</p><div class="placeholder-panel"><span class="placeholder-index">08 / EVENT LOG</span><h2>Audit events require a trusted server</h2><p>Client-side activity cannot be treated as an authoritative audit log. The event stream will be written and protected server-side.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
-      <footer class="workbench-footer"><span>CASEFILE / OBSIDIAN RECORD</span><span>INTERFACE BUILD 0.1.0 <i>·</i> NOT FOR OPERATIONAL USE</span></footer>
+      <footer class="workbench-footer"><span>CASEFILE / OBSIDIAN RECORD</span><span>AUTHENTICATED WORKSPACE SHELL 0.2.0 <i>·</i> DOSSIER API INTEGRATION IN PROGRESS</span></footer>
     </main>
   </div>
 

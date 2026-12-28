@@ -37,3 +37,5 @@
 .nav-count:has(+ *){white-space:nowrap}
 @media(max-width:900px){.intelligence-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.intelligence-notice{align-items:flex-start;flex-direction:column;gap:4px}.source-watch-grid{grid-template-columns:1fr}.source-watch-item:nth-child(odd){border-right:0}.intelligence-items{grid-template-columns:1fr;padding:8px}.intelligence-toolbar{align-items:stretch;flex-direction:column}.intelligence-toolbar .search-field{width:100%;min-width:0}.intel-select{max-width:none;width:100%}.intelligence-item h3{font-size:17px}}
+
+.workspace-switcher,.profile-button{text-decoration:none;color:inherit}.workspace-switcher:focus-visible,.profile-button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}

@@ -398,3 +398,20 @@ a{
   font: inherit;
   cursor: pointer;
 }
+
+.workspace-open-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #52675f;
+  color: #d7e5dc;
+  text-decoration: none;
+  font-size: 0.78rem;
+}
+.workspace-open-link:hover,
+.workspace-open-link:focus-visible {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
