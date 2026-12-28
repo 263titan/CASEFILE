@@ -96,9 +96,12 @@ Verification and recovery email templates,
 delivery provider and anti-abuse settings must be configured and tested in the
 Auth0 tenant before production.
 
-ChatGPT remains unavailable in this runtime. It requires a separately
-implemented OpenID Connect client and OpenAI partner approval; it must not be
-routed through an Auth0 social connection.
+ChatGPT remains unavailable in this runtime. CASEFILE has prepared an
+application/eligibility brief in `OPENAI_CHATGPT_SIGNIN_APPLICATION.md`. The
+hosted website identity flow currently requires OpenAI approval and a provisioned
+OAuth client; it must not be routed through an Auth0 social connection. The
+separate open-source ChatGPT-plan flow is not interchangeable with hosted
+website identity-only sign-in.
 
 ## Stateful session security
 
@@ -115,7 +118,7 @@ window. Logout delegates to the Auth0 SDK, which clears the application session
 and performs its supported refresh-token revocation behavior. Back-channel
 logout removes sessions by verified provider `sid` and/or subject.
 
-The identity, session and account-link tables are server-only. Grant the private runtime role
+The identity, session, account-link and invitation tables are server-only. Grant the private runtime role
 only these privileges:
 
 - `casefile_users`: SELECT, INSERT and UPDATE (UPDATE is used only to disable a secondary account after explicit linking).
@@ -123,17 +126,23 @@ only these privileges:
 - `casefile_auth_sessions`: SELECT, INSERT, UPDATE and DELETE.
 - `casefile_identity_link_attempts`: SELECT, INSERT and UPDATE.
 - `casefile_identity_link_events`: INSERT only.
+- `casefile_workspace_invitations`: SELECT, INSERT and UPDATE.
+- `casefile_workspace_invitation_sessions`: SELECT, INSERT, UPDATE and DELETE.
 - `casefile_workspace_memberships`: SELECT and INSERT for explicit owner membership.
 - `casefile_workspaces`: SELECT and INSERT for explicit individual-workspace creation.
 - `casefile_audit_events`: INSERT only for the workspace-creation audit event.
 - EXECUTE on `casefile_has_workspace_access(uuid, text[])`,
   `casefile_is_workspace_owner(uuid)` and
-  `casefile_identity_link_has_workspace_data(uuid, uuid)`. The identity-link
-  helper verifies the trusted primary actor context before inspecting the
-  secondary account's workspace membership/ownership.
+  `casefile_identity_link_has_workspace_data(uuid, uuid)`,
+  `casefile_preview_workspace_invitation(text)`, and
+  `casefile_accept_workspace_invitation(text, uuid, text, uuid, uuid, text)`.
+  The identity-link helper verifies the trusted primary actor context before
+  inspecting secondary workspace membership/ownership. Invitation preview and
+  acceptance helpers run with definer privileges but expose only a token-bound
+  invitation preview and an atomic verified-email membership acceptance.
 
 Do not expose these tables through PostgREST or any browser-facing database
-credential. Migrations 004 and 005 revoke PUBLIC access; deployment must explicitly
+credential. Migrations 004, 005 and 006 revoke PUBLIC access; deployment must explicitly
 grant the dedicated runtime role. Keep the role non-owner and without
 BYPASSRLS.
 
@@ -147,6 +156,10 @@ BYPASSRLS.
 - `POST /api/account/links`: begin a second-provider proof ceremony.
 - `GET /auth/link/secondary-complete`: record the secondary proof and end that session.
 - `POST /api/account/links/:attemptId/confirm`: confirm after fresh primary authentication.
+- `POST /api/workspaces/:workspaceId/invitations`: create a role-limited invitation.
+- `POST /api/workspaces/:workspaceId/invitations/:invitationId/revoke`: revoke a pending invitation.
+- `GET /invitations/accept?token=...`: exchange the bearer link for a short-lived HttpOnly invitation cookie, then redirect to a clean URL.
+- `POST /api/workspace-invitations/accept`: accept after sign-in with the exact invited verified email.
 - `GET /api/session`: minimal profile claims only; no tokens.
 - `GET /api/workspaces`: active memberships for the verified internal user only.
 - `POST /api/workspaces`: explicit creation of a private individual workspace,
@@ -166,7 +179,7 @@ connection names and external redirect URLs are rejected.
 This PR adds the runtime code and schema, not an active production deployment.
 Before enabling it:
 
-1. Apply migrations 004 and 005 to the private PostgreSQL database.
+1. Apply migrations 004, 005 and 006 to the private PostgreSQL database.
 2. Grant the private runtime role the minimum required database privileges.
 3. Create the Auth0 Regular Web Application and configure exact callbacks.
 4. Store all secrets in the deployment secret manager.
@@ -177,8 +190,37 @@ Before enabling it:
    against the real tenant.
 7. Deploy the private runtime behind HTTPS and keep the public archive isolated.
 
-Workspace invitations remain a separate, explicit workflow. They are not
-inferred from login or matching email addresses. Existing workspace membership
-is never granted to a newly registered identity. Legacy
-workspace owners and members must be explicitly mapped to verified internal
-user identities; do not migrate membership by email matching.
+## Explicit workspace invitations
+
+Only active workspace owners and administrators can create or revoke pending
+invitations. Owners may invite administrator, investigator, editor, reviewer
+or reader roles; administrators cannot grant administrator or owner roles.
+Invitations expire after seven days and cannot grant ownership.
+
+The invited person must sign in to CASEFILE with an Auth0 identity whose
+`email_verified` claim is true and whose normalized email exactly matches the
+invitation. A separate confirmation POST creates the membership atomically;
+login alone never creates it. The invitation is single-acceptance, revocable,
+and recorded in the workspace audit log. The raw invitation token is never
+stored: PostgreSQL stores only its SHA-256 hash. The token is exchanged for a
+ten-minute HttpOnly, Secure, SameSite=Lax cookie and removed from the browser
+address bar before the acceptance page is shown.
+
+No email-delivery provider is configured yet. Workspace managers receive the
+invitation link once and must share it with the intended recipient. Reverse
+proxy/access logs must redact the `token` query parameter on
+`/invitations/accept`; the application sets `Referrer-Policy: no-referrer` and
+`Cache-Control: no-store` on invitation pages. Expired invitation records and
+temporary invitation sessions are pruned in bounded batches.
+
+Migration 006 adds the private invitation/session tables and two narrowly
+scoped SECURITY DEFINER helpers. The preview helper exposes only invitation
+details to a holder of the short-lived invitation cookie. The acceptance
+helper checks the trusted actor context and verified email, locks the invitation
+and temporary session, inserts the requested non-owner membership, consumes
+the session, marks the invitation accepted, and writes an audit event in one
+transaction. The runtime role receives EXECUTE only on these helpers and the
+minimum table privileges documented above.
+
+Legacy workspace owners and members must be explicitly mapped to verified
+internal user identities; do not migrate membership by email matching.
