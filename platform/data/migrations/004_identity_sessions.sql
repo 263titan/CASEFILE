@@ -22,6 +22,14 @@ CREATE TABLE casefile_user_identities (
   UNIQUE (user_id, provider, subject)
 );
 
+ALTER TABLE casefile_workspace_memberships
+  ADD CONSTRAINT casefile_membership_internal_user_fk
+  FOREIGN KEY (user_id) REFERENCES casefile_users(id) NOT VALID;
+
+ALTER TABLE casefile_workspaces
+  ADD CONSTRAINT casefile_workspace_internal_owner_fk
+  FOREIGN KEY (owner_id) REFERENCES casefile_users(id) NOT VALID;
+
 CREATE INDEX casefile_user_identities_user ON casefile_user_identities (user_id);
 CREATE INDEX casefile_user_identities_email_lookup
   ON casefile_user_identities (lower(email)) WHERE email IS NOT NULL;
