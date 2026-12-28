@@ -57,7 +57,7 @@ test("atomically updates the review queue and appends a tenant-attributed audit 
   const update = pool.calls.find((call) => call.text?.startsWith("WITH stamp"));
   assert.match(update.text, /workspace_id = \$1::uuid AND reviews.investigation_id = \$2/);
   assert.match(update.text, /reviews.revision = \$3/);
-  assert.deepEqual(update.values, [workspaceId, investigationId, 1, null, JSON.stringify(updated.review_queue), actorId]);
+  assert.deepEqual(update.values, [workspaceId, investigationId, 1, JSON.stringify(updated.review_queue), actorId]);
   const audit = pool.calls.find((call) => call.text?.startsWith("INSERT INTO casefile_audit_events"));
   assert.ok(audit);
   assert.equal(audit.values[3], "intelligence.review.decided");
