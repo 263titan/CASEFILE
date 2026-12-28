@@ -16,13 +16,14 @@ VALUES
    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'test-model',
    now(), 0, '{"summary":"Test only","claims":[],"timeline":[],"entities":[],"contradictions":[],"informationGaps":[],"limitations":[]}'::jsonb,
    'human-review-required', now());
+SELECT set_config('casefile.actor_id', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', true);
 INSERT INTO casefile_ai_investigation_reviews
   (id, finding_id, workspace_id, investigation_id, actor_id, decision, rationale, amended_findings, created_at)
 VALUES
   ('aaaaaaaa-0002-4002-8002-aaaaaaaaaaaa',
    'aaaaaaaa-0001-4001-8001-aaaaaaaaaaaa',
    '11111111-1111-4111-8111-111111111111', 'case-a',
-   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'accept',
+   'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'accept',
    'Integration test review decision.', NULL, now());
 DO $$
 BEGIN
