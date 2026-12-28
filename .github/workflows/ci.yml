@@ -1,4 +1,5 @@
----
+name: CASEFILE continuous integration
+
 name: CASEFILE continuous integration
 
 on:
@@ -189,7 +190,7 @@ jobs:
         run: test "$(node --version)" = "v$(cat .nvmrc)"
 
       - name: Test AI safety policy decisions
-        run: node --test platform/ai-safety/*.test.mjs
+        run: node --test platform/ai-safety/*.test.mjs platform/ai-investigator/*.test.mjs
 
   contracts:
     name: Shared platform contract tests
