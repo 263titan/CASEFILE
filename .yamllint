@@ -1,0 +1,15 @@
+---
+extends: default
+
+rules:
+  # Existing GitHub workflow YAML contains long run commands and expressions.
+  # Keep the linter active while setting a practical upper bound.
+  line-length:
+    max: 320
+    level: warning
+    allow-non-breakable-words: true
+    allow-non-breakable-inline-mappings: true
+  # GitHub accepts YAML documents without an explicit start marker.
+  document-start: disable
+  braces:
+    min-spaces-inside: 0
