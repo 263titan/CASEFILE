@@ -729,11 +729,28 @@ async function loadAIFindings() {
     const summary = document.createElement("p");
     summary.textContent = record.findings?.summary || "No summary supplied.";
     const claims = document.createElement("ul");
+    const evidenceById = new Map((record.findings?.evidenceManifest || []).map((evidence) => [evidence.evidenceId, evidence]));
     for (const claim of (record.findings?.claims || [])) {
       const item = document.createElement("li");
-      item.textContent = claim.statement + " [" + claim.status + "]";
+      const statement = document.createElement("span");
+      statement.textContent = claim.statement + " [" + claim.status + "]";
+      item.append(statement);
+      const refs = [...(claim.supportedBy || []).map((id) => ({ id, kind: "supports" })), ...(claim.challengedBy || []).map((id) => ({ id, kind: "challenges" }))];
+      for (const ref of refs) {
+        const evidence = evidenceById.get(ref.id);
+        if (!evidence) continue;
+        const link = document.createElement("a");
+        link.href = evidence.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = " " + ref.kind + ": " + evidence.sourceId;
+        item.append(link);
+      }
       claims.append(item);
     }
+    const evidenceList = document.createElement("p");
+    evidenceList.className = "footnote";
+    evidenceList.textContent = "Evidence manifest: " + evidenceById.size + " validated source record(s). Source links above are provenance references, not endorsements.";
     const rationale = document.createElement("textarea");
     rationale.rows = 2;
     rationale.maxLength = 4000;
@@ -776,7 +793,7 @@ async function loadAIFindings() {
       });
       actions.append(button);
     }
-    card.append(heading, summary, claims, rationale, amendment, actions);
+    card.append(heading, summary, claims, evidenceList, rationale, amendment, actions);
     list.append(card);
   }
 }
