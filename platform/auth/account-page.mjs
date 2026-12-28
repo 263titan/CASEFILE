@@ -70,6 +70,12 @@ export function renderAccountPage({
     </form>
   </section>`;
   const methods = catalogue.filter((method) => method.id !== "username-password");
+  const linkableMethods = catalogue.filter((method) => (
+    method.enabled === true && ["github", "google", "facebook", "email-password"].includes(method.id)
+  ));
+  const linkProviderOptions = linkableMethods.map((method) => (
+    `<option value="${escapeHtml(method.id)}">${escapeHtml(labels[method.id] ?? method.label)}</option>`
+  )).join("");
   const buttons = methods.map((method) => {
     const label = labels[method.id] ?? method.label;
     const enabled = method.enabled === true && method.id !== "chatgpt";
@@ -102,17 +108,14 @@ export function renderAccountPage({
   } else if (signedIn && linkingEnabled) {
     linkingPanel = `<section class="link-panel"><h2>Additional sign-in methods</h2>
       <p>Linking requires a fresh sign-in to both identities. Matching email addresses never link accounts automatically. Accounts with existing workspace access must be reviewed separately.</p>
-      <form method="post" action="/api/account/links">
+      ${linkProviderOptions ? `<form method="post" action="/api/account/links">
         <label for="link-provider">Sign-in method to link</label>
         <select id="link-provider" name="provider" required>
           <option value="">Choose a provider</option>
-          <option value="github">GitHub</option>
-          <option value="google">Google</option>
-          <option value="facebook">Facebook</option>
-          <option value="email-password">Email/password account</option>
+          ${linkProviderOptions}
         </select>
         <button type="submit">Verify second identity</button>
-      </form>
+      </form>` : `<p>No additional sign-in methods are configured for linking.</p>`}
     </section>`;
   }
   const pendingLinkNote = !signedIn && validLinkAttemptId
