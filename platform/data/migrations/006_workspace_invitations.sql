@@ -19,7 +19,7 @@ CREATE TABLE casefile_workspace_invitations (
   updated_at timestamptz NOT NULL DEFAULT now(),
   request_id text NOT NULL CHECK (length(btrim(request_id)) BETWEEN 1 AND 160),
   CHECK (expires_at > created_at),
-  CHECK ((status = 'accepted') = (accepted_at IS NOT NULL AND accepted_by IS NOT NULL))
+  CHECK ((status = 'accepted' AND accepted_at IS NOT NULL AND accepted_by IS NOT NULL)\n    OR (status <> 'accepted' AND accepted_at IS NULL AND accepted_by IS NULL))
 );
 
 CREATE INDEX casefile_workspace_invitations_workspace_status
