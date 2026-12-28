@@ -178,6 +178,26 @@ test("rejects cross-origin and over-posted workspace creation", async () => {
   });
 });
 
+test("rate limits repeated private workspace creation requests", async () => {
+  const harness = createHarness();
+  await withServer(harness.app, async (origin) => {
+    let last;
+    for (let index = 0; index < 6; index += 1) {
+      last = await fetch(origin + "/api/workspaces", {
+        method: "POST",
+        headers: {
+          origin: appBaseUrl,
+          "content-type": "application/x-www-form-urlencoded",
+          accept: "application/json",
+        },
+        body: "name=Workspace+" + index,
+      });
+    }
+    assert.equal(last.status, 429);
+    assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspaces")).length, 5);
+  });
+});
+
 test("health endpoint reports database connectivity without exposing configuration", async () => {
   const harness = createHarness();
   await withServer(harness.app, async (origin) => {
