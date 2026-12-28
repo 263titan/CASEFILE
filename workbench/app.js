@@ -37,6 +37,7 @@ const allEmptySearch = document.querySelector("#all-investigation-empty");
 const overviewRows = document.querySelector("#investigation-rows");
 const allRows = document.querySelector("#all-investigation-rows");
 const investigationCount = document.querySelector("#investigation-count");
+const navInvestigationCount = document.querySelector("#nav-investigation-count");
 const queueLabel = document.querySelector("#investigation-queue-label");
 const allQueueLabel = document.querySelector("#all-investigation-queue-label");
 
@@ -91,6 +92,7 @@ function renderInvestigationTables() {
     }
   }
   if (investigationCount) investigationCount.textContent = String(investigations.length).padStart(2, "0");
+  if (navInvestigationCount) navInvestigationCount.textContent = String(investigations.length).padStart(2, "0");
   if (queueLabel) queueLabel.textContent = "RESEARCH QUEUE / " + investigations.length + " RECORDS";
   if (allQueueLabel) allQueueLabel.textContent = "WORKSPACE REGISTER / " + investigations.length + " RECORDS";
   filterInvestigationRows(search, overviewRows, emptySearch);
