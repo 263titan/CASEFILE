@@ -44,7 +44,7 @@ export async function ensureAuthenticatedIdentity({ request, pool } = {}) {
   try {
     await client.query("BEGIN");
     began = true;
-    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [identity.provider + "|" + identity.subject]);
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [identity.provider + "|" + identity.subject.slice(identity.subject.indexOf("|") + 1)]);
     const existing = await client.query(
       "SELECT mapping.user_id, users.disabled_at FROM casefile_user_identities AS mapping " +
       "JOIN casefile_users AS users ON users.id = mapping.user_id " +
