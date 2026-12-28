@@ -7,7 +7,7 @@ on:
     paths:
       - "platform/auth/**"
       - "platform/security/**"
-      - "platform/data/migrations/**"
+      - "platform/data/**"
       - "workbench/**"
       - ".github/workflows/private-runtime-image.yml"
   pull_request:
