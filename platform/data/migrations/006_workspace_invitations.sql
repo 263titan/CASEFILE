@@ -18,8 +18,10 @@ CREATE TABLE casefile_workspace_invitations (
   revoked_at timestamptz,
   request_id text NOT NULL CHECK (length(request_id) BETWEEN 1 AND 160),
   CHECK (expires_at > created_at),
-  CHECK ((status = 'accepted') = (accepted_at IS NOT NULL AND accepted_by IS NOT NULL)),
-  CHECK ((status = 'revoked') = (revoked_at IS NOT NULL))
+  CHECK ((status = 'accepted' AND accepted_at IS NOT NULL AND accepted_by IS NOT NULL)
+      OR (status <> 'accepted' AND accepted_at IS NULL AND accepted_by IS NULL)),
+  CHECK ((status = 'revoked' AND revoked_at IS NOT NULL)
+      OR (status <> 'revoked' AND revoked_at IS NULL))
 );
 
 CREATE UNIQUE INDEX casefile_workspace_invitations_pending_email
