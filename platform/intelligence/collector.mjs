@@ -345,7 +345,7 @@ function parseKev(json, source, collectedAt) {
     catalogue: {
       title: json.title,
       version: json.catalogVersion,
-      releasedAt: json.dateReleased,
+      releasedAt: parseTimestamp(json.dateReleased),
       declaredCount: json.count,
       validatedCount: items.length,
     },
