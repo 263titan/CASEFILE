@@ -94,4 +94,4 @@ When approved, use the documented button label **Continue with ChatGPT** or **Si
 
 ## Submission gate
 
-Do not submit a commercial-partner form until CASEFILE has an eligible legal/applicant entity, authorized work contact, and a real private HTTPS production hostname. Do not enable a ChatGPT sign-in button or publish placeholder OAuth configuration. Until OpenAI approval and client provisioning, the provider remains unavailable.
+Do not submit a commercial-partner form until CASEFILE has an accurate applicant/company name, authorized work contact, and a real private HTTPS production hostname. If CASEFILE is applying only as an open-source project, follow the open-source developer path rather than filling the commercial-partner form with inaccurate details. Do not enable a ChatGPT sign-in button or publish placeholder OAuth configuration. Until OpenAI approval and client provisioning, the provider remains unavailable.
