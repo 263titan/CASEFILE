@@ -94,6 +94,9 @@ export function createPostgresAuthSessionStore({
   async function resolveInternalUser(client, session) {
     const subject = sessionSubject(session);
     const provider = providerFor(session, subject);
+    if (provider === "auth0" && session.user?.email_verified !== true) {
+      throw fail("CASEFILE requires verified email for database-connection accounts");
+    }
     const email = typeof session.user?.email === "string" && session.user.email.length <= 320
       ? session.user.email
       : null;
