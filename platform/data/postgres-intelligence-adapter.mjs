@@ -102,40 +102,50 @@ async function appendReviewAudit(client, event, workspaceId, investigationId, ac
 }
 
 function stableItem(item) {
-  // Collection timestamps and crawl telemetry change between runs without
-  // changing the underlying source record. All substantive fields remain in
-  // the comparison so changed reporting never inherits an old decision.
   const { collectedAt: _collectedAt, crawl: _crawl, ...substantive } = item;
   return JSON.stringify(substantive);
 }
 
-function reconcileReviewQueue(previous, next) {
-  const previousById = new Map(previous.entries.map((entry) => [entry.itemId, entry]));
-  const nextById = new Map(next.entries.map((entry) => [entry.itemId, entry]));
-  const unchanged = new Set(next.entries.filter((entry) => {
-    const prior = previousById.get(entry.itemId);
-    return prior && stableItem(prior.item) === stableItem(entry.item);
-  }).map((entry) => entry.itemId));
+function itemFingerprint(item) {
+  return createHash("sha256").update(stableItem(item)).digest("hex");
+}
 
-  const entries = next.entries.map((entry) => {
+async function persistDecisionLedger(client, { workspaceId, investigationId, actorId }, entry) {
+  if (!entry || entry.status === "pending" || !Array.isArray(entry.decisions) || entry.decisions.length !== 1) {
+    throw fail("INVALID_REVIEW_DECISION", "A terminal review entry is required for the decision ledger");
+  }
+  await client.query(
+    "INSERT INTO casefile_intelligence_review_decisions " +
+    "(workspace_id, investigation_id, item_id, item_fingerprint, review_entry, created_by) " +
+    "VALUES ($1::uuid, $2, $3, $4, $5::jsonb, $6::uuid) ON CONFLICT DO NOTHING",
+    [workspaceId, investigationId, entry.itemId, itemFingerprint(entry.item), JSON.stringify(entry), actorId],
+  );
+}
+
+function reconcileReviewQueue(previous, next, decisionRows = []) {
+  const previousById = new Map(previous.entries.map((entry) => [entry.itemId, entry]));
+  const durableById = new Map();
+  for (const row of decisionRows) {
+    const list = durableById.get(row.item_id) ?? [];
+    list.push({ fingerprint: String(row.item_fingerprint).trim(), entry: decodeJson(row.review_entry, "intelligence review decision") });
+    durableById.set(row.item_id, list);
+  }
+  const matchingDecision = (entry) => durableById.get(entry.itemId)
+    ?.find((candidate) => candidate.fingerprint === itemFingerprint(entry.item))?.entry ?? null;
+  const matchingPrevious = (entry) => {
     const prior = previousById.get(entry.itemId);
-    if (!prior || !unchanged.has(entry.itemId) || prior.status === "pending") return entry;
-    if (prior.status === "duplicate") {
-      const target = previousById.get(prior.decisions[0]?.duplicateOf);
-      if (!target || !unchanged.has(target.itemId) || !nextById.has(target.itemId)) return entry;
-    }
-    return {
-      ...entry,
-      status: prior.status,
-      decisions: structuredClone(prior.decisions),
-      ...(prior.leadProposal ? { leadProposal: structuredClone(prior.leadProposal) } : {}),
-    };
-  });
-  return {
-    schemaVersion: 1,
-    generatedAt: next.generatedAt,
-    entries,
+    return prior && stableItem(prior.item) === stableItem(entry.item) ? prior : null;
   };
+  const unchanged = new Set(next.entries.filter((entry) =>
+    matchingDecision(entry) || matchingPrevious(entry),
+  ).map((entry) => entry.itemId));
+  const entries = next.entries.map((entry) => {
+    const prior = matchingDecision(entry) ?? matchingPrevious(entry);
+    if (!prior || prior.status === "pending") return entry;
+    if (prior.status === "duplicate" && !unchanged.has(prior.decisions[0]?.duplicateOf)) return entry;
+    return { ...structuredClone(prior), item: structuredClone(entry.item) };
+  });
+  return { schemaVersion: 1, generatedAt: next.generatedAt, entries };
 }
 
 function countPreservedDecisions(previous, next) {
@@ -197,6 +207,8 @@ export function createPostgresIntelligenceAdapter({ pool } = {}) {
           if (current.rows.length === 0) return null;
           throw fail("REVISION_CONFLICT", "Intelligence inbox changed since it was read");
         }
+        const decidedEntry = reviewQueue.entries.find((entry) => entry.itemId === auditEvent.targetId);
+        await persistDecisionLedger(client, { workspaceId, investigationId, actorId }, decidedEntry);
         await appendReviewAudit(client, auditEvent, workspaceId, investigationId, actorId);
         return stateFromRow(result.rows[0]);
       });
@@ -220,10 +232,20 @@ export function createPostgresIntelligenceAdapter({ pool } = {}) {
           [workspaceId, investigationId],
         );
         const current = stateFromRow(loaded.rows[0]);
-        if (current) validateIntelligenceReviewQueue(current.reviewQueue);
+        if (current) {
+          validateIntelligenceReviewQueue(current.reviewQueue);
+          for (const entry of current.reviewQueue.entries) {
+            if (entry.status !== "pending") await persistDecisionLedger(client, { workspaceId, investigationId, actorId }, entry);
+          }
+        }
+        const decisionResult = await client.query(
+          "SELECT item_id, item_fingerprint, review_entry FROM casefile_intelligence_review_decisions " +
+          "WHERE workspace_id = $1::uuid AND investigation_id = $2 AND item_id = ANY($3::text[])",
+          [workspaceId, investigationId, snapshot.items.map((item) => item.id)],
+        );
         const reviewQueue = current
-          ? reconcileReviewQueue(current.reviewQueue, nextQueue)
-          : nextQueue;
+          ? reconcileReviewQueue(current.reviewQueue, nextQueue, decisionResult.rows)
+          : reconcileReviewQueue({ entries: [] }, nextQueue, decisionResult.rows);
         validateIntelligenceReviewQueue(reviewQueue);
         const runInsert = await client.query(
           "INSERT INTO casefile_intelligence_collection_runs " +
