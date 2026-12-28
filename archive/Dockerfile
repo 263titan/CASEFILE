@@ -10,7 +10,7 @@ RUN npm --prefix archive run validate:publication
 RUN npm --prefix archive test
 RUN npm --prefix archive run build
 
-FROM nginx:1.29-alpine
+FROM nginx:1.30.9-alpine
 
 COPY archive/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=101:101 --from=build /workspace/archive/dist/ /usr/share/nginx/html/
