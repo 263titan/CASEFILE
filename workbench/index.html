@@ -100,7 +100,15 @@
           <p id="all-investigation-empty" class="empty-search" hidden>No matching investigations in this workspace.</p>
           <button id="all-load-more-investigations" class="text-button" type="button" hidden>Load more investigations ↓</button>
         </section>
-      </section>      <section class="view placeholder-view" data-panel="sources" hidden><p class="eyebrow">RESEARCH / PROVENANCE</p><h1>Source register<span class="heading-period">.</span></h1><p class="lede">Track origin, acquisition, access dates, provenance, reliability indicators and limitations.</p><div class="placeholder-panel"><span class="placeholder-index">02 / SOURCES</span><h2>Source management is next</h2><p>Source records will be linked to claims and evidence through the shared CASEFILE contracts. No live records are stored in this preview.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
+      </section>      <section class="view placeholder-view" data-panel="investigation-detail" hidden>
+        <div class="page-heading"><div><p class="eyebrow" id="detail-reference">INVESTIGATION RECORD</p><h1 id="detail-title">Loading investigation…</h1><p class="lede">A persisted record retrieved from the currently authorized workspace.</p></div><button class="secondary-button" id="back-to-investigations" type="button">← Back to register</button></div>
+        <section class="panel detail-panel">
+          <div class="panel-heading"><div><p class="eyebrow">RECORD STATUS</p><h2 id="detail-status">Loading…</h2></div></div>
+          <p id="detail-description" class="detail-description">Retrieving the investigation from the private API.</p>
+          <dl class="detail-metadata"><div><dt>SERVER RECORD ID</dt><dd id="detail-id">—</dd></div><div><dt>LAST UPDATED (UTC)</dt><dd id="detail-updated">—</dd></div><div><dt>REVISION</dt><dd id="detail-revision">—</dd></div></dl>
+        </section>
+      </section>
+      <section class="view placeholder-view" data-panel="sources" hidden><p class="eyebrow">RESEARCH / PROVENANCE</p><h1>Source register<span class="heading-period">.</span></h1><p class="lede">Track origin, acquisition, access dates, provenance, reliability indicators and limitations.</p><div class="placeholder-panel"><span class="placeholder-index">02 / SOURCES</span><h2>Source management is next</h2><p>Source records will be linked to claims and evidence through the shared CASEFILE contracts. No live records are stored in this preview.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
       <section class="view intelligence-view" data-panel="intelligence" hidden>
         <div class="page-heading">
           <div><p class="eyebrow">OPEN-SOURCE MONITORING / ANALYST CONTROL</p><h1>Intelligence inbox<span class="heading-period">.</span></h1><p class="lede">Review public cyber reporting, monitor source availability and retain provenance before creating investigative leads.</p></div>
