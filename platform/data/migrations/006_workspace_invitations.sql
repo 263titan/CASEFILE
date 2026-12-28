@@ -75,7 +75,7 @@ BEGIN
   FROM public.casefile_workspace_invitation_sessions AS session
   JOIN public.casefile_workspace_invitations AS invite
     ON invite.id = session.invitation_id
-  WHERE session.token_hash = invitation_session_hash
+  WHERE session.token_hash::text = invitation_session_hash
     AND session.consumed_at IS NULL
     AND session.expires_at > now()
     AND invite.status = 'pending'
