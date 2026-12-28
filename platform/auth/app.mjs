@@ -29,15 +29,25 @@ export function createCasefileAuthServer({
   if (appBaseUrl.protocol !== "https:" && appBaseUrl.hostname !== "localhost") {
     throw new Error("APP_BASE_URL must use HTTPS outside localhost");
   }
-  if (appBaseUrl.pathname !== "/" || appBaseUrl.search || appBaseUrl.hash) {
+  if (appBaseUrl.username || appBaseUrl.password || appBaseUrl.pathname !== "/" || appBaseUrl.search || appBaseUrl.hash) {
     throw new Error("APP_BASE_URL must be an origin without a path, query or fragment");
   }
 
   const domain = required(env, "AUTH0_DOMAIN");
+  const domainUrl = new URL("https://" + domain);
+  if (domainUrl.hostname !== domain || domainUrl.pathname !== "/" || domainUrl.port || domainUrl.username || domainUrl.password) {
+    throw new Error("AUTH0_DOMAIN must be a hostname without scheme, port or path");
+  }
+  if (appBaseUrl.hostname !== "localhost" && env.PGSSL !== "require") {
+    throw new Error("PGSSL=require is mandatory outside localhost");
+  }
+  const databaseUrl = new URL(required(env, "DATABASE_URL"));
+  if (!["postgres:", "postgresql:"].includes(databaseUrl.protocol)) {
+    throw new Error("DATABASE_URL must use PostgreSQL");
+  }
   const clientId = required(env, "AUTH0_CLIENT_ID");
   const clientSecret = required(env, "AUTH0_CLIENT_SECRET");
   const sessionSecret = required(env, "AUTH0_SESSION_SECRET", 64);
-  const databaseUrl = required(env, "DATABASE_URL");
   const encryptionKey = required(env, "CASEFILE_SESSION_ENCRYPTION_KEY");
   const catalogue = createIdentityProviderCatalogue({
     auth0Domain: domain,
