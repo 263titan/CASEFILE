@@ -1,12 +1,15 @@
 import { createCasefileAuthServer } from "./app.mjs";
 
-const { app, pool, sessionStore, accountLinkingService } = createCasefileAuthServer();
+const { app, pool, sessionStore, accountLinkingService, workspaceInvitationService } = createCasefileAuthServer();
 const cleanupInterval = setInterval(() => {
   void sessionStore.pruneExpiredSessions(1000).catch(() => {
     process.stderr.write("CASEFILE expired-session cleanup failed\n");
   });
   void accountLinkingService.pruneExpiredAttempts(1000).catch(() => {
     process.stderr.write("CASEFILE expired identity-link cleanup failed\n");
+  });
+  void workspaceInvitationService.pruneExpired(1000).catch(() => {
+    process.stderr.write("CASEFILE expired workspace-invitation cleanup failed\n");
   });
 }, 60 * 60 * 1000);
 cleanupInterval.unref();
@@ -15,6 +18,9 @@ void sessionStore.pruneExpiredSessions(1000).catch(() => {
 });
 void accountLinkingService.pruneExpiredAttempts(1000).catch(() => {
   process.stderr.write("CASEFILE expired identity-link cleanup failed\n");
+});
+void workspaceInvitationService.pruneExpired(1000).catch(() => {
+  process.stderr.write("CASEFILE expired workspace-invitation cleanup failed\n");
 });
 const port = Number.parseInt(process.env.PORT ?? "3000", 10);
 if (!Number.isSafeInteger(port) || port < 1 || port > 65535) {
