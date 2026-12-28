@@ -27,6 +27,7 @@ function fakePool({ workspaces = [] } = {}) {
           }
           if (sql.startsWith("SELECT workspace.id")) return { rows: workspaces };
           if (sql.startsWith("SELECT workspace_id, user_id, role, status")) return { rows: workspaces.filter((workspace) => workspace.id === values[0]).map((workspace) => ({ workspace_id: workspace.id, user_id: values[1], role: workspace.role, status: "active" })) };
+          if (sql.startsWith("SELECT membership.workspace_id")) return { rows: workspaces.filter((workspace) => workspace.id === values[0]).map((workspace) => ({ workspace_id: workspace.id, user_id: values[1], role: workspace.role, status: "active" })) };
           if (sql.startsWith("SELECT id, name, kind, created_at FROM casefile_workspaces")) return { rows: workspaces.filter((workspace) => workspace.id === values[0]) };
           if (sql.startsWith("INSERT INTO casefile_workspaces")) return { rows: [{ id: values[0], name: values[1], kind: "individual", created_at: new Date("2026-12-28T12:00:00.000Z") }] };
           if (sql.startsWith("INSERT INTO casefile_workspace_memberships") || sql.startsWith("INSERT INTO casefile_audit_events")) return { rows: [] };
@@ -39,7 +40,7 @@ function fakePool({ workspaces = [] } = {}) {
   };
 }
 
-function createHarness({ authenticated = true, workspaces = [] } = {}) {
+function createHarness({ authenticated = true, workspaces = [], collectionSecret, collectionActorId } = {}) {
   let config;
   let loginOptions;
   const pool = fakePool({ workspaces });
@@ -54,6 +55,7 @@ function createHarness({ authenticated = true, workspaces = [] } = {}) {
       DATABASE_URL: "postgresql://private.invalid/casefile",
       PGSSL: "require",
       AUTH0_ENABLED_CONNECTIONS: "github,google-oauth2,facebook,Username-Password-Authentication",
+      ...(collectionSecret ? { CASEFILE_COLLECTION_INGESTION_SECRET: collectionSecret, CASEFILE_COLLECTION_ACTOR_ID: collectionActorId } : {}),
     },
     PoolClass: class { constructor() { return pool; } },
     createAuth0Middleware(options) {
@@ -335,5 +337,65 @@ test("intelligence inbox and review APIs enforce workspace membership and same-o
       body: "decision=dismiss",
     });
     assert.equal(unsupported.status, 415);
+  });
+});
+
+test("private collection ingestion requires a configured bearer token and active workspace role", async () => {
+  const workspaceId = "8d7d2c9c-8b91-4a7a-8d2c-7e4d9c2a1234";
+  const investigationId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const actorId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const token = "s".repeat(64);
+  const generatedAt = "2026-12-28T12:00:00.000Z";
+  const validSnapshot = {
+    schemaVersion: 1,
+    generatedAt,
+    collector: { name: "CASEFILE public intelligence intake", version: "1.1.0", scope: "curated-public-sources-only" },
+    summary: { sourcesAttempted: 1, sourcesSucceeded: 1, itemsCollected: 1, correlationCandidates: 0, errors: 0 },
+    sources: [{ sourceId: "source-a", status: "ok", count: 1, httpStatus: 200, durationMs: 10, responseBytes: 128 }],
+    items: [{
+      id: "source-a:item-1", sourceId: "source-a", title: "Public report", summary: "Unverified",
+      url: "https://publisher.example.test/report", publishedAt: null, collectedAt: generatedAt,
+      tags: ["incident"], assessment: "unverified",
+      provenance: { method: "public-feed", feedUrl: "https://publisher.example.test/rss", publisher: "Publisher" },
+    }],
+    correlationSuggestions: [],
+    errors: [],
+  };
+  const unconfigured = createHarness();
+  await withServer(unconfigured.app, async (origin) => {
+    const response = await fetch(origin + "/internal/collections/ingest", {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ workspaceId, investigationId, snapshot: {} }),
+    });
+    assert.equal(response.status, 404);
+  });
+  const configured = createHarness({ collectionSecret: token, collectionActorId: actorId });
+  await withServer(configured.app, async (origin) => {
+    const denied = await fetch(origin + "/internal/collections/ingest", {
+      method: "POST",
+      headers: { authorization: "Bearer wrong", "content-type": "application/json" },
+      body: JSON.stringify({ workspaceId, investigationId, snapshot: {} }),
+    });
+    assert.equal(denied.status, 401);
+    assert.deepEqual(await denied.json(), { error: "unauthorized" });
+    const unsupported = await fetch(origin + "/internal/collections/ingest", {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "text/plain" },
+      body: "not-json",
+    });
+    assert.equal(unsupported.status, 415);
+    const overPosted = await fetch(origin + "/internal/collections/ingest", {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ workspaceId, investigationId, snapshot: {}, actorId }),
+    });
+    assert.equal(overPosted.status, 400);
+    const noMembership = await fetch(origin + "/internal/collections/ingest", {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ workspaceId, investigationId, snapshot: validSnapshot }),
+    });
+    assert.equal(noMembership.status, 403);
   });
 });

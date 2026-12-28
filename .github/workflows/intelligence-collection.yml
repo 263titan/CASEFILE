@@ -75,6 +75,19 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: Persist collection in the configured private workspace
+        if: vars.CASEFILE_PRIVATE_RUNTIME_URL != '' && vars.CASEFILE_COLLECTION_WORKSPACE_ID != '' && vars.CASEFILE_COLLECTION_INVESTIGATION_ID != ''
+        env:
+          CASEFILE_PRIVATE_RUNTIME_URL: ${{ vars.CASEFILE_PRIVATE_RUNTIME_URL }}
+          CASEFILE_COLLECTION_INGESTION_SECRET: ${{ secrets.CASEFILE_COLLECTION_INGESTION_SECRET }}
+          CASEFILE_COLLECTION_WORKSPACE_ID: ${{ vars.CASEFILE_COLLECTION_WORKSPACE_ID }}
+          CASEFILE_COLLECTION_INVESTIGATION_ID: ${{ vars.CASEFILE_COLLECTION_INVESTIGATION_ID }}
+        run: node platform/auth/push-collection.mjs --snapshot="$RUNNER_TEMP/casefile-public-intelligence.json"
+
+      - name: Explain why private workspace ingestion was skipped
+        if: vars.CASEFILE_PRIVATE_RUNTIME_URL == '' || vars.CASEFILE_COLLECTION_WORKSPACE_ID == '' || vars.CASEFILE_COLLECTION_INVESTIGATION_ID == ''
+        run: echo "::notice::Private workspace ingestion is not configured. The validated review bundle remains available as a time-limited artifact."
+
   publish-status:
     name: Publish sanitized collection status
     needs: collect

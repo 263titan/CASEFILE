@@ -1,4 +1,5 @@
 import express from "express";
+import { timingSafeEqual } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -19,6 +20,7 @@ import { createResearchRepository } from "../data/repository.mjs";
 import { createPostgresIntelligenceAdapter } from "../data/postgres-intelligence-adapter.mjs";
 import { createIntelligenceRepository } from "../intelligence/repository.mjs";
 import { createIntelligenceHandlers } from "./intelligence-handlers.mjs";
+import { createCollectionIngestionService, createWorkerWorkspaceResolver } from "./ingest-collection.mjs";
 import { createResearchHandlers } from "./research-handlers.mjs";
 
 const ACCOUNT_CSS = readFileSync(fileURLToPath(new URL("./account.css", import.meta.url)), "utf8");
@@ -87,6 +89,20 @@ export function createCasefileAuthServer({
   const resolveWorkspaceRequest = createAuth0WorkspaceResolver({ pool });
   const researchRepository = createResearchRepository({ adapter: createPostgresResearchAdapter({ pool }) });
   const intelligenceRepository = createIntelligenceRepository({ adapter: createPostgresIntelligenceAdapter({ pool }) });
+  const collectionIngestionSecret = env.CASEFILE_COLLECTION_INGESTION_SECRET;
+  const collectionActorId = env.CASEFILE_COLLECTION_ACTOR_ID;
+  if (Boolean(collectionIngestionSecret) !== Boolean(collectionActorId)) {
+    throw new Error("Collection ingestion secret and worker actor must be configured together");
+  }
+  if (collectionIngestionSecret && collectionIngestionSecret.length < 64) {
+    throw new Error("Collection ingestion secret must contain at least 64 characters");
+  }
+  const collectionIngestion = collectionIngestionSecret
+    ? createCollectionIngestionService({
+      repository: intelligenceRepository,
+      resolveWorkspaceRequest: createWorkerWorkspaceResolver({ pool, actorId: collectionActorId }),
+    })
+    : null;
   const sessionStore = createPostgresAuthSessionStore({
     pool,
     encryptionKey,
@@ -105,6 +121,7 @@ export function createCasefileAuthServer({
   const workspaceReadRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
   const workspaceWriteRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
   const healthRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
+  const collectionIngestRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 4, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
   const workbenchPageRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
   const workbenchAssetRateLimit = rateLimit({ windowMs: 60 * 1000, limit: 180, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too_many_requests" } });
   app.disable("x-powered-by");
@@ -223,6 +240,44 @@ export function createCasefileAuthServer({
   }, researchHandlers.create);
   app.get("/api/workspaces/:workspaceId/investigations/:investigationId", workspaceReadRateLimit, researchHandlers.get);
   app.get("/api/workspaces/:workspaceId/investigations/:investigationId/intelligence", workspaceReadRateLimit, intelligenceHandlers.get);
+  app.post("/internal/collections/ingest", collectionIngestRateLimit, (req, res, next) => {
+    if (!collectionIngestion || !collectionIngestionSecret) {
+      return res.set("cache-control", "no-store").status(404).json({ error: "not_found" });
+    }
+    const authorization = req.get("authorization") ?? "";
+    const supplied = authorization.startsWith("Bearer ")
+      ? Buffer.from(authorization.slice(7), "utf8") : Buffer.alloc(0);
+    const expected = Buffer.from(collectionIngestionSecret, "utf8");
+    if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+      return res.set("cache-control", "no-store").status(401).json({ error: "unauthorized" });
+    }
+    if (!req.is("application/json")) {
+      return res.set("cache-control", "no-store").status(415).json({ error: "json_required" });
+    }
+    return express.json({ limit: "26mb", strict: true })(req, res, next);
+  }, async (req, res) => {
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body)
+      || Object.keys(body).some((key) => !["workspaceId", "investigationId", "snapshot"].includes(key))
+      || !Object.hasOwn(body, "workspaceId") || !Object.hasOwn(body, "investigationId")
+      || !Object.hasOwn(body, "snapshot")) {
+      return res.set("cache-control", "no-store").status(400).json({ error: "invalid_collection_request" });
+    }
+    try {
+      const data = await collectionIngestion({
+        workspaceId: body.workspaceId,
+        investigationId: body.investigationId,
+        snapshot: body.snapshot,
+      });
+      return res.set("cache-control", "private, no-store").status(201).json({ data });
+    } catch (error) {
+      const status = error?.code === "FORBIDDEN" ? 403
+        : error?.code === "INVALID_SCOPE" || error instanceof TypeError ? 400 : 503;
+      const code = status === 403 ? "forbidden"
+        : status === 400 ? "invalid_collection_snapshot" : "collection_ingestion_unavailable";
+      return res.set("cache-control", "no-store").status(status).json({ error: code });
+    }
+  });
   app.post("/api/workspaces/:workspaceId/investigations/:investigationId/intelligence/decisions", workspaceWriteRateLimit, (req, res, next) => {
     if (req.get("origin") !== appBaseUrl.origin) return res.status(403).set("cache-control", "no-store").json({ error: "origin_rejected" });
     if (!req.is("application/json")) return res.status(415).set("cache-control", "no-store").json({ error: "json_required" });
