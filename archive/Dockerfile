@@ -13,6 +13,9 @@ RUN npm --prefix archive run build
 
 FROM nginx:1.30.9-alpine
 
+# Apply current Alpine security fixes to the final nginx runtime layer.
+RUN apk upgrade --no-cache
+
 COPY archive/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=101:101 --from=build /workspace/archive/dist/ /usr/share/nginx/html/
 
