@@ -4,7 +4,7 @@ import { createCasefileAuthServer } from "./app.mjs";
 
 const appBaseUrl = "https://workbench.casefile.example";
 
-function fakePool() {
+function fakePool({ workspaces = [] } = {}) {
   const calls = [];
   return {
     calls,
@@ -25,7 +25,9 @@ function fakePool() {
           if (sql.startsWith("SELECT mapping.user_id, users.disabled_at")) {
             return { rows: [{ user_id: "8d7d2c9c-8b91-4a7a-8d2c-7e4d9c2a1234", disabled_at: null }] };
           }
-          if (sql.startsWith("SELECT workspace.id")) return { rows: [] };
+          if (sql.startsWith("SELECT workspace.id")) return { rows: workspaces };
+          if (sql.startsWith("SELECT workspace_id, user_id, role, status")) return { rows: workspaces.filter((workspace) => workspace.id === values[0]).map((workspace) => ({ workspace_id: workspace.id, user_id: values[1], role: workspace.role, status: "active" })) };
+          if (sql.startsWith("SELECT id, name, kind, created_at FROM casefile_workspaces")) return { rows: workspaces.filter((workspace) => workspace.id === values[0]) };
           if (sql.startsWith("INSERT INTO casefile_workspaces")) return { rows: [{ id: values[0], name: values[1], kind: "individual", created_at: new Date("2026-12-28T12:00:00.000Z") }] };
           if (sql.startsWith("INSERT INTO casefile_workspace_memberships") || sql.startsWith("INSERT INTO casefile_audit_events")) return { rows: [] };
           throw new Error("Unexpected client query: " + sql);
@@ -37,10 +39,10 @@ function fakePool() {
   };
 }
 
-function createHarness() {
+function createHarness({ authenticated = true, workspaces = [] } = {}) {
   let config;
   let loginOptions;
-  const pool = fakePool();
+  const pool = fakePool({ workspaces });
   const { app } = createCasefileAuthServer({
     env: {
       APP_BASE_URL: appBaseUrl,
@@ -60,7 +62,7 @@ function createHarness() {
         req.auth0 = {
           client: {
             async getSession() {
-              return { user: { sub: "github|123", name: "Researcher", email: "r@example.org", email_verified: true } };
+              return authenticated ? { user: { sub: "github|123", name: "Researcher", email: "r@example.org", email_verified: true } } : null;
             },
             async startInteractiveLogin(options) {
               loginOptions = options;
