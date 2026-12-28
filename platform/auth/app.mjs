@@ -1,4 +1,7 @@
 import express from "express";
+import { rateLimit } from "express-rate-limit";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { createAuth0 } from "@auth0/auth0-express";
 import { Pool } from "pg";
 import { createIdentityProviderCatalogue } from "../security/identity-providers.mjs";
@@ -6,6 +9,8 @@ import { createPostgresAuthSessionStore } from "./postgres-session-store.mjs";
 import { createAuthHandlers } from "./auth-handlers.mjs";
 import { createPrivateWorkspace, getWorkspaceSummary, listUserWorkspaces } from "./workspace-service.mjs";
 import { createAuth0WorkspaceResolver } from "./workspace-identity-resolver.mjs";
+
+const ACCOUNT_CSS = readFileSync(fileURLToPath(new URL("./account.css", import.meta.url)), "utf8");
 
 function required(env, key, minimumLength = 1) {
   const value = env[key];
@@ -119,10 +124,10 @@ export function createCasefileAuthServer({
     res.sendFile(new URL("./account.css", import.meta.url).pathname);
   });
   app.get("/account", handlers.account);
-  app.get("/auth/start/:method", handlers.startLogin);
-  app.post("/auth/logout", handlers.logout);
-  app.get("/api/session", handlers.session);
-  app.get("/api/workspaces/:workspaceId", async (req, res) => {
+  app.get("/auth/start/:method", authRateLimit, handlers.startLogin);
+  app.post("/auth/logout", authRateLimit, handlers.logout);
+  app.get("/api/session", accountReadRateLimit, handlers.session);
+  app.get("/api/workspaces/:workspaceId", workspaceReadRateLimit, async (req, res) => {
     try {
       const result = await getWorkspaceSummary({
         request: req,
@@ -136,7 +141,7 @@ export function createCasefileAuthServer({
       return res.set("cache-control", "no-store").status(503).json({ error: "workspace_service_unavailable" });
     }
   });
-  app.get("/api/workspaces", async (req, res) => {
+  app.get("/api/workspaces", workspaceReadRateLimit, async (req, res) => {
     try {
       const workspaces = await listUserWorkspaces({ request: req, pool });
       return res.set("cache-control", "private, no-store").status(200).json({ data: workspaces });
@@ -145,7 +150,7 @@ export function createCasefileAuthServer({
       return res.set("cache-control", "no-store").status(status).json({ error: status === 401 ? "unauthenticated" : "workspace_service_unavailable" });
     }
   });
-  app.post("/api/workspaces", express.urlencoded({ extended: false, limit: "2kb" }), express.json({ limit: "2kb", strict: true }), async (req, res) => {
+  app.post("/api/workspaces", workspaceWriteRateLimit, express.urlencoded({ extended: false, limit: "2kb" }), express.json({ limit: "2kb", strict: true }), async (req, res) => {
     if (req.get("origin") !== appBaseUrl.origin) return res.status(403).send("Request origin rejected.");
     if (!req.is("application/json") && !req.is("application/x-www-form-urlencoded")) return res.status(415).send("A supported request content type is required.");
     const body = req.body;
