@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createCasefileAuthServer } from "./app.mjs";
+
+const appBaseUrl = "https://workbench.casefile.example";
+
+function fakePool() {
+  return {
+    async query(sql) {
+      if (sql === "SELECT 1") return { rows: [{ "?column?": 1 }] };
+      throw new Error("Unexpected query");
+    },
+    async connect() { throw new Error("No session write expected"); },
+    async end() {},
+  };
+}
+
+function createHarness() {
+  let config;
+  let loginOptions;
+  const pool = fakePool();
+  const { app } = createCasefileAuthServer({
+    env: {
+      APP_BASE_URL: appBaseUrl,
+      AUTH0_DOMAIN: "casefile.example.auth0.com",
+      AUTH0_CLIENT_ID: "public-client-id",
+      AUTH0_CLIENT_SECRET: "private-client-secret",
+      AUTH0_SESSION_SECRET: "a".repeat(64),
+      CASEFILE_SESSION_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+      DATABASE_URL: "postgresql://private.invalid/casefile",
+      AUTH0_ENABLED_CONNECTIONS: "github,google-oauth2,facebook,Username-Password-Authentication",
+    },
+    PoolClass: class { constructor() { return pool; } },
+    createAuth0Middleware(options) {
+      config = options;
+      return (req, res, next) => {
+        req.auth0 = {
+          client: {
+            async getSession() {
+              return { user: { sub: "github|123", name: "Researcher", email: "r@example.org", email_verified: true } };
+            },
+            async startInteractiveLogin(options) {
+              loginOptions = options;
+              return new URL("https://casefile.example.auth0.com/authorize?state=opaque");
+            },
+            async completeInteractiveLogin() {},
+            async logout(options) {
+              return new URL("https://casefile.example.auth0.com/v2/logout?returnTo=" + encodeURIComponent(options.returnTo));
+            },
+          },
+        };
+        next();
+      };
+    },
+  });
+  return { app, pool, getConfig: () => config, getLoginOptions: () => loginOptions };
+}
+
+async function withServer(app, operation) {
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  const address = server.address();
+  try {
+    return await operation("http://127.0.0.1:" + address.port);
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+}
+
+test("runtime configures stateful Auth0 sessions and secure cookie policy", () => {
+  const harness = createHarness();
+  const config = harness.getConfig();
+  assert.equal(config.mountRoutes, false);
+  assert.equal(config.domain, "casefile.example.auth0.com");
+  assert.equal(config.sessionStore && typeof config.sessionStore.get, "function");
+  assert.equal(config.sessionStore && typeof config.sessionStore.set, "function");
+  assert.equal(config.sessionStore && typeof config.sessionStore.delete, "function");
+  assert.equal(config.sessionStore && typeof config.sessionStore.deleteByLogoutToken, "function");
+  assert.equal(config.session.cookieOptions.httpOnly, true);
+  assert.equal(config.session.cookieOptions.secure, true);
+  assert.equal(config.session.cookieOptions.sameSite, "lax");
+});
+
+test("private account screen, login redirect, profile and logout are mounted", async () => {
+  const harness = createHarness();
+  await withServer(harness.app, async (origin) => {
+    const account = await fetch(origin + "/account?mode=signup");
+    const html = await account.text();
+    assert.equal(account.status, 200);
+    assert.match(html, /Create your account/);
+    assert.match(html, /Researcher/);
+    assert.match(html, /Sign out/);
+    assert.match(account.headers.get("cache-control"), /no-store/);
+
+    const login = await fetch(origin + "/auth/start/github?mode=signup", { redirect: "manual" });
+    assert.equal(login.status, 303);
+    assert.match(login.headers.get("location"), /casefile\.example\.auth0\.com/);
+    assert.equal(harness.getLoginOptions().authorizationParams.connection, "github");
+    assert.equal(harness.getLoginOptions().authorizationParams.screen_hint, "signup");
+
+    const profile = await fetch(origin + "/api/session");
+    const profileBody = await profile.json();
+    assert.equal(profile.status, 200);
+    assert.equal(profileBody.data.emailVerified, true);
+    assert.doesNotMatch(JSON.stringify(profileBody), /accessToken|refreshToken|clientSecret/);
+
+    const logout = await fetch(origin + "/auth/logout", {
+      method: "POST",
+      headers: { origin, "content-type": "application/x-www-form-urlencoded" },
+      body: "",
+      redirect: "manual",
+    });
+    assert.equal(logout.status, 303);
+  });
+});
+
+test("health endpoint reports database connectivity without exposing configuration", async () => {
+  const harness = createHarness();
+  await withServer(harness.app, async (origin) => {
+    const response = await fetch(origin + "/health");
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { status: "ok" });
+    assert.match(response.headers.get("cache-control"), /no-store/);
+  });
+});
+
+test("rejects insecure non-local origins and incomplete production configuration", () => {
+  assert.throws(() => createCasefileAuthServer({
+    env: {
+      APP_BASE_URL: "http://workbench.casefile.example",
+      AUTH0_DOMAIN: "casefile.example.auth0.com",
+      AUTH0_CLIENT_ID: "client",
+      AUTH0_CLIENT_SECRET: "secret",
+      AUTH0_SESSION_SECRET: "a".repeat(64),
+      CASEFILE_SESSION_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
+      DATABASE_URL: "postgresql://private.invalid/casefile",
+    },
+    PoolClass: class {},
+    createAuth0Middleware: () => (req, res, next) => next(),
+  }), /HTTPS/);
+  assert.throws(() => createCasefileAuthServer({
+    env: { APP_BASE_URL: appBaseUrl },
+    PoolClass: class {},
+    createAuth0Middleware: () => (req, res, next) => next(),
+  }), /AUTH0_DOMAIN/);
+});
