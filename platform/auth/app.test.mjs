@@ -111,6 +111,34 @@ test("runtime configures stateful Auth0 sessions and secure cookie policy", () =
   assert.equal(config.sessionConfiguration.cookie.name, "casefile_session");
 });
 
+test("private workbench redirects unauthenticated users and users without membership", async () => {
+  const anonymous = createHarness({ authenticated: false });
+  await withServer(anonymous.app, async (origin) => {
+    const response = await fetch(origin + "/", { redirect: "manual" });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), "/account?mode=login&returnTo=%2F");
+  });
+  const noMembership = createHarness();
+  await withServer(noMembership.app, async (origin) => {
+    const response = await fetch(origin + "/", { redirect: "manual" });
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), "/account?notice=workspace-required");
+  });
+});
+
+test("private workbench is served only after exact workspace membership is verified", async () => {
+  const workspaceId = "8d7d2c9c-8b91-4a7a-8d2c-7e4d9c2a1234";
+  const harness = createHarness({ workspaces: [{ id: workspaceId, name: "Authorized Research", kind: "individual", role: "owner", created_at: new Date("2026-12-28T12:00:00.000Z") }] });
+  await withServer(harness.app, async (origin) => {
+    const page = await fetch(origin + "/?workspaceId=" + workspaceId);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get("content-security-policy"), /default-src .self./);
+    assert.match(await page.text(), /AUTHENTICATED WORKSPACE/);
+    const script = await fetch(origin + "/app.js");
+    assert.equal(script.status, 200);
+    assert.match(await script.text(), /loadAuthenticatedWorkspaceContext/);
+  });
+});
 test("private account screen, login redirect, profile and logout are mounted", async () => {
   const harness = createHarness();
   await withServer(harness.app, async (origin) => {
