@@ -114,6 +114,7 @@ export function createIntelligenceRepository({ adapter } = {}) {
       const current = await adapter.load({
         workspaceId: scope.workspaceId,
         investigationId: scope.investigationId,
+        actorId: scope.actorId,
       });
       if (current === null) throw failure("RESOURCE_NOT_FOUND", "Intelligence inbox was not found");
       validateStoredState(current, scope);
