@@ -100,6 +100,39 @@ ChatGPT remains unavailable in this runtime. It requires a separately
 implemented OpenID Connect client and OpenAI partner approval; it must not be
 routed through an Auth0 social connection.
 
+
+## Workspace invitation lifecycle
+
+Migration 006 adds a private invitation table with forced row-level security.
+Invitation tokens are 256-bit random bearer secrets; only SHA-256 token digests
+are stored. Invitee email addresses are normalized and stored only as keyed
+HMAC-SHA-256 digests using `CASEFILE_INVITATION_EMAIL_PEPPER`. The pepper must
+be at least 32 bytes of independent random secret material and live in the
+private runtime secret manager.
+
+Only an active owner or administrator can create an invitation, and the
+existing role-assignment policy prevents an invitation from granting ownership.
+An invitation expires after 72 hours. Acceptance requires an authenticated
+CASEFILE internal identity and an Auth0 `email_verified=true` claim whose
+normalized email matches the invitation digest. Matching email addresses do
+not merge identities or provide workspace access on their own.
+
+A restricted SECURITY DEFINER database function validates the transaction-local
+actor, one-time token digest, email digest and expiry, then atomically creates
+the active membership, consumes the invitation and appends the audit event.
+A replay, wrong email, expired token or existing membership is rejected.
+The invitation URL is never returned to the browser when an invitation is
+created; only the configured delivery adapter receives it. Delivery failures
+mark the invitation unusable and do not create a membership.
+
+The application factory accepts a trusted `deliverWorkspaceInvitation`
+adapter. The invitation routes remain unavailable unless that adapter and
+`CASEFILE_INVITATION_EMAIL_PEPPER` are configured. This repository does not
+pretend that email delivery is live: production activation requires choosing
+and configuring a delivery provider, testing its domain authentication and
+bounce handling, and supplying the adapter from the private deployment host.
+The delivery adapter must not log invitation URLs or bearer tokens.
+
 ## Stateful session security
 
 The Auth0 SDK is configured with a stateful PostgreSQL session adapter, its
@@ -122,7 +155,7 @@ only these privileges:
 - `casefile_user_identities`: SELECT, INSERT and UPDATE.
 - `casefile_auth_sessions`: SELECT, INSERT, UPDATE and DELETE.
 - `casefile_identity_link_attempts`: SELECT, INSERT and UPDATE.
-- `casefile_identity_link_events`: INSERT only.
+- `casefile_identity_link_events`: INSERT only.\n- `casefile_workspace_invitations`: SELECT, INSERT and UPDATE for workspace owners/administrators only.\n- EXECUTE on `casefile_accept_workspace_invitation(char(64), char(64), uuid, text)`; the function checks the trusted actor, one-time token digest, verified-email digest and expiry before inserting the invited membership and audit event.
 - `casefile_workspace_memberships`: SELECT and INSERT for explicit owner membership.
 - `casefile_workspaces`: SELECT and INSERT for explicit individual-workspace creation.
 - `casefile_audit_events`: INSERT only for the workspace-creation audit event.
@@ -133,7 +166,7 @@ only these privileges:
   secondary account's workspace membership/ownership.
 
 Do not expose these tables through PostgREST or any browser-facing database
-credential. Migrations 004 and 005 revoke PUBLIC access; deployment must explicitly
+credential. Migrations 004 through 006 revoke PUBLIC access; deployment must explicitly
 grant the dedicated runtime role. Keep the role non-owner and without
 BYPASSRLS.
 
@@ -146,7 +179,7 @@ BYPASSRLS.
 - `POST /auth/logout`: same-origin logout.
 - `POST /api/account/links`: begin a second-provider proof ceremony.
 - `GET /auth/link/secondary-complete`: record the secondary proof and end that session.
-- `POST /api/account/links/:attemptId/confirm`: confirm after fresh primary authentication.
+- `POST /api/account/links/:attemptId/confirm`: confirm after fresh primary authentication.\n- `POST /api/workspaces/:workspaceId/invitations`: owner/administrator invitation creation with a non-owner role.\n- `GET /invite/accept`: no-store invitation confirmation page.\n- `POST /api/workspace-invitations/accept`: accept with a verified matching email and a one-time bearer token.
 - `GET /api/session`: minimal profile claims only; no tokens.
 - `GET /api/workspaces`: active memberships for the verified internal user only.
 - `POST /api/workspaces`: explicit creation of a private individual workspace,
@@ -166,7 +199,7 @@ connection names and external redirect URLs are rejected.
 This PR adds the runtime code and schema, not an active production deployment.
 Before enabling it:
 
-1. Apply migrations 004 and 005 to the private PostgreSQL database.
+1. Apply migrations 004, 005 and 006 to the private PostgreSQL database.
 2. Grant the private runtime role the minimum required database privileges.
 3. Create the Auth0 Regular Web Application and configure exact callbacks.
 4. Store all secrets in the deployment secret manager.
