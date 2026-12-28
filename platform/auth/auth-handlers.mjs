@@ -43,7 +43,9 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool } = {}) {
           ? "authenticated"
           : req.query.notice === "provider-unavailable"
             ? "provider-unavailable"
-            : "";
+            : req.query.notice === "workspace-created"
+              ? "workspace-created"
+              : "";
       res.set({
         "cache-control": "private, no-store, max-age=0",
         "content-type": "text/html; charset=utf-8",
