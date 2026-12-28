@@ -139,7 +139,8 @@ BYPASSRLS.
 - `GET /api/workspaces/:workspaceId`: returns minimal workspace metadata only
   after the server-side membership and `workspace.read` policy succeeds.
 - `POST /auth/backchannel-logout`: Auth0 SDK route for verified provider logout events.
-- `GET /health`: database connectivity probe.
+- `GET /health`: rate-limited process liveness probe.
+- `GET /ready`: rate-limited PostgreSQL readiness probe.
 
 The account UI does not collect or transmit passwords. Login and signup
 connections are selected from the server-generated allowlist. Arbitrary
