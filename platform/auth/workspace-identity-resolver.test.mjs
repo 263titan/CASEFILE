@@ -82,6 +82,17 @@ test("denies missing membership and unknown subjects without granting access", a
   assert.equal(result.error, "forbidden");
 });
 
+test("denies disabled internal identities as unauthenticated", async () => {
+  const pool = fakePool({ identityRows: [{ user_id: userId, disabled_at: new Date() }] });
+  const resolver = createAuth0WorkspaceResolver({ pool });
+  const result = await resolver({
+    request: { auth0: { client: { getSession: async () => ({ user: { sub: "github|disabled" } }) } } },
+    workspaceId,
+    action: "workspace.read",
+  });
+  assert.equal(result.error, "unauthenticated");
+});
+
 test("rejects ambiguous identity mappings instead of selecting one", async () => {
   const pool = fakePool({ identityRows: [{ user_id: userId }, { user_id: userId }] });
   const resolver = createAuth0WorkspaceResolver({ pool });
