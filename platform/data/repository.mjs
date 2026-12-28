@@ -177,6 +177,30 @@ export function createResearchRepository({ adapter } = {}) {
       return Object.freeze({ items, nextCursor: page.nextCursor ?? null });
     },
 
+    async listInvestigations({ context, limit = 50, cursor = null } = {}) {
+      const scope = contextFor(context, "investigation.read");
+      if (typeof adapter.listInvestigations !== "function") {
+        throw fail("UNSUPPORTED_ADAPTER_OPERATION", "Repository adapter does not support workspace investigation listing");
+      }
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+        throw fail("INVALID_LIMIT", "limit must be an integer between 1 and 100");
+      }
+      const page = await adapter.listInvestigations({
+        workspaceId: scope.workspaceId, limit, cursor, actorId: scope.actorId,
+      });
+      if (!page || !Array.isArray(page.items)) {
+        throw fail("INVALID_ADAPTER_RESPONSE", "Repository adapter returned an invalid investigation page");
+      }
+      const items = page.items.map((record) => {
+        if (!record || record.workspaceId !== scope.workspaceId || record.type !== "investigation"
+          || record.investigationId !== record.id) {
+          throw fail("INVALID_ADAPTER_RESPONSE", "Repository adapter returned an investigation outside the requested workspace");
+        }
+        assertResearchRecord(record);
+        return clone(record);
+      });
+      return Object.freeze({ items, nextCursor: page.nextCursor ?? null });
+    },
     async update({ context, investigationId, id, type, expectedRevision, patch } = {}) {
       if (!ACTIONS[type]) throw fail("INVALID_RECORD_TYPE", "Unsupported research record type");
       const scope = contextFor(context, ACTIONS[type].update);
