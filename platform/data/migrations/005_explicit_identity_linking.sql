@@ -35,9 +35,6 @@ CREATE INDEX casefile_identity_link_attempts_expiry
   ON casefile_identity_link_attempts (expires_at)
   WHERE status IN ('pending_secondary', 'pending_primary_confirmation');
 
-CREATE UNIQUE INDEX casefile_identity_link_events_attempt
-  ON casefile_identity_link_events (attempt_id);
-
 CREATE TABLE casefile_identity_link_events (
   id uuid PRIMARY KEY,
   attempt_id uuid NOT NULL REFERENCES casefile_identity_link_attempts(id),
@@ -52,9 +49,10 @@ CREATE TABLE casefile_identity_link_events (
   metadata jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(metadata) = 'object')
 );
 
+CREATE UNIQUE INDEX casefile_identity_link_events_attempt
+  ON casefile_identity_link_events (attempt_id);
+
 REVOKE ALL ON casefile_identity_link_attempts FROM PUBLIC;
 REVOKE ALL ON casefile_identity_link_events FROM PUBLIC;
-REVOKE ALL ON SEQUENCE casefile_identity_link_attempts_id_seq FROM PUBLIC;
-REVOKE ALL ON SEQUENCE casefile_identity_link_events_id_seq FROM PUBLIC;
 
 COMMIT;
