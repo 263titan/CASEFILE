@@ -104,6 +104,14 @@ async function appendReviewAudit(client, event, workspaceId, investigationId, ac
 
 function stableItem(item) {
   const { collectedAt: _collectedAt, crawl: _crawl, ...substantive } = item;
+  if (substantive.provenance && typeof substantive.provenance === "object") {
+    const {
+      catalogueVersion: _catalogueVersion,
+      catalogueReleasedAt: _catalogueReleasedAt,
+      ...stableProvenance
+    } = substantive.provenance;
+    substantive.provenance = stableProvenance;
+  }
   return JSON.stringify(substantive);
 }
 
