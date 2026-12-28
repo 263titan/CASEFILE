@@ -21,7 +21,9 @@ Use these statuses: **Open**, **In progress**, **Fixed — awaiting verification
 
 ## Automated coverage
 
-The archive browser suite at `archive/tests/accessibility/archive.spec.mjs` adds axe-core WCAG 2.2 AA scans, keyboard/focus checks, accessible-name and live-region checks, and viewport/text-enlargement reflow checks. Passing automation does not prove full WCAG conformance: screen-reader usability, meaningful focus order, cognitive accessibility and complex interactive visualisations still require human testing.
+The archive browser suite at `archive/tests/accessibility/archive.spec.mjs` adds axe-core WCAG 2.2 AA scans, keyboard/focus checks, accessible-name and live-region checks, and viewport/text-enlargement reflow checks.
+
+Passing automation does not prove full WCAG conformance. Screen-reader usability, meaningful focus order, cognitive accessibility and complex interactive visualisations still require human testing.
 
 ## Manual test record
 
