@@ -187,7 +187,7 @@ export function renderAccountPage({
       ${noticeText ? `<p class="notice" role="status">${escapeHtml(noticeText)}</p>` : ""}
       ${pendingLinkNote}
       ${signedIn
-        ? `<div class="signed-in"><span class="signed-in-dot"></span><div><strong>Signed in</strong><small>${escapeHtml(userLabel)}</small></div><form method="post" action="/auth/logout"><button type="submit">Sign out</button></form></div>${workspacePanel}${safeReturnTo ? `<p><a href="/invitations/accept">Continue to your workspace invitation</a></p>` : ""}${linkingPanel}`
+        ? `<div class="signed-in"><span class="signed-in-dot"></span><div><strong>Signed in</strong><small>${escapeHtml(userLabel)}</small></div><form method="post" action="/auth/logout"><button type="submit">Sign out</button></form></div>${workspacePanel}${safeReturnTo === "/invitations/accept" ? `<p><a href="/invitations/accept">Continue to your workspace invitation</a></p>` : ""}${linkingPanel}`
         : `<div class="method-list">${buttons}</div><p class="recovery">Forgot your password? Use the recovery link on the secure hosted sign-in page.</p>`}
       <div class="security-note"><span aria-hidden="true">◈</span><p><strong>Identity is not workspace permission.</strong> Signing in never grants access to an existing investigation. Workspace membership and roles are checked independently on every private request.</p></div>
     </section>
