@@ -207,10 +207,13 @@ async function createInvestigationRecord(type, body, form, dialog, feedback) {
     }
     const payload = await response.json();
     if (!response.ok || !payload.data) throw new Error(payload.error || "research_record_create_failed");
-    researchRecords[type] = [payload.data, ...researchRecords[type]];
-    renderResearchRecordList(type);
+    researchControllers[type]?.abort();
+    researchLoading[type] = false;
+    researchRecords[type] = [];
+    researchCursors[type] = null;
     form.reset();
     dialog.close();
+    await loadResearchRecords(type);
   } catch (error) {
     feedback.textContent = error.message === "forbidden"
       ? "Your workspace role does not permit this action."
