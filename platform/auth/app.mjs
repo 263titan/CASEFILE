@@ -129,7 +129,9 @@ export function createCasefileAuthServer({
     },
   }));
 
-  const handlers = createAuthHandlers({ catalogue, appBaseUrl: appBaseUrl.origin, pool });
+  const accountLinkingService = createAccountLinkingService({ pool, catalogue });
+  const handlers = createAuthHandlers({ catalogue, appBaseUrl: appBaseUrl.origin, pool, accountLinkingService });
+  const linkingHandlers = createAccountLinkingHandlers({ service: accountLinkingService, appBaseUrl: appBaseUrl.origin });
   app.get("/", (_req, res) => res.redirect(303, "/account"));
   app.get("/account.css", (_req, res) => {
     res.set({ "cache-control": "public, max-age=300", "content-type": "text/css; charset=utf-8" });
