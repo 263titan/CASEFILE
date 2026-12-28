@@ -82,7 +82,7 @@ test("editor may submit review and request publication but cannot approve or rel
   for (const action of ["review.submit", "publication.request", "investigation.update"]) {
     assert.equal(authorizeWorkspaceAction({ actor, membership: editor, workspaceId: workspaceA, action }).allowed, true);
   }
-  for (const action of ["review.decide", "publication.release", "membership.invite"]) {
+  for (const action of ["review.decide", "intelligence.ingest", "publication.release", "membership.invite"]) {
     assert.equal(authorizeWorkspaceAction({ actor, membership: editor, workspaceId: workspaceA, action }).allowed, false);
   }
 });
