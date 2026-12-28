@@ -16,6 +16,9 @@ import { createPrivateWorkspace, getWorkspaceSummary, listUserWorkspaces } from 
 import { createAuth0WorkspaceResolver } from "./workspace-identity-resolver.mjs";
 import { createPostgresResearchAdapter } from "../data/postgres-adapter.mjs";
 import { createResearchRepository } from "../data/repository.mjs";
+import { createPostgresIntelligenceAdapter } from "../data/postgres-intelligence-adapter.mjs";
+import { createIntelligenceRepository } from "../intelligence/repository.mjs";
+import { createIntelligenceHandlers } from "./intelligence-handlers.mjs";
 import { createResearchHandlers } from "./research-handlers.mjs";
 
 const ACCOUNT_CSS = readFileSync(fileURLToPath(new URL("./account.css", import.meta.url)), "utf8");
@@ -83,6 +86,7 @@ export function createCasefileAuthServer({
   });
   const resolveWorkspaceRequest = createAuth0WorkspaceResolver({ pool });
   const researchRepository = createResearchRepository({ adapter: createPostgresResearchAdapter({ pool }) });
+  const intelligenceRepository = createIntelligenceRepository({ adapter: createPostgresIntelligenceAdapter({ pool }) });
   const sessionStore = createPostgresAuthSessionStore({
     pool,
     encryptionKey,
@@ -154,6 +158,7 @@ export function createCasefileAuthServer({
   });
   const linkingHandlers = createAccountLinkingHandlers({ service: accountLinkingService, appBaseUrl: appBaseUrl.origin });
   const researchHandlers = createResearchHandlers({ repository: researchRepository, resolveWorkspaceRequest });
+  const intelligenceHandlers = createIntelligenceHandlers({ repository: intelligenceRepository, resolveWorkspaceRequest });
   const invitationHandlers = createWorkspaceInvitationHandlers({
     service: workspaceInvitationService,
     appBaseUrl: appBaseUrl.origin,
@@ -217,6 +222,12 @@ export function createCasefileAuthServer({
     return express.json({ limit: "8kb", strict: true })(req, res, next);
   }, researchHandlers.create);
   app.get("/api/workspaces/:workspaceId/investigations/:investigationId", workspaceReadRateLimit, researchHandlers.get);
+  app.get("/api/workspaces/:workspaceId/investigations/:investigationId/intelligence", workspaceReadRateLimit, intelligenceHandlers.get);
+  app.post("/api/workspaces/:workspaceId/investigations/:investigationId/intelligence/decisions", workspaceWriteRateLimit, (req, res, next) => {
+    if (req.get("origin") !== appBaseUrl.origin) return res.status(403).set("cache-control", "no-store").json({ error: "origin_rejected" });
+    if (!req.is("application/json")) return res.status(415).set("cache-control", "no-store").json({ error: "json_required" });
+    return express.json({ limit: "8kb", strict: true })(req, res, next);
+  }, intelligenceHandlers.decide);
 
   app.get("/api/workspaces/:workspaceId", workspaceReadRateLimit, async (req, res) => {
     try {
@@ -280,5 +291,5 @@ export function createCasefileAuthServer({
     return res.status(503).send("The identity service could not complete this request. Please try again.");
   });
 
-  return Object.freeze({ app, pool, catalogue, sessionStore, resolveWorkspaceRequest, researchRepository, accountLinkingService, workspaceInvitationService });
+  return Object.freeze({ app, pool, catalogue, sessionStore, resolveWorkspaceRequest, researchRepository, intelligenceRepository, accountLinkingService, workspaceInvitationService });
 }

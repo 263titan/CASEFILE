@@ -33,6 +33,7 @@ document.querySelectorAll("[data-go]").forEach((button) => {
 });
 
 let activeWorkspaceId = null;
+let activeWorkspaceRole = null;
 let investigations = [];
 let nextInvestigationCursor = null;
 let loadingInvestigationPage = false;
@@ -281,6 +282,7 @@ newForm?.addEventListener("submit", async (event) => {
     if (!response.ok) throw new Error(payload.error || "investigation_create_failed");
     investigations = [payload.data, ...investigations];
     renderInvestigationTables();
+    populateIntelligenceInvestigations(payload.data.id);
     newForm.reset();
     dialog.close();
     showView("investigations");
@@ -299,54 +301,10 @@ document.querySelector("#help-button")?.addEventListener("click", () => {
 });
 
 
-// Fictional, read-only records for the intelligence inbox interface specimen.
-// Production data must arrive through an authenticated, workspace-scoped API.
-const intelligenceFixtures = [
-  {
-    id: "OSINT-DEMO-001",
-    title: "Regional public service reports suspected ransomware disruption",
-    publisher: "Illustrative security bulletin",
-    published: "22 DEC 2026 · 09:40 UTC",
-    summary: "A fictional public bulletin describes a service interruption attributed by the publisher to a ransomware incident. Independent corroboration is not supplied.",
-    topic: "ransomware",
-    status: "pending",
-    source: "Public reporting",
-    url: "https://example.org/fictional-ransomware-report",
-  },
-  {
-    id: "OSINT-DEMO-002",
-    title: "Government agency warns of credential-harvesting campaign",
-    publisher: "Illustrative national advisory",
-    published: "22 DEC 2026 · 08:15 UTC",
-    summary: "A fictional advisory describes phishing messages impersonating a public service. The report is retained as a lead, not a finding about a specific actor.",
-    topic: "phishing",
-    status: "pending",
-    source: "Public advisory",
-    url: "https://example.org/fictional-phishing-advisory",
-  },
-  {
-    id: "OSINT-DEMO-003",
-    title: "Organisation publishes notice concerning unauthorised data exposure",
-    publisher: "Illustrative incident notice",
-    published: "21 DEC 2026 · 16:20 UTC",
-    summary: "A fictional notice acknowledges an investigation into possible data exposure. Scope and cause remain unconfirmed in the notice.",
-    topic: "data-breach",
-    status: "accepted",
-    source: "Organisation notice",
-    url: "https://example.org/fictional-data-exposure-notice",
-  },
-  {
-    id: "OSINT-DEMO-004",
-    title: "Vendor documents a newly catalogued software vulnerability",
-    publisher: "Illustrative vulnerability catalogue",
-    published: "21 DEC 2026 · 11:05 UTC",
-    summary: "A fictional catalogue record describes a software vulnerability. Catalogue inclusion documents the published record; it does not establish exploitation in a particular incident.",
-    topic: "vulnerability",
-    status: "pending",
-    source: "Public catalogue",
-    url: "https://example.org/fictional-vulnerability-record",
-  },
-];
+// Persisted intelligence is always loaded through the authenticated workspace API.
+let intelligenceState = null;
+let intelligenceRevision = null;
+let activeIntelligenceInvestigationId = null;
 
 const intelligenceList = document.querySelector("#intelligence-items");
 const intelligenceSearch = document.querySelector("#intel-search");
@@ -354,23 +312,130 @@ const intelligenceStatus = document.querySelector("#intel-status");
 const intelligenceTopic = document.querySelector("#intel-topic");
 const intelligenceEmpty = document.querySelector("#intel-empty");
 const intelligenceCount = document.querySelector("#intel-result-count");
+const intelligenceInvestigation = document.querySelector("#intel-investigation");
+
+function formatIntelligenceDate(value) {
+  if (!value) return "Publication date unavailable";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Publication date unavailable";
+  return new Intl.DateTimeFormat("en-ZA", {
+    day: "2-digit", month: "short", year: "numeric", timeZone: "UTC",
+  }).format(date).toUpperCase();
+}
+
+function setIntelligenceEmpty(message) {
+  if (intelligenceList) intelligenceList.replaceChildren();
+  if (intelligenceEmpty) {
+    intelligenceEmpty.textContent = message;
+    intelligenceEmpty.hidden = false;
+  }
+  if (intelligenceCount) intelligenceCount.textContent = "0 ITEMS";
+}
+
+function populateIntelligenceInvestigations(selectedId = null) {
+  if (!intelligenceInvestigation) return;
+  intelligenceInvestigation.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Select an investigation";
+  intelligenceInvestigation.append(placeholder);
+  for (const record of investigations) {
+    const option = document.createElement("option");
+    option.value = record.id;
+    option.textContent = record.referenceCode + " · " + record.title;
+    intelligenceInvestigation.append(option);
+  }
+  const selected = selectedId && investigations.some((record) => record.id === selectedId)
+    ? selectedId : investigations[0]?.id ?? "";
+  intelligenceInvestigation.value = selected;
+  activeIntelligenceInvestigationId = selected || null;
+}
+
+function renderIntelligenceSources(sources) {
+  const watch = document.querySelector("#intel-source-watch");
+  const state = document.querySelector("#intel-source-state");
+  if (!watch || !state) return;
+  watch.replaceChildren();
+  if (!sources.length) {
+    state.textContent = "AWAITING COLLECTION";
+    const empty = document.createElement("p");
+    empty.className = "footnote";
+    empty.textContent = "No source health records are available for this investigation.";
+    watch.append(empty);
+    return;
+  }
+  const failures = sources.filter((source) => source.status !== "ok").length;
+  state.textContent = failures ? failures + " SOURCE(S) FAILED" : "COLLECTION RECORDED";
+  for (const source of sources) {
+    const row = document.createElement("div");
+    row.className = "source-watch-item";
+    const dot = document.createElement("span");
+    dot.className = "source-health-dot " + (source.status === "ok" ? "healthy" : "warning");
+    const details = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = source.sourceId;
+    const count = document.createElement("small");
+    count.textContent = String(source.itemCount) + " retained item(s)";
+    details.append(name, count);
+    const label = document.createElement("span");
+    label.className = "source-state " + (source.status === "ok" ? "healthy-text" : "warning-text");
+    label.textContent = source.status === "ok" ? "COLLECTED" : "FAILED";
+    row.append(dot, details, label);
+    watch.append(row);
+  }
+}
 
 function renderIntelligenceInbox() {
   if (!intelligenceList) return;
-  const query = intelligenceSearch.value.trim().toLocaleLowerCase("en-US");
-  const status = intelligenceStatus.value;
-  const topic = intelligenceTopic.value;
-  const matches = intelligenceFixtures.filter((item) => (
-    (status === "all" || item.status === status)
-    && (topic === "all" || item.topic === topic)
-    && [item.title, item.publisher, item.summary, item.topic, item.id]
-      .some((value) => value.toLocaleLowerCase("en-US").includes(query))
+  if (!intelligenceState) {
+    setIntelligenceEmpty(activeIntelligenceInvestigationId
+      ? "No collection snapshot has been ingested into this investigation yet."
+      : "Create an investigation or select one to load its persisted intelligence inbox.");
+    return;
+  }
+  const inbox = intelligenceState.data;
+  const query = intelligenceSearch?.value.trim().toLocaleLowerCase("en-US") ?? "";
+  const status = intelligenceStatus?.value ?? "all";
+  const topic = intelligenceTopic?.value ?? "all";
+  const matches = inbox.items.filter((item) => (
+    (status === "all" || item.reviewStatus === status)
+    && (topic === "all" || item.tags.includes(topic))
+    && [item.title, item.summary, item.sourceId, item.provenance.publisher, ...item.tags]
+      .some((value) => String(value ?? "").toLocaleLowerCase("en-US").includes(query))
   ));
+
+  if (intelligenceTopic) {
+    const selectedTopic = intelligenceTopic.value;
+    const topics = [...new Set(inbox.items.flatMap((item) => item.tags))].sort();
+    intelligenceTopic.replaceChildren();
+    const all = document.createElement("option");
+    all.value = "all";
+    all.textContent = "All topics";
+    intelligenceTopic.append(all);
+    for (const value of topics) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value.replaceAll("-", " ");
+      intelligenceTopic.append(option);
+    }
+    intelligenceTopic.value = topics.includes(selectedTopic) ? selectedTopic : "all";
+  }
+
+  const total = document.querySelector("#intel-total");
+  const pending = document.querySelector("#intel-pending");
+  const sourceCount = document.querySelector("#intel-sources");
+  const correlationCount = document.querySelector("#intel-correlations");
+  if (total) total.textContent = String(inbox.counts.total);
+  if (pending) pending.textContent = String(inbox.counts.pending);
+  if (sourceCount) sourceCount.textContent = String(inbox.counts.sources);
+  if (correlationCount) correlationCount.textContent = String(inbox.counts.correlationCandidates);
+  renderIntelligenceSources(inbox.sources);
+
   intelligenceList.replaceChildren();
-  matches.forEach((item) => {
+  for (const item of matches) {
     const article = document.createElement("article");
     article.className = "intelligence-item";
-    article.dataset.status = item.status;
+    article.dataset.status = item.reviewStatus;
 
     const meta = document.createElement("div");
     meta.className = "intelligence-item-meta";
@@ -378,47 +443,193 @@ function renderIntelligenceInbox() {
     identifier.className = "case-id";
     identifier.textContent = item.id;
     const review = document.createElement("span");
-    review.className = `review-pill ${item.status}`;
-    review.textContent = item.status === "accepted" ? "ACCEPTED AS LEAD" : "PENDING REVIEW";
+    review.className = "review-pill " + item.reviewStatus;
+    review.textContent = item.reviewStatus === "accepted" ? "ACCEPTED AS LEAD"
+      : item.reviewStatus === "dismissed" ? "DISMISSED"
+        : item.reviewStatus === "duplicate" ? "DUPLICATE" : "PENDING REVIEW";
     meta.append(identifier, review);
 
     const title = document.createElement("h3");
     title.textContent = item.title;
     const summary = document.createElement("p");
     summary.className = "intelligence-summary";
-    summary.textContent = item.summary;
-
+    summary.textContent = item.summary || "The source did not provide a summary.";
     const footer = document.createElement("div");
     footer.className = "intelligence-item-footer";
     const details = document.createElement("span");
-    details.textContent = `${item.publisher} · ${item.published} · ${item.topic.replace("-", " ")}`;
+    details.textContent = item.provenance.publisher + " · " + formatIntelligenceDate(item.publishedAt)
+      + " · " + item.tags.join(", ");
     const source = document.createElement("span");
     source.className = "intelligence-source-type";
-    source.textContent = item.source;
+    source.textContent = item.sourceId + " · " + item.assessment.toUpperCase();
     footer.append(details, source);
 
-    const link = document.createElement("a");
     const safeUrl = new URL(item.url);
-    if (safeUrl.protocol !== "https:") throw new TypeError("Intelligence source URL must use HTTPS");
+    if (safeUrl.protocol !== "https:" || safeUrl.username || safeUrl.password) {
+      throw new TypeError("Intelligence source URL must use credential-free HTTPS");
+    }
+    const link = document.createElement("a");
     link.href = safeUrl.href;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.textContent = "Open source ↗";
     link.className = "intelligence-source-link";
-
     article.append(meta, title, summary, footer, link);
+
+    if (item.reviewStatus === "pending" && activeWorkspaceRole === "reviewer") {
+      const rationale = document.createElement("textarea");
+      rationale.className = "intel-rationale";
+      rationale.maxLength = 4000;
+      rationale.rows = 2;
+      rationale.placeholder = "Record why this item should be accepted or dismissed…";
+      rationale.setAttribute("aria-label", "Analyst rationale for " + item.title);
+      const actions = document.createElement("div");
+      actions.className = "intelligence-item-footer";
+      for (const choice of [
+        { decision: "accept-as-lead", label: "Accept as lead" },
+        { decision: "dismiss", label: "Dismiss" },
+      ]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = choice.decision === "accept-as-lead" ? "primary-button" : "secondary-button";
+        button.textContent = choice.label;
+        button.addEventListener("click", () => submitIntelligenceDecision(item.id, choice.decision, rationale.value));
+        actions.append(button);
+      }
+      const duplicateTarget = document.createElement("select");
+      duplicateTarget.className = "intel-select";
+      duplicateTarget.setAttribute("aria-label", "Select the original item for duplicate review");
+      const noTarget = document.createElement("option");
+      noTarget.value = "";
+      noTarget.textContent = "Duplicate of…";
+      duplicateTarget.append(noTarget);
+      for (const candidate of inbox.items.filter((entry) => entry.id !== item.id)) {
+        const option = document.createElement("option");
+        option.value = candidate.id;
+        option.textContent = candidate.id;
+        duplicateTarget.append(option);
+      }
+      const duplicateButton = document.createElement("button");
+      duplicateButton.type = "button";
+      duplicateButton.className = "secondary-button";
+      duplicateButton.textContent = "Mark duplicate";
+      duplicateButton.addEventListener("click", () => submitIntelligenceDecision(
+        item.id, "mark-duplicate", rationale.value, duplicateTarget.value,
+      ));
+      actions.append(duplicateTarget, duplicateButton);
+      article.append(rationale, actions);
+    } else if (item.reviewStatus === "pending") {
+      const notice = document.createElement("p");
+      notice.className = "intelligence-summary";
+      notice.textContent = "Read-only view. An active reviewer membership is required to record a decision.";
+      article.append(notice);
+    } else if (item.decision) {
+      const decision = document.createElement("p");
+      decision.className = "intelligence-summary";
+      decision.textContent = "Analyst decision · " + item.decision.analystId + " · " + item.decision.rationale;
+      article.append(decision);
+    }
     intelligenceList.append(article);
-  });
-  intelligenceEmpty.hidden = matches.length !== 0;
-  intelligenceCount.textContent = `${matches.length.toString().padStart(2, "0")} ITEMS`;
+  }
+  if (intelligenceEmpty) {
+    intelligenceEmpty.hidden = matches.length !== 0;
+    intelligenceEmpty.textContent = inbox.items.length
+      ? "No intelligence items match these filters."
+      : "The selected investigation has no persisted collection records yet.";
+  }
+  if (intelligenceCount) intelligenceCount.textContent = matches.length.toString().padStart(2, "0") + " ITEMS";
+}
+
+async function loadIntelligenceInbox(investigationId = activeIntelligenceInvestigationId) {
+  if (!investigationId || !activeWorkspaceId) {
+    intelligenceState = null;
+    intelligenceRevision = null;
+    renderIntelligenceInbox();
+    renderIntelligenceSources([]);
+    return;
+  }
+  activeIntelligenceInvestigationId = investigationId;
+  setIntelligenceEmpty("Loading persisted intelligence for this investigation…");
+  try {
+    const response = await fetch("/api/workspaces/" + encodeURIComponent(activeWorkspaceId)
+      + "/investigations/" + encodeURIComponent(investigationId) + "/intelligence", {
+      credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" },
+    });
+    if (response.status === 401) {
+      window.location.replace("/account?mode=login&returnTo=%2F");
+      return;
+    }
+    if (response.status === 404) {
+      intelligenceState = null;
+      intelligenceRevision = null;
+      renderIntelligenceInbox();
+      renderIntelligenceSources([]);
+      return;
+    }
+    if (!response.ok) throw new Error("Intelligence inbox unavailable");
+    const payload = await response.json();
+    if (!payload.data || !Array.isArray(payload.data.items) || !Number.isSafeInteger(payload.revision)) {
+      throw new Error("Invalid intelligence inbox response");
+    }
+    intelligenceState = payload;
+    intelligenceRevision = payload.revision;
+    renderIntelligenceInbox();
+  } catch {
+    intelligenceState = null;
+    intelligenceRevision = null;
+    setIntelligenceEmpty("The private intelligence service is unavailable. Reload to retry.");
+    renderIntelligenceSources([]);
+  }
+}
+
+async function submitIntelligenceDecision(itemId, decision, rationale, duplicateOf) {
+  if (!activeWorkspaceId || !activeIntelligenceInvestigationId || !Number.isSafeInteger(intelligenceRevision)) return;
+  if (!rationale.trim()) {
+    window.alert("Enter an analyst rationale before recording a review decision.");
+    return;
+  }
+  if (decision === "mark-duplicate" && !duplicateOf) {
+    window.alert("Select the original item before marking this report as a duplicate.");
+    return;
+  }
+  try {
+    const body = { expectedRevision: intelligenceRevision, itemId, decision, rationale };
+    if (decision === "mark-duplicate") body.duplicateOf = duplicateOf;
+    const response = await fetch("/api/workspaces/" + encodeURIComponent(activeWorkspaceId)
+      + "/investigations/" + encodeURIComponent(activeIntelligenceInvestigationId)
+      + "/intelligence/decisions", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (response.status === 401) {
+      window.location.replace("/account?mode=login&returnTo=%2F");
+      return;
+    }
+    if (response.status === 409) {
+      await loadIntelligenceInbox();
+      window.alert("Another analyst updated this inbox. The latest records have been reloaded; please review again.");
+      return;
+    }
+    if (!response.ok) throw new Error("Review decision could not be saved");
+    const payload = await response.json();
+    intelligenceState = payload;
+    intelligenceRevision = payload.revision;
+    renderIntelligenceInbox();
+  } catch {
+    window.alert("The review decision was not saved. Please retry; no local-only decision was recorded.");
+  }
 }
 
 [intelligenceSearch, intelligenceStatus, intelligenceTopic].forEach((control) => {
   control?.addEventListener("input", renderIntelligenceInbox);
   control?.addEventListener("change", renderIntelligenceInbox);
 });
-renderIntelligenceInbox();
-
+intelligenceInvestigation?.addEventListener("change", () => {
+  void loadIntelligenceInbox(intelligenceInvestigation.value || null);
+});
 
 async function loadAuthenticatedWorkspaceContext() {
   const workspaceId = new URLSearchParams(window.location.search).get("workspaceId");
@@ -465,11 +676,14 @@ async function loadAuthenticatedWorkspaceContext() {
     if (avatar) avatar.textContent = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("en-US");
     if (workspaceName) workspaceName.textContent = workspace.data.name;
     if (workspaceKind) workspaceKind.textContent = workspace.data.kind + " workspace · " + workspace.data.role;
+    activeWorkspaceRole = workspace.data.role;
     if (status) status.textContent = "WORKSPACE ACCESS VERIFIED";
     if (detail) detail.textContent = "Role: " + workspace.data.role + " · Membership active";
     activeWorkspaceId = workspaceId;
     await loadInvestigations();
     const selectedInvestigationId = new URLSearchParams(window.location.search).get("investigationId");
+    populateIntelligenceInvestigations(selectedInvestigationId);
+    await loadIntelligenceInbox(activeIntelligenceInvestigationId);
     if (selectedInvestigationId) await openInvestigation(selectedInvestigationId, false);
   } catch {
     if (status) status.textContent = "ACCESS STATUS UNAVAILABLE";

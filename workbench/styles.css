@@ -41,3 +41,7 @@
 .workspace-switcher,.profile-button{text-decoration:none;color:inherit}.workspace-switcher:focus-visible,.profile-button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 
 .row-open-button{border:0;background:transparent;color:var(--cyan);font:inherit;font-size:1.1rem;cursor:pointer;padding:.35rem .55rem}.row-open-button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}.detail-panel{padding:clamp(1.2rem,3vw,2rem)}.detail-description{max-width:70ch;color:var(--muted);line-height:1.7;white-space:pre-wrap}.detail-metadata{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin:2rem 0 0}.detail-metadata div{border-top:1px solid var(--line);padding-top:.8rem}.detail-metadata dt{font-size:.65rem;letter-spacing:.1em;color:var(--muted)}.detail-metadata dd{margin:.45rem 0 0;overflow-wrap:anywhere;font-size:.85rem;color:var(--text)}
+
+.intel-rationale{display:block;width:100%;min-height:58px;margin:12px 0 8px;padding:9px;background:#0d1013;border:1px solid var(--line-strong);color:var(--ink);font:10px/1.5 var(--sans);resize:vertical}
+.intel-rationale::placeholder{color:#707977}
+.intelligence-item .intelligence-item-footer .primary-button,.intelligence-item .intelligence-item-footer .secondary-button{min-height:30px;font-size:9px}
