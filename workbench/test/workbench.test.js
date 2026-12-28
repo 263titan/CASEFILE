@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -8,6 +9,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const html = await readFile(join(root, "index.html"), "utf8");
 const app = await readFile(join(root, "app.js"), "utf8");
 const readme = await readFile(join(root, "README.md"), "utf8");
+
+test("workbench browser script passes Node syntax validation", () => {
+  const result = spawnSync(process.execPath, ["--check", join(root, "app.js")], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+});
 
 test("workbench distinguishes live account access from illustrative investigation data", () => {
   assert.match(html, /LIVE ACCESS · INVESTIGATIONS LIVE/);
