@@ -94,8 +94,20 @@ export function createAIInvestigatorHandlers({ pool, resolveWorkspaceRequest, in
         client = await pool.connect();
         await client.query("BEGIN");
         await client.query("SELECT set_config('casefile.actor_id', $1, true)", [decision.context.actorId]);
-        const exists = await client.query("SELECT id FROM casefile_ai_investigation_findings WHERE id = $1::uuid AND workspace_id = $2::uuid AND investigation_id = $3", [findingId, workspaceId, investigationId]);
+        const exists = await client.query("SELECT id, findings FROM casefile_ai_investigation_findings WHERE id = $1::uuid AND workspace_id = $2::uuid AND investigation_id = $3", [findingId, workspaceId, investigationId]);
         if (exists.rows.length !== 1) { await client.query("ROLLBACK"); return send(res, 404, { error: "finding_not_found" }); }
+        if (body.decision === "amend") {
+          const original = typeof exists.rows[0].findings === "string" ? JSON.parse(exists.rows[0].findings) : exists.rows[0].findings;
+          const amended = body.amendedFindings;
+          const originalKeys = Object.keys(original ?? {}).sort();
+          const amendedKeys = Object.keys(amended).sort();
+          if (JSON.stringify(originalKeys) !== JSON.stringify(amendedKeys)
+            || amendedKeys.some((key) => key !== "summary" && JSON.stringify(amended[key]) !== JSON.stringify(original[key]))
+            || typeof amended.summary !== "string" || !amended.summary.trim() || amended.summary.length > 4000) {
+            await client.query("ROLLBACK");
+            return send(res, 400, { error: "amendment_must_preserve_evidence_and_claims" });
+          }
+        }
         const inserted = await client.query(
           "INSERT INTO casefile_ai_investigation_reviews (id, finding_id, workspace_id, investigation_id, actor_id, decision, rationale, amended_findings, created_at) VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3, $4::uuid, $5, $6, $7::jsonb, now()) RETURNING id, decision, rationale, amended_findings, created_at",
           [findingId, workspaceId, investigationId, decision.context.actorId, body.decision, body.rationale.trim(), body.amendedFindings === undefined ? null : JSON.stringify(body.amendedFindings)],
