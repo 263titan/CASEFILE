@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   isIsoCalendarDate,
   isPubliclyPublishable,
-  releaseEligibilityIssues,\n  sortPublications,
+  releaseEligibilityIssues,
+  sortPublications,
 } from "../src/data/publication-eligibility.ts";
 
 const approved = {
