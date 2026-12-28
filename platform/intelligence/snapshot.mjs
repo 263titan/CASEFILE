@@ -110,7 +110,7 @@ export function validateIntelligenceSnapshot(snapshot) {
         throw new TypeError("CISA KEV item is missing its validated vulnerability record or catalogue provenance");
       }
       for (const field of ["vendorProject", "product", "vulnerabilityName", "shortDescription", "requiredAction", "notes"]) {
-        requireString(vulnerability[field], `items.vulnerability.${field}`, { max: 1_200 });
+        requireString(vulnerability[field], `items.vulnerability.${field}`, { max: 8_000 });
       }
       for (const field of ["dateAdded", "dueDate"]) {
         const value = vulnerability[field];
