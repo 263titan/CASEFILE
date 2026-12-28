@@ -99,6 +99,6 @@ test("rejects absent or malformed provider subjects without database writes", as
 
 test("rolls back an incomplete first-login identity provisioning transaction", async () => {
   const pool = fakePool({ failInsert: true });
-  await assert.rejects(ensureAuthenticatedIdentity({ request: request("github|broken"), pool }), /simulated identity store failure/);
+  await assert.rejects(ensureAuthenticatedIdentity({ request: request("github|broken"), pool }), (error) => error.code === "IDENTITY_STORE_UNAVAILABLE");
   assert.equal(pool.calls.at(-1).sql, "ROLLBACK");
 });
