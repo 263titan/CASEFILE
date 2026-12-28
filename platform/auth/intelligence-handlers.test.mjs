@@ -57,6 +57,15 @@ test("reads only an authorized investigation intelligence inbox and returns no-s
   assert.equal(calls[1].input.context, context);
 });
 
+test("rejects unsupported review-state filters before touching workspace data", async () => {
+  const { handlers, calls } = harness();
+  const res = response();
+  await handlers.get({ params: { workspaceId, investigationId }, query: { status: "verified" } }, res);
+  assert.equal(res.statusCode, 400);
+  assert.deepEqual(res.payload, { error: "invalid_intelligence_filter" });
+  assert.equal(calls.length, 0);
+});
+
 test("does not load inbox state when workspace authorization is denied", async () => {
   const { handlers, calls } = harness({ authorization: { ok: false, status: 403, error: "forbidden" } });
   const res = response();
