@@ -2,7 +2,7 @@ import { resolveIdentityMethod } from "../security/identity-providers.mjs";
 import { renderAccountPage } from "./account-page.mjs";
 import { listUserWorkspaces } from "./workspace-service.mjs";
 
-const SAFE_RETURN_PATHS = new Set(["/account", "/invitations/accept"]);
+const SAFE_RETURN_PATHS = new Set(["/", "/account", "/invitations/accept"]);
 const LINK_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function safeReturnPath(value) {
