@@ -450,3 +450,35 @@ test("does not retry TLS certificate failures", async () => {
   assert.equal(result.sources[0].attempts, 1);
   assert.equal(result.errors[0].errorCode, "network-error");
 });
+
+test("never drops a KEV record when another source reports the same CVE URL", async () => {
+  const cveUrl = "https://nvd.nist.gov/vuln/detail/CVE-2026-12345";
+  const kevSource = {
+    ...source, id: "cisa-kev", name: "CISA KEV", kind: "json",
+    url: "https://feed.example.test/kev.json", authority: "government",
+  };
+  const kevPayload = {
+    title: "CISA Catalog of Known Exploited Vulnerabilities",
+    catalogVersion: "2026.12.23",
+    dateReleased: "2026-12-23T17:48:01.4745Z",
+    count: 1,
+    vulnerabilities: [{
+      cveID: "CVE-2026-12345", vulnerabilityName: "Example vulnerability",
+      vendorProject: "Example Vendor", product: "Example Product",
+      dateAdded: "2026-12-20", shortDescription: "Observed exploitation.",
+      requiredAction: "Apply update.", dueDate: "2027-01-10",
+      knownRansomwareCampaignUse: "Unknown", notes: "Update available.", cwes: [],
+    }],
+  };
+  const duplicateFeed = `<rss><channel><item><title>Related CVE advisory</title><link>${cveUrl}</link></item></channel></rss>`;
+  const result = await collectIntelligence({
+    sources: [source, kevSource],
+    fetchImpl: async (url) => new URL(url).pathname === "/kev.json"
+      ? new Response(JSON.stringify(kevPayload), { status: 200, headers: { "content-type": "application/json" } })
+      : response(duplicateFeed),
+    enrich: false,
+  });
+  assert.equal(result.summary.itemsCollected, 2);
+  assert.equal(result.items.filter((item) => item.sourceId === "cisa-kev").length, 1);
+  assert.equal(result.items.find((item) => item.sourceId === "cisa-kev").vulnerability.cveID, "CVE-2026-12345");
+});
