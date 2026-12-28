@@ -32,6 +32,9 @@ test("investigation search and durable create controls call the private workspac
   assert.match(app, /api\/workspaces\/.*\/investigations/);
   assert.match(app, /method: "POST"/);
   assert.match(app, /loadInvestigations/);
+  assert.match(app, /nextInvestigationCursor/);
+  assert.match(app, /query\.set\("cursor", nextInvestigationCursor\)/);
+  assert.match(html, /id="load-more-investigations"/);
 });
 
 test("governance screens do not imply client-side access control or publication approval", () => {
