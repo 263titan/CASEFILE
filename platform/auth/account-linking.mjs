@@ -157,6 +157,21 @@ export function createAccountLinkingService({ pool, catalogue = [], clock = () =
       });
     },
 
+    async pruneExpiredAttempts(limit = 1000) {
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10000) {
+        throw new TypeError("Identity-link cleanup limit is invalid");
+      }
+      const result = await pool.query(
+        "WITH expired AS (SELECT id FROM casefile_identity_link_attempts " +
+        "WHERE status IN ('pending_secondary', 'pending_primary_confirmation') AND expires_at <= $1 " +
+        "ORDER BY expires_at ASC LIMIT $2 FOR UPDATE SKIP LOCKED) " +
+        "UPDATE casefile_identity_link_attempts AS attempts SET status = 'expired', updated_at = $1 " +
+        "FROM expired WHERE attempts.id = expired.id RETURNING attempts.id",
+        [clock(), limit],
+      );
+      return result.rowCount ?? result.rows.length;
+    },
+
     async confirm({ request, attemptId } = {}) {
       if (typeof attemptId !== "string" || !UUID.test(attemptId)) {
         throw error("INVALID_LINK_ATTEMPT", "Identity-link attempt is invalid");
