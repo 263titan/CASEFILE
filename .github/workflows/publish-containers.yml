@@ -116,7 +116,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.77.0
-          image-ref: ghcr.io/virtuewise/casefile-validator:${{ github.ref_name }}
+          image-ref: ghcr.io/virtuewise/casefile-validator:${{ github.ref == 'refs/heads/main' && 'latest' || github.ref_name }}
           scanners: vuln
           format: cyclonedx
           output: validator-image.sbom.cdx.json
@@ -220,7 +220,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.77.0
-          image-ref: ghcr.io/virtuewise/casefile-archive:${{ github.ref_name }}
+          image-ref: ghcr.io/virtuewise/casefile-archive:${{ github.ref == 'refs/heads/main' && 'latest' || github.ref_name }}
           scanners: vuln
           format: cyclonedx
           output: archive-image.sbom.cdx.json
