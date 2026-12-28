@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHash } from "node:crypto";
 import { createPostgresIntelligenceAdapter } from "./postgres-intelligence-adapter.mjs";
 import { createIntelligenceReviewQueue, decideIntelligenceReview } from "../intelligence/review.mjs";
 import { appendSourceHealthRun, createSourceHealthHistory } from "../intelligence/source-health.mjs";
@@ -182,6 +183,7 @@ test("ingests a first collection into a tenant-scoped inbox and immutable run hi
   const pool = fakePool([
     { rows: [] }, // advisory lock
     { rows: [] }, // no current inbox
+    { rows: [] }, // no prior decision ledger rows
     { rows: [{ snapshot_digest: "a".repeat(64) }] }, // immutable run inserted
     { rows: [insertedRow] }, // current inbox inserted
     { rows: [] }, // audit event
@@ -207,7 +209,7 @@ test("identical collection retries are idempotent and do not rewind analyst stat
   const queue = createIntelligenceReviewQueue(nextSnapshot);
   const current = collectionRow(nextSnapshot, queue);
   const pool = fakePool([
-    { rows: [] }, { rows: [current] }, { rows: [] }, // lock, current row, duplicate run
+    { rows: [] }, { rows: [current] }, { rows: [] }, { rows: [] }, // lock, current row, ledger lookup, duplicate run
   ]);
   const saved = await createPostgresIntelligenceAdapter({ pool }).ingestCollection({
     workspaceId, investigationId, actorId, snapshot: nextSnapshot,
@@ -242,7 +244,7 @@ test("preserves decisions when only collection timestamps change across runs", a
   const nextHealth = appendSourceHealthRun(previousHealth, nextSnapshot);
   const updated = collectionRow(nextSnapshot, nextQueue, 2, nextHealth);
   const pool = fakePool([
-    { rows: [] }, { rows: [current] },
+    { rows: [] }, { rows: [current] }, { rows: [] }, { rows: [] },
     { rows: [{ snapshot_digest: "b".repeat(64) }] },
     { rows: [updated] }, { rows: [] },
   ]);
@@ -275,7 +277,7 @@ test("resets a prior decision when substantive source content changes under the 
   const changedHealth = appendSourceHealthRun(previousHealth, changedSnapshot);
   const updated = collectionRow(changedSnapshot, changedQueue, 2, changedHealth);
   const pool = fakePool([
-    { rows: [] }, { rows: [current] },
+    { rows: [] }, { rows: [current] }, { rows: [] }, { rows: [] },
     { rows: [{ snapshot_digest: "c".repeat(64) }] },
     { rows: [updated] }, { rows: [] },
   ]);
@@ -286,4 +288,48 @@ test("resets a prior decision when substantive source content changes under the 
   assert.equal(saved.reviewQueue.entries[0].decisions.length, 0);
   const run = pool.calls.find((call) => call.text?.startsWith("INSERT INTO casefile_intelligence_collection_runs"));
   assert.equal(JSON.parse(run.values[5]).entries[0].status, "pending");
+});
+
+
+test("restores an unchanged analyst decision from the durable ledger after an item disappears", async () => {
+  const nextSnapshot = collectionSnapshot("2026-12-28T11:00:00.000Z");
+  const historicalQueue = decideIntelligenceReview(createIntelligenceReviewQueue(
+    collectionSnapshot("2026-12-28T10:00:00.000Z"),
+  ), {
+    itemId: "source-a:item-1",
+    analystId: actorId,
+    decision: "accept-as-lead",
+    rationale: "Retain pending corroboration.",
+    decidedAt: "2026-12-28T10:01:00.000Z",
+  });
+  const historicalEntry = historicalQueue.entries[0];
+  const { collectedAt: _collectedAt, crawl: _crawl, ...substantive } = historicalEntry.item;
+  const fingerprint = createHash("sha256").update(JSON.stringify(substantive)).digest("hex");
+  const restoredQueue = {
+    ...createIntelligenceReviewQueue(nextSnapshot),
+    entries: [{
+      ...createIntelligenceReviewQueue(nextSnapshot).entries[0],
+      status: "accepted",
+      decisions: structuredClone(historicalEntry.decisions),
+      leadProposal: structuredClone(historicalEntry.leadProposal),
+    }],
+  };
+  const restoredRow = collectionRow(nextSnapshot, restoredQueue, 1);
+  const pool = fakePool([
+    { rows: [] }, // advisory lock
+    { rows: [] }, // current inbox absent after prior item disappearance
+    { rows: [{
+      item_id: historicalEntry.itemId,
+      item_fingerprint: fingerprint,
+      review_entry: historicalEntry,
+    }] }, // durable decision ledger
+    { rows: [{ snapshot_digest: "d".repeat(64) }] }, // run insert
+    { rows: [restoredRow] }, // inbox insert
+    { rows: [] }, // audit append
+  ]);
+  const saved = await createPostgresIntelligenceAdapter({ pool }).ingestCollection({
+    workspaceId, investigationId, actorId, snapshot: nextSnapshot,
+  });
+  assert.equal(saved.reviewQueue.entries[0].status, "accepted");
+  assert.equal(saved.reviewQueue.entries[0].leadProposal.assessment, "unverified");
 });
