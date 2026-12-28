@@ -108,7 +108,7 @@ Investigation version history records authored changes separately from audit eve
 
 ## Technology direction
 
-- Keep the existing Astro static archive and Pagefind build.
+CASEFILE's workload-driven Rust, Go and Python adoption policy is documented in [the polyglot engineering strategy](../docs/engineering/POLYGLOT_ENGINEERING_STRATEGY.md). These languages complement the existing platform; they do not replace its identity, authorization, evidence or publication authorities.\n\n- Keep the existing Astro static archive and Pagefind build.
 - Build the workbench as a separate authenticated web application in this repository.
 - Keep contracts and validation logic vendor-neutral at the product boundary.
 - A managed identity/database/storage provider may be integrated behind these boundaries after its project, credentials, data residency, backup, retention, and pricing are confirmed.
