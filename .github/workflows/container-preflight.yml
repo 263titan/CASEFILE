@@ -102,7 +102,9 @@ jobs:
             fi
             sleep 2
           done
-          docker logs casefile-archive-preflight
+          docker inspect --format='status={{.State.Status}} exit={{.State.ExitCode}} error={{.State.Error}}' casefile-archive-preflight || true
+          docker exec casefile-archive-preflight sh -c 'id; ls -la /usr/share/nginx/html; nginx -t' || true
+          docker logs casefile-archive-preflight || true
           exit 1
 
       - name: Clean up archive container
