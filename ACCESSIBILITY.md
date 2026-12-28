@@ -25,7 +25,7 @@ Keyboard-only use and common screen-reader/browser combinations are design and t
 - Third-party identity, map, and embedded services may have accessibility behaviour outside CASEFILE's direct control.
 - Accessibility testing coverage is evolving; automated checks cannot identify every usability barrier.
 
-We will document material known barriers here as they are confirmed and fixed.
+Confirmed barriers, evidence, remediation owners and verification are tracked in the [Accessibility issue register](ACCESSIBILITY-ISSUES.md). The automated archive browser suite runs in CI; it does not replace manual screen-reader testing or establish full WCAG conformance.
 
 ## Report an accessibility barrier
 
