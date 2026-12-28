@@ -38,11 +38,11 @@ The browser never supplies a trusted user ID or role. A workspace ID in the URL 
 
 ## Current product boundary
 
-**The authenticated account and workspace shell are connected to the private server API. Investigation records are not yet connected to durable private dossier APIs.**
+**The authenticated account, workspace shell and investigation register are connected to durable private APIs.**
 
-The overview cards, dossier rows and Intelligence inbox examples remain illustrative UI fixtures. They must not be treated as evidence, actual case records, collector output or analyst decisions. Creating an investigation is still a preview action and does not persist a record.
+Investigation rows and counts are fetched from the currently authorized workspace. Creating an investigation writes a draft record through the private API and PostgreSQL adapter, with server-generated identity, actor attribution, revision and audit event. The Intelligence inbox examples remain fictional UI fixtures; they must not be treated as collector output, evidence or analyst decisions.
 
-The next product milestone is durable, workspace-scoped investigation creation and retrieval, followed by source/evidence ingestion and review actions. All records must be fetched from the server for the currently authorized workspace; no dossier IDs or investigation contents may be hardcoded into the production UI.
+The next product milestone is workspace-scoped source and evidence ingestion, then claim review and investigation detail/edit views. All records are fetched from the server for the currently authorized workspace; no dossier IDs or investigation contents are hardcoded into the production UI.
 
 ## Security boundary
 
