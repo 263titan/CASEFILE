@@ -22,7 +22,14 @@ function showView(name) {
   window.scrollTo(0, 0);
 }
 
-navButtons.forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
+navButtons.forEach((button) => button.addEventListener("click", () => {
+  if (button.dataset.view !== "investigations") {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("investigationId");
+    window.history.pushState({}, "", url);
+  }
+  showView(button.dataset.view);
+}));
 document.querySelectorAll("[data-go]").forEach((button) => {
   button.addEventListener("click", () => showView(button.dataset.go));
 });
