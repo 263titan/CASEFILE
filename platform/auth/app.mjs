@@ -88,12 +88,12 @@ export function createCasefileAuthServer({
     sessionStore,
     mountRoutes: true,
     routes: { login: false, logout: false },
-    backchannelLogout: true,
     session: {
       absoluteDuration: 3 * 24 * 60 * 60,
       inactivityDuration: 12 * 60 * 60,
       rolling: true,
-      cookieOptions: {
+      cookie: {
+        name: "casefile.session",
         httpOnly: true,
         secure: appBaseUrl.protocol === "https:",
         sameSite: "lax",
