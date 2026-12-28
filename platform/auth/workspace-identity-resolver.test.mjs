@@ -11,7 +11,7 @@ function fakePool({ identityRows = [{ user_id: userId }], membershipRows = [] } 
     calls,
     async query(sql, values) {
       calls.push({ sql, values });
-      if (sql.startsWith("SELECT user_id FROM casefile_user_identities")) return { rows: identityRows };
+      if (sql.startsWith("SELECT identity.user_id FROM casefile_user_identities")) return { rows: identityRows };
       throw new Error("Unexpected pool query");
     },
     async connect() {
