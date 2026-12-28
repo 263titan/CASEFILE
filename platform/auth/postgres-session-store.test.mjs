@@ -92,6 +92,20 @@ test("persists encrypted session data and resolves a stable internal user identi
   assert.equal(pool.users.size, 1);
 });
 
+test("requires verified email for Auth0 database accounts but not social identities", async () => {
+  const pool = fakePool();
+  const store = createPostgresAuthSessionStore({ pool, encryptionKey: randomBytes(32), clock: () => now });
+  await assert.rejects(store.set("database-session-reference-12345", {
+    user: { sub: "auth0|database-user", email: "unverified@example.org", email_verified: false },
+    expiresAt: Math.floor(now.getTime() / 1000) + 3600,
+  }), /verified email/);
+  await store.set("social-session-reference-123456", {
+    user: { sub: "github|verified-provider", email: "provider@example.org", email_verified: false },
+    expiresAt: Math.floor(now.getTime() / 1000) + 3600,
+  });
+  assert.equal(pool.identities.size, 1);
+});
+
 test("does not silently merge two provider identities that share an email address", async () => {
   const pool = fakePool();
   const store = createPostgresAuthSessionStore({ pool, encryptionKey: randomBytes(32), clock: () => now });
