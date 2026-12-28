@@ -40,7 +40,7 @@ The browser never supplies a trusted user ID or role. A workspace ID in the URL 
 
 **The authenticated account, workspace shell and investigation register are connected to durable private APIs.**
 
-Investigation rows and counts are fetched from the currently authorized workspace. Creating an investigation writes a draft record through the private API and PostgreSQL adapter, with server-generated identity, actor attribution, revision and audit event. The Intelligence inbox examples remain fictional UI fixtures; they must not be treated as collector output, evidence or analyst decisions.
+Investigation rows and counts are fetched from the currently authorized workspace. Creating an investigation writes a draft record through the private API and PostgreSQL adapter, with server-generated identity, actor attribution, revision and audit event. Investigation detail pages can add source metadata, unverified claims and evidence links. Evidence links must reference a claim and source from the same investigation. Source URL entry stores metadata only and does not fetch or crawl the page. The Intelligence inbox examples remain fictional UI fixtures; they must not be treated as collector output, evidence or analyst decisions.
 
 The next product milestone is workspace-scoped source and evidence ingestion, then claim review and investigation detail/edit views. All records are fetched from the server for the currently authorized workspace; no dossier IDs or investigation contents are hardcoded into the production UI.
 
