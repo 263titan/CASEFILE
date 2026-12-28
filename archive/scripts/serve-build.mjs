@@ -6,7 +6,7 @@ const root = resolve("dist");
 const types = { ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".xml": "application/xml; charset=utf-8" };
 createServer(async (request, response) => {
   try {
-    const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+    const requestedPath = decodeURIComponent(new URL(request.url, "http://localhost").pathname);\n    const pathname = requestedPath.replace(/^\\/CASEFILE(?=\\/|$)/, "") || "/";
     let file = resolve(root, `.${pathname}`);
     if (file !== root && !file.startsWith(root + sep)) throw new Error("Invalid path");
     try { if ((await stat(file)).isDirectory()) file = resolve(file, "index.html"); }
