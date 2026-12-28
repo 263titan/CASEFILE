@@ -345,6 +345,11 @@ jobs:
           PGPASSWORD: casefile-ci-only
         run: psql "postgresql://postgres@localhost:5432/casefile_test" -v ON_ERROR_STOP=1 -f platform/data/migrations/004_identity_sessions.sql
 
+      - name: Apply explicit identity-linking migration
+        env:
+          PGPASSWORD: casefile-ci-only
+        run: psql "postgresql://postgres@localhost:5432/casefile_test" -v ON_ERROR_STOP=1 -f platform/data/migrations/005_explicit_identity_linking.sql
+
       - name: Verify tenant isolation and transaction context
         env:
           PGPASSWORD: casefile-ci-only
