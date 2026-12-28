@@ -39,7 +39,7 @@ export function renderAccountPage({
     ? linkAttemptId
     : "";
   const selectedMode = validLinkAttemptId ? "login" : mode === "signup" ? "signup" : "login";
-  const linkQuery = validLinkAttemptId ? "&linkAttemptId=" + encodeURIComponent(validLinkAttemptId) : "";
+  const linkQuery = validLinkAttemptId ? "&amp;linkAttemptId=" + encodeURIComponent(validLinkAttemptId) : "";
   const noticeMessages = {
     "signed-out": "You have been signed out.",
     authenticated: "Identity verified. Workspace access is still checked separately.",
