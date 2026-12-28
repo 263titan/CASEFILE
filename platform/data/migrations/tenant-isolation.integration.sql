@@ -1,4 +1,4 @@
--- Live RLS regression suite. Run after 001_private_persistence.sql and 002_intelligence_review.sql as a
+-- Live RLS regression suite. Run after migrations 001, 002 and 003 as a
 -- database administrator. The application role is deliberately not an owner.
 CREATE ROLE casefile_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 
@@ -10,6 +10,8 @@ GRANT SELECT, INSERT, UPDATE ON casefile_workspace_memberships TO casefile_runti
 GRANT SELECT, INSERT, UPDATE ON casefile_research_records TO casefile_runtime;
 GRANT SELECT, INSERT, UPDATE ON casefile_evidence_vault_records TO casefile_runtime;
 GRANT SELECT, INSERT ON casefile_audit_events TO casefile_runtime;
+GRANT SELECT, INSERT ON casefile_intelligence_collection_runs TO casefile_runtime;
+GRANT SELECT, INSERT ON casefile_intelligence_review_decisions TO casefile_runtime;
 
 INSERT INTO casefile_workspaces (id, name, kind, owner_id) VALUES
   ('11111111-1111-4111-8111-111111111111', 'Tenant A', 'team', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
@@ -199,6 +201,21 @@ VALUES
    'intelligence.review.decided', 'intelligence_review_queue', 'case-a',
    now(), 'integration-review-request', 'Analyst review decision',
    '{"targetId":"source:item","decision":"dismiss"}'::jsonb);
+
+INSERT INTO casefile_intelligence_collection_runs
+  (workspace_id, investigation_id, snapshot_digest, generated_at, snapshot, review_queue, created_by)
+VALUES
+  ('11111111-1111-4111-8111-111111111111', 'case-a', repeat('a', 64), now(),
+   '{"schemaVersion":1,"generatedAt":"2026-12-28T10:00:00.000Z"}'::jsonb,
+   '{"schemaVersion":1,"generatedAt":"2026-12-28T10:00:00.000Z","entries":[]}'::jsonb,
+   'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
+
+INSERT INTO casefile_intelligence_review_decisions
+  (workspace_id, investigation_id, item_id, item_fingerprint, review_entry, created_by)
+VALUES
+  ('11111111-1111-4111-8111-111111111111', 'case-a', 'source:item', repeat('b', 64),
+   '{"itemId":"source:item","status":"dismissed","decisions":[{"id":"decision-1"}]}'::jsonb,
+   'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
 DO $casefile_review$
 BEGIN
   IF (SELECT revision FROM casefile_intelligence_reviews
@@ -209,6 +226,12 @@ BEGIN
   IF (SELECT count(*) FROM casefile_audit_events
       WHERE action = 'intelligence.review.decided') <> 1 THEN
     RAISE EXCEPTION 'Reviewer decision audit event was not persisted';
+  END IF;
+  IF (SELECT count(*) FROM casefile_intelligence_collection_runs) <> 1 THEN
+    RAISE EXCEPTION 'Reviewer could not append an immutable collection run';
+  END IF;
+  IF (SELECT count(*) FROM casefile_intelligence_review_decisions) <> 1 THEN
+    RAISE EXCEPTION 'Reviewer could not append an immutable decision ledger entry';
   END IF;
 END
 $casefile_review$;
@@ -222,6 +245,9 @@ DO $casefile_investigator$
 BEGIN
   IF (SELECT count(*) FROM casefile_intelligence_reviews) <> 1 THEN
     RAISE EXCEPTION 'Investigator cannot read intelligence state';
+  END IF;
+  IF (SELECT count(*) FROM casefile_intelligence_review_decisions) <> 0 THEN
+    RAISE EXCEPTION 'Investigator can read restricted reviewer decision history';
   END IF;
   UPDATE casefile_intelligence_reviews
      SET revision = revision + 1,
