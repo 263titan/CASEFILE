@@ -70,6 +70,7 @@
             <div class="table-tools"><label class="search-field"><span>⌕</span><input id="investigation-search" type="search" placeholder="Search case ID or title…" aria-label="Search investigations"></label><span class="sort-label">SORT: RECENT ACTIVITY ↓</span></div>
             <div class="table-scroll"><table class="case-table"><thead><tr><th>CASE IDENTIFIER</th><th>INVESTIGATION</th><th>STAGE</th><th>UPDATED</th><th></th></tr></thead><tbody id="investigation-rows"><tr><td colspan="5">Loading authorized workspace investigations…</td></tr></tbody></table></div>
             <p id="search-empty" class="empty-search" hidden>No matching investigations. Try another case ID or title.</p>
+            <button id="load-more-investigations" class="text-button" type="button" hidden>Load more investigations ↓</button>
           </section>
 
           <section class="panel attention-panel">
@@ -97,6 +98,7 @@
           <div class="table-tools"><label class="search-field"><span>⌕</span><input id="all-investigation-search" type="search" placeholder="Search reference or title…" aria-label="Search workspace investigations"></label><span class="sort-label">SORT: RECENT ACTIVITY ↓</span></div>
           <div class="table-scroll"><table class="case-table"><thead><tr><th>CASE IDENTIFIER</th><th>INVESTIGATION</th><th>STATUS</th><th>UPDATED</th><th></th></tr></thead><tbody id="all-investigation-rows"><tr><td colspan="5">Loading workspace investigations…</td></tr></tbody></table></div>
           <p id="all-investigation-empty" class="empty-search" hidden>No matching investigations in this workspace.</p>
+          <button id="all-load-more-investigations" class="text-button" type="button" hidden>Load more investigations ↓</button>
         </section>
       </section>      <section class="view placeholder-view" data-panel="sources" hidden><p class="eyebrow">RESEARCH / PROVENANCE</p><h1>Source register<span class="heading-period">.</span></h1><p class="lede">Track origin, acquisition, access dates, provenance, reliability indicators and limitations.</p><div class="placeholder-panel"><span class="placeholder-index">02 / SOURCES</span><h2>Source management is next</h2><p>Source records will be linked to claims and evidence through the shared CASEFILE contracts. No live records are stored in this preview.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
       <section class="view intelligence-view" data-panel="intelligence" hidden>
