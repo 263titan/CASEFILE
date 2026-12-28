@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const migration = await readFile(new URL("./migrations/001_private_persistence.sql", import.meta.url), "utf8");
+const intelligenceMigration = await readFile(new URL("./migrations/002_intelligence_review.sql", import.meta.url), "utf8");
 
 test("private persistence migration enables row-level security on every tenant table", () => {
   for (const table of [
@@ -89,4 +90,16 @@ test("audit metadata object limits use a PostgreSQL-supported immutable helper",
   assert.match(migration, /jsonb_typeof\(value\) = 'object'/);
   assert.match(migration, /casefile_jsonb_object_size\(metadata\) <= 30/);
   assert.doesNotMatch(migration, /jsonb_object_length/);
+});
+
+test("intelligence review persistence is tenant-scoped, forced through RLS, and reviewer-write gated", () => {
+  assert.match(intelligenceMigration, /CREATE TABLE casefile_intelligence_reviews/);
+  assert.match(intelligenceMigration, /PRIMARY KEY \(workspace_id, investigation_id\)/);
+  assert.match(intelligenceMigration, /ALTER TABLE casefile_intelligence_reviews ENABLE ROW LEVEL SECURITY/);
+  assert.match(intelligenceMigration, /ALTER TABLE casefile_intelligence_reviews FORCE ROW LEVEL SECURITY/);
+  assert.match(intelligenceMigration, /casefile_has_workspace_access\(workspace_id, NULL\)/);
+  assert.match(intelligenceMigration, /casefile_has_workspace_access\(workspace_id, ARRAY\['owner', 'administrator', 'reviewer'\]\)/);
+  assert.match(intelligenceMigration, /NEW\.revision <> OLD\.revision \+ 1/);
+  assert.match(intelligenceMigration, /CREATE TRIGGER casefile_intelligence_review_guard/);
+  assert.doesNotMatch(intelligenceMigration, /TO PUBLIC|public_url|public_bucket|anonymous/i);
 });
