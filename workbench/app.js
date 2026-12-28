@@ -23,11 +23,9 @@ function showView(name) {
 }
 
 navButtons.forEach((button) => button.addEventListener("click", () => {
-  if (button.dataset.view !== "investigations") {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("investigationId");
-    window.history.pushState({}, "", url);
-  }
+  const url = new URL(window.location.href);
+  url.searchParams.delete("investigationId");
+  window.history.pushState({}, "", url);
   showView(button.dataset.view);
 }));
 document.querySelectorAll("[data-go]").forEach((button) => {
