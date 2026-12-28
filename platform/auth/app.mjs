@@ -175,7 +175,7 @@ export function createCasefileAuthServer({
         "cache-control": "private, no-store, max-age=0",
         "content-type": "text/html; charset=utf-8",
         "x-robots-tag": "noindex, nofollow",
-        "content-security-policy": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'",
       });
       return res.sendFile(join(WORKBENCH_DIR, "index.html"));
     } catch (error) {
