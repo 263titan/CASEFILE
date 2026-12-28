@@ -12,7 +12,7 @@ function escapeHtml(value) {
   })[character]);
 }
 
-export function renderAccountPage({ catalogue = [], mode = "login", notice = "", user = null } = {}) {
+export function renderAccountPage({ catalogue = [], mode = "login", notice = "", user = null, workspaces = [] } = {}) {
   const selectedMode = mode === "signup" ? "signup" : "login";
   const noticeText = notice === "signed-out"
     ? "You have been signed out."
@@ -23,6 +23,10 @@ export function renderAccountPage({ catalogue = [], mode = "login", notice = "",
         : "";
   const signedIn = user && typeof user.sub === "string";
   const userLabel = signedIn ? (typeof user.name === "string" && user.name.trim() ? user.name : typeof user.email === "string" ? user.email : "Verified CASEFILE account") : "";
+  const workspaceItems = workspaces.map((workspace) => `<li><span><strong>${escapeHtml(workspace.name)}</strong><small>${escapeHtml(workspace.kind)} workspace</small></span><em>${escapeHtml(workspace.role)}</em></li>`).join("");
+  const workspacePanel = workspaces.length
+    ? `<section class="workspace-panel"><h2>Your workspaces</h2><ul>${workspaceItems}</ul></section>`
+    : `<section class="workspace-panel"><h2>No workspace memberships yet</h2><p>Create your own private workspace, or accept an invitation from an authorized workspace owner. Signing in alone does not add you to another person's investigations.</p><form method="post" action="/api/workspaces"><label for="workspace-name">Private workspace name</label><input id="workspace-name" name="name" maxlength="120" required autocomplete="off"><button type="submit">Create private workspace</button></form></section>`;
   const methods = catalogue.filter((method) => method.id !== "username-password");
   const buttons = methods.map((method) => {
     const label = labels[method.id] ?? method.label;
@@ -62,7 +66,7 @@ export function renderAccountPage({ catalogue = [], mode = "login", notice = "",
         <a href="/account?mode=signup" ${selectedMode === "signup" ? 'aria-current="page"' : ""}>Create account</a>
       </nav>
       ${noticeText ? `<p class="notice" role="status">${escapeHtml(noticeText)}</p>` : ""}
-      ${signedIn ? `<div class="signed-in"><span class="signed-in-dot"></span><div><strong>Signed in</strong><small>${escapeHtml(userLabel)}</small></div><form method="post" action="/auth/logout"><button type="submit">Sign out</button></form></div>` : `<div class="method-list">${buttons}</div><p class="recovery">Forgot your password? Use the recovery link on the secure hosted sign-in page.</p>`}
+      ${signedIn ? `<div class="signed-in"><span class="signed-in-dot"></span><div><strong>Signed in</strong><small>${escapeHtml(userLabel)}</small></div><form method="post" action="/auth/logout"><button type="submit">Sign out</button></form></div>${workspacePanel}` : `<div class="method-list">${buttons}</div><p class="recovery">Forgot your password? Use the recovery link on the secure hosted sign-in page.</p>`}
       <div class="security-note"><span aria-hidden="true">◈</span><p><strong>Identity is not workspace permission.</strong> Signing in never grants access to an existing investigation. Workspace membership and roles are checked independently on every private request.</p></div>
     </section>
     <footer>CASEFILE · RESEARCH WITH PROVENANCE · <a href="https://virtuewise.github.io/CASEFILE/">PUBLIC ARCHIVE</a></footer>
