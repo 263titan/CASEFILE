@@ -58,6 +58,37 @@ jobs:
         working-directory: workbench
         run: npm test
 
+  auth-runtime:
+    name: Private identity and session runtime tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Verify pinned Node.js
+        run: test "$(node --version)" = "v$(cat .nvmrc)"
+
+      - name: Install pinned private runtime dependencies
+        working-directory: platform/auth
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Audit private runtime dependency tree
+        working-directory: platform/auth
+        run: npm audit --audit-level=high
+
+      - name: Test identity, session, route and workspace isolation contracts
+        working-directory: platform/auth
+        run: npm test
+
   authorization:
     name: Workspace authorization policy tests
     runs-on: ubuntu-latest
@@ -309,6 +340,11 @@ jobs:
           PGPASSWORD: casefile-ci-only
         run: psql "postgresql://postgres@localhost:5432/casefile_test" -v ON_ERROR_STOP=1 -f platform/data/migrations/003_intelligence_collection_history.sql
 
+      - name: Apply identity and encrypted session migration
+        env:
+          PGPASSWORD: casefile-ci-only
+        run: psql "postgresql://postgres@localhost:5432/casefile_test" -v ON_ERROR_STOP=1 -f platform/data/migrations/004_identity_sessions.sql
+
       - name: Verify tenant isolation and transaction context
         env:
           PGPASSWORD: casefile-ci-only
@@ -319,6 +355,7 @@ jobs:
     if: always()
     needs:
       - workbench
+      - auth-runtime
       - authorization
       - evidence-vault
       - research-data
