@@ -59,6 +59,9 @@ into source control.
   `github,google-oauth2,facebook,Username-Password-Authentication`.
 - `PGSSL=require`: mandatory outside localhost; TLS certificate validation remains enabled.
 - `PORT`: optional listening port, defaults to 3000.
+- Optional collection handoff: `CASEFILE_COLLECTION_INGESTION_SECRET` (at least 64 characters)
+  and `CASEFILE_COLLECTION_ACTOR_ID` (an existing internal automation-user UUID). Set both
+  together; the route remains unavailable unless both are configured.
 
 The Auth0 session encryption secret and CASEFILE database encryption key must be
 independently generated and rotated. Do not reuse the same key material. Rotating the
@@ -102,6 +105,32 @@ runtime inputs, not hardcoded dossier identifiers.
 This command is a server-side worker entry point, not an HTTP route. Run it only inside a
 trusted private environment with restricted database credentials. Use a dedicated
 automation account rather than a personal analyst identity for unattended collection.
+
+### Automatic GitHub Actions handoff
+
+The scheduled collection workflow can hand its validated snapshot to the private runtime
+without exposing PostgreSQL credentials to GitHub-hosted runners. Configure:
+
+- Runtime secret: `CASEFILE_COLLECTION_INGESTION_SECRET`, generated independently with
+  `openssl rand -hex 64`.
+- Runtime secret/config: `CASEFILE_COLLECTION_ACTOR_ID`, an existing dedicated internal
+  automation user with active owner, administrator or reviewer membership in the target
+  workspace.
+- GitHub Actions repository secret: `CASEFILE_COLLECTION_INGESTION_SECRET`, identical to
+  the runtime secret.
+- GitHub Actions repository variables: `CASEFILE_PRIVATE_RUNTIME_URL` (HTTPS origin),
+  `CASEFILE_COLLECTION_WORKSPACE_ID` and `CASEFILE_COLLECTION_INVESTIGATION_ID`.
+
+The workflow sends the snapshot to `POST /internal/collections/ingest`. The runtime
+checks the bearer secret in constant time and independently reloads the worker's active
+workspace membership before ingestion. Requests are rate-limited, size-bounded and
+schema-validated. The database connection string never leaves the private runtime.
+
+Until the GitHub variables and secret are configured, the workflow deliberately skips
+private ingestion and retains its existing time-limited review artifact. If configured
+handoff fails, the collection workflow reports failure; it does not mark the snapshot as
+successfully ingested. The current workflow configuration selects one workspace and
+investigation explicitly; these identifiers are configuration, not hardcoded dossier IDs.
 
 ## Auth0 application configuration
 
@@ -196,6 +225,8 @@ dedicated runtime role. Keep the role non-owner and without BYPASSRLS.
 - `POST /auth/backchannel-logout`: Auth0 SDK route for verified provider logout events.
 - `GET /health`: rate-limited process liveness probe.
 - `GET /ready`: rate-limited PostgreSQL readiness probe.
+- `POST /internal/collections/ingest`: optional bearer-authenticated GitHub Actions
+  handoff; available only when its secret and internal automation actor are configured.
 
 The account UI does not collect or transmit passwords. Login and signup connections are
 selected from the server-generated allowlist. Arbitrary connection names and external
@@ -270,8 +301,9 @@ Creation accepts only a title, optional description and optional reference code.
 The workbench renders its investigation register from the list API and creates drafts
 through the POST API. No dossier fixture IDs or investigation rows are hardcoded in the UI.
 The Intelligence inbox reads persisted workspace collection snapshots and review decisions
-through the private API. Collection artifact ingestion into a workspace remains a separate
-operational integration; source, evidence, claim, chronology, entity and task flows follow.
+through the private API. The scheduled collector can now hand snapshots to the private
+runtime when the explicit GitHub repository variables and ingestion secret are configured.
+Source, evidence, claim, chronology, entity and task flows follow.
 
 ## Container packaging and workbench serving
 
