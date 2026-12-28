@@ -105,7 +105,7 @@ Suggested workflow statuses:
 
 ## Get involved
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md) before opening an issue or pull request. For usage questions, see [SUPPORT.md](SUPPORT.md), and see our [Accessibility statement](ACCESSIBILITY.md) and [accessibility issue register](ACCESSIBILITY-ISSUES.md) for testing scope, known barriers and remediation status. Please do not submit private personal information, unlawfully obtained material, or unverified accusations.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md) before opening an issue or pull request. For usage questions, see [SUPPORT.md](SUPPORT.md), and see our [Accessibility statement](ACCESSIBILITY.md) and [accessibility issue register](ACCESSIBILITY-ISSUES.md) for testing scope, known barriers and remediation status. The archive's [automated and manual accessibility test protocol](archive/ACCESSIBILITY-TESTING.md) explains how we verify it. Please do not submit private personal information, unlawfully obtained material, or unverified accusations.
 
 ## Disclaimer
 
