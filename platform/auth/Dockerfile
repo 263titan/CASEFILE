@@ -10,6 +10,7 @@ RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund \
 COPY platform/auth/ ./platform/auth/
 COPY platform/security/ ./platform/security/
 COPY platform/data/ ./platform/data/
+COPY platform/intelligence/ ./platform/intelligence/
 COPY workbench/ ./workbench/
 
 ENV PORT=3000
