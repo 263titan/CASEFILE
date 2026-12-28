@@ -27,40 +27,182 @@ document.querySelectorAll("[data-go]").forEach((button) => {
   button.addEventListener("click", () => showView(button.dataset.go));
 });
 
+let activeWorkspaceId = null;
+let investigations = [];
+
 const search = document.querySelector("#investigation-search");
-const rows = [...document.querySelectorAll("#investigation-rows tr")];
+const allSearch = document.querySelector("#all-investigation-search");
 const emptySearch = document.querySelector("#search-empty");
-search?.addEventListener("input", () => {
-  const query = search.value.trim().toLocaleLowerCase();
+const allEmptySearch = document.querySelector("#all-investigation-empty");
+const overviewRows = document.querySelector("#investigation-rows");
+const allRows = document.querySelector("#all-investigation-rows");
+const investigationCount = document.querySelector("#investigation-count");
+const queueLabel = document.querySelector("#investigation-queue-label");
+const allQueueLabel = document.querySelector("#all-investigation-queue-label");
+
+function formatUpdatedDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-ZA", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(date).toUpperCase();
+}
+
+function createInvestigationRow(record) {
+  const row = document.createElement("tr");
+  row.dataset.search = [record.referenceCode, record.title, record.description || ""].join(" ").toLocaleLowerCase("en-US");
+  const referenceCell = document.createElement("td");
+  const reference = document.createElement("span");
+  reference.className = "case-id";
+  reference.textContent = record.referenceCode;
+  referenceCell.append(reference);
+  const titleCell = document.createElement("td");
+  const title = document.createElement("strong");
+  title.textContent = record.title;
+  const description = document.createElement("small");
+  description.textContent = record.description || "No scope description supplied";
+  titleCell.append(title, description);
+  const statusCell = document.createElement("td");
+  const status = document.createElement("span");
+  status.className = "stage-pill " + (record.status === "active" ? "active" : record.status === "closed" || record.status === "paused" ? "paused" : "review");
+  status.textContent = record.status.toLocaleUpperCase("en-US");
+  statusCell.append(status);
+  const dateCell = document.createElement("td");
+  dateCell.className = "date-cell";
+  dateCell.textContent = formatUpdatedDate(record.updatedAt);
+  const arrowCell = document.createElement("td");
+  arrowCell.className = "row-arrow";
+  arrowCell.textContent = "↗";
+  row.append(referenceCell, titleCell, statusCell, dateCell, arrowCell);
+  return row;
+}
+
+function renderInvestigationTables() {
+  for (const body of [overviewRows, allRows]) {
+    if (!body) continue;
+    body.replaceChildren();
+    if (investigations.length === 0) {
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 5;
+      cell.textContent = "No investigations have been created in this workspace yet.";
+      row.append(cell);
+      body.append(row);
+    } else {
+      investigations.forEach((record) => body.append(createInvestigationRow(record)));
+    }
+  }
+  if (investigationCount) investigationCount.textContent = String(investigations.length).padStart(2, "0");
+  if (queueLabel) queueLabel.textContent = "RESEARCH QUEUE / " + investigations.length + " RECORDS";
+  if (allQueueLabel) allQueueLabel.textContent = "WORKSPACE REGISTER / " + investigations.length + " RECORDS";
+  filterInvestigationRows(search, overviewRows, emptySearch);
+  filterInvestigationRows(allSearch, allRows, allEmptySearch);
+}
+
+function filterInvestigationRows(input, body, emptyState) {
+  if (!input || !body || !emptyState) return;
+  const query = input.value.trim().toLocaleLowerCase("en-US");
   let visible = 0;
-  rows.forEach((row) => {
-    const matches = row.dataset.search.includes(query);
+  [...body.querySelectorAll("tr")].forEach((row) => {
+    const matches = !row.dataset.search || row.dataset.search.includes(query);
     row.hidden = !matches;
     if (matches) visible += 1;
   });
-  emptySearch.hidden = visible !== 0;
-});
+  emptyState.hidden = visible !== 0 || investigations.length === 0;
+}
+
+async function loadInvestigations() {
+  if (!activeWorkspaceId) return;
+  try {
+    const response = await fetch("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/investigations", {
+      credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" },
+    });
+    if (response.status === 401) {
+      window.location.replace("/account?mode=login&returnTo=%2F");
+      return;
+    }
+    if (!response.ok) throw new Error("Investigation records could not be loaded");
+    const payload = await response.json();
+    if (!Array.isArray(payload.data?.items)) throw new Error("The investigation response was invalid");
+    investigations = payload.data.items;
+    renderInvestigationTables();
+  } catch {
+    for (const body of [overviewRows, allRows]) {
+      if (!body) continue;
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 5;
+      cell.textContent = "Workspace investigations are temporarily unavailable. Reload to retry.";
+      row.append(cell);
+      body.replaceChildren(row);
+    }
+  }
+}
+
+search?.addEventListener("input", () => filterInvestigationRows(search, overviewRows, emptySearch));
+allSearch?.addEventListener("input", () => filterInvestigationRows(allSearch, allRows, allEmptySearch));
 
 const dialog = document.querySelector("#new-dialog");
 const newButton = document.querySelector("#new-investigation");
+const newFromListButton = document.querySelector("#new-investigation-from-list");
+const newForm = document.querySelector("#new-form");
 const titleInput = document.querySelector("#case-title");
+const referenceInput = document.querySelector("#case-reference");
+const descriptionInput = document.querySelector("#case-description");
 const feedback = document.querySelector("#new-feedback");
-newButton?.addEventListener("click", () => {
+function openNewInvestigationDialog() {
+  if (!dialog || !activeWorkspaceId) return;
   feedback.textContent = "";
   dialog.showModal();
   titleInput.focus();
-});
+}
+newButton?.addEventListener("click", openNewInvestigationDialog);
+newFromListButton?.addEventListener("click", openNewInvestigationDialog);
 document.querySelectorAll(".close-dialog").forEach((button) => {
   button.addEventListener("click", () => dialog.close());
 });
 dialog?.addEventListener("click", (event) => {
   if (event.target === dialog) dialog.close();
 });
-document.querySelector("#new-form")?.addEventListener("submit", (event) => {
+newForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  feedback.textContent = "Preview only — no record was created or saved. Authentication and the workspace API are not connected.";
-  titleInput.value = "";
-  document.querySelector("#case-reference").value = "";
+  if (!activeWorkspaceId) {
+    feedback.textContent = "Select an authorized workspace before creating an investigation.";
+    return;
+  }
+  const submit = newForm.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  submit.textContent = "Creating…";
+  feedback.textContent = "";
+  try {
+    const response = await fetch("/api/workspaces/" + encodeURIComponent(activeWorkspaceId) + "/investigations", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({
+        title: titleInput.value,
+        referenceCode: referenceInput.value,
+        description: descriptionInput.value,
+      }),
+    });
+    if (response.status === 401) {
+      window.location.replace("/account?mode=login&returnTo=%2F");
+      return;
+    }
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "investigation_create_failed");
+    investigations = [payload.data, ...investigations];
+    renderInvestigationTables();
+    newForm.reset();
+    dialog.close();
+    showView("investigations");
+  } catch (error) {
+    feedback.textContent = error.message === "forbidden"
+      ? "Your current workspace role does not permit investigation creation."
+      : "The investigation could not be saved. Please retry; no local-only record was created.";
+  } finally {
+    submit.disabled = false;
+    submit.textContent = "Create draft";
+  }
 });
 
 document.querySelector("#help-button")?.addEventListener("click", () => {
@@ -236,6 +378,8 @@ async function loadAuthenticatedWorkspaceContext() {
     if (workspaceKind) workspaceKind.textContent = workspace.data.kind + " workspace · " + workspace.data.role;
     if (status) status.textContent = "WORKSPACE ACCESS VERIFIED";
     if (detail) detail.textContent = "Role: " + workspace.data.role + " · Membership active";
+    activeWorkspaceId = workspaceId;
+    await loadInvestigations();
   } catch {
     if (status) status.textContent = "ACCESS STATUS UNAVAILABLE";
     if (detail) detail.textContent = "Reload or return to account settings";
