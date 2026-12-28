@@ -23,7 +23,7 @@ Auth0's hosted database connection supports username as a login identifier, but 
 
 ## ChatGPT sign-in status
 
-OpenAI documents Sign in with ChatGPT as OAuth 2.0 Authorization Code + PKCE + OpenID Connect. Website identity integration is currently limited to selected commercial partners. A CASEFILE integration needs OpenAI approval and an application OAuth client ID, exact callback URL, issuer metadata, and the registered token-endpoint authentication method. Until those are obtained, the ChatGPT option must remain unavailable—not a decorative button and not a guessed OAuth endpoint.
+OpenAI documents Sign in with ChatGPT as OAuth 2.0 Authorization Code + PKCE + OpenID Connect. Website identity integration is currently limited to selected commercial partners. A CASEFILE integration needs OpenAI approval, an application OAuth client ID, an exact HTTPS callback URL, issuer metadata, and the registered token-endpoint authentication method. The provider catalogue remains disabled until approval, client ID, and HTTPS callback URL are all configured. Until those are obtained, the ChatGPT option must remain unavailable—not a decorative button and not a guessed OAuth endpoint.
 
 Identity-only scopes are `openid profile email`. They do not grant access to ChatGPT conversations, memories, files, or billing information. CASEFILE must not request or imply those permissions for ordinary login.
 
