@@ -46,3 +46,27 @@ test("offers only configured link providers and keeps ChatGPT disabled", () => {
   assert.doesNotMatch(signedOut, /href="\/auth\/start\/chatgpt/);
 });
 
+
+test("offers invitation controls only to workspace owners and administrators", () => {
+  const workspace = {
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "Private team",
+    kind: "team",
+    role: "owner",
+  };
+  const ownerHtml = renderAccountPage({
+    user: { sub: "github|owner" },
+    workspaces: [workspace],
+  });
+  assert.match(ownerHtml, /Invite by verified email/);
+  assert.match(ownerHtml, /Send invitation/);
+  assert.match(ownerHtml, /value="investigator"/);
+  assert.doesNotMatch(ownerHtml, /value="owner"/);
+
+  const readerHtml = renderAccountPage({
+    user: { sub: "github|reader" },
+    workspaces: [{ ...workspace, role: "reader" }],
+  });
+  assert.doesNotMatch(readerHtml, /Invite by verified email/);
+  assert.doesNotMatch(readerHtml, /Send invitation/);
+});
