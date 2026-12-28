@@ -37,9 +37,9 @@ function fakePool() {
         async query(sql, values = []) {
           if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK"
             || sql.startsWith("SELECT pg_advisory_xact_lock")) return { rows: [] };
-          if (sql.startsWith("SELECT user_id FROM casefile_user_identities")) {
+          if (sql.startsWith("SELECT identity.user_id, users.disabled_at")) {
             const userId = identities.get(values[0] + "|" + values[1]);
-            return { rows: userId ? [{ user_id: userId }] : [] };
+            return { rows: userId ? [{ user_id: userId, disabled_at: null }] : [] };
           }
           if (sql.startsWith("UPDATE casefile_user_identities")) return { rows: [] };
           if (sql.startsWith("INSERT INTO casefile_users")) {
