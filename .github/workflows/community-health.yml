@@ -1,27 +1,11 @@
 name: CASEFILE community health
 
 on:
+  # Run on every pull request and every main-branch push. Community standards
+  # are repository-wide invariants, not checks limited to edits to these files.
   pull_request:
-    paths:
-      - "README.md"
-      - "CONTRIBUTING.md"
-      - "CODE_OF_CONDUCT.md"
-      - "SECURITY.md"
-      - "SUPPORT.md"
-      - ".github/ISSUE_TEMPLATE/**"
-      - ".github/PULL_REQUEST_TEMPLATE.md"
-      - ".github/workflows/community-health.yml"
   push:
     branches: [main]
-    paths:
-      - "README.md"
-      - "CONTRIBUTING.md"
-      - "CODE_OF_CONDUCT.md"
-      - "SECURITY.md"
-      - "SUPPORT.md"
-      - ".github/ISSUE_TEMPLATE/**"
-      - ".github/PULL_REQUEST_TEMPLATE.md"
-      - ".github/workflows/community-health.yml"
   workflow_dispatch:
 
 permissions:
@@ -57,14 +41,25 @@ jobs:
             .github/ISSUE_TEMPLATE/config.yml
             .github/ISSUE_TEMPLATE/bug_report.yml
             .github/ISSUE_TEMPLATE/feature_request.yml
+            .github/workflows/community-health.yml
           )
           for file in "${required[@]}"; do
             test -s "$file" || { echo "::error file=$file::Required community-health file is missing or empty"; exit 1; }
           done
+          grep -qi "independent, open-source" README.md
+          grep -q "Apache License" LICENSE
+          grep -q "Contributor Covenant" CODE_OF_CONDUCT.md
+          grep -qi "contribut" CONTRIBUTING.md
+          grep -qi "security" SECURITY.md
+          grep -qi "support" SUPPORT.md
           grep -q "private vulnerability reporting" SECURITY.md
           grep -q "credentials" .github/ISSUE_TEMPLATE/bug_report.yml
           grep -q "confidential" .github/ISSUE_TEMPLATE/config.yml
           grep -q "WCAG 2.2 Level AA" ACCESSIBILITY.md
           grep -q "accessibility" README.md
           grep -q "LICENSES.md" CONTRIBUTING.md
+          grep -q "Do not include credentials" .github/ISSUE_TEMPLATE/bug_report.yml
+          grep -q "Problem or use case" .github/ISSUE_TEMPLATE/feature_request.yml
+          grep -q "WCAG 2.2 Level AA" ACCESSIBILITY.md
+          grep -q "does not itself certify WCAG conformance" ACCESSIBILITY.md
           echo "All required community-health files and safety notices are present."
