@@ -70,7 +70,9 @@ async function withServer(app, operation) {
 test("runtime configures stateful Auth0 sessions and secure cookie policy", () => {
   const harness = createHarness();
   const config = harness.getConfig();
-  assert.equal(config.mountRoutes, false);
+  assert.equal(config.mountRoutes, true);
+  assert.deepEqual(config.routes, { login: false, logout: false });
+  assert.equal(config.backchannelLogout, true);
   assert.equal(config.domain, "casefile.example.auth0.com");
   assert.equal(config.sessionStore && typeof config.sessionStore.get, "function");
   assert.equal(config.sessionStore && typeof config.sessionStore.set, "function");
