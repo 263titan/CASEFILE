@@ -42,19 +42,21 @@ VALUES
    'pending', '61111111-1111-4111-8111-111111111111', now(), now() + interval '1 day',
    'invitation-integration-email-mismatch');
 
-INSERT INTO casefile_workspace_invitation_sessions
-  (id, invitation_id, token_hash, created_at, expires_at)
-VALUES
-  ('67777777-7777-4777-8777-777777777777',
-   '65555555-5555-4555-8555-555555555555',
-   'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
-   now(), now() + interval '10 minutes'),
-  ('68888888-8888-4888-8888-888888888888',
-   '66666666-6666-4666-8666-666666666666',
-   'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
-   now(), now() + interval '10 minutes');
-
 SET LOCAL ROLE casefile_runtime;
+SELECT casefile_exchange_workspace_invitation(
+  'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+  '67777777-7777-4777-8777-777777777777',
+  now(),
+  now() + interval '10 minutes'
+);
+SELECT casefile_exchange_workspace_invitation(
+  'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+  '68888888-8888-4888-8888-888888888888',
+  now(),
+  now() + interval '10 minutes'
+);
 SELECT set_config('casefile.actor_id', '62222222-2222-4222-8222-222222222222', true);
 
 DO $invitation_preview_integration$
