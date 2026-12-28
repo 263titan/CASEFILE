@@ -125,7 +125,6 @@ private runtime role only these privileges:
 - `casefile_identity_link_attempts`: SELECT, INSERT and UPDATE.
 - `casefile_identity_link_events`: INSERT only.
 - `casefile_workspace_invitations`: SELECT, INSERT and UPDATE.
-- `casefile_workspace_invitation_sessions`: SELECT, INSERT, UPDATE and DELETE.
 - `casefile_workspace_memberships`: SELECT and INSERT for explicit owner membership.
 - `casefile_workspaces`: SELECT and INSERT for explicit individual-workspace creation.
 - `casefile_audit_events`: INSERT only for the workspace-creation audit event.
