@@ -11,7 +11,7 @@ function res() {
 }
 function harness({ authorized = true, pool } = {}) {
   const calls = [];
-  const db = pool || { async connect() { return { async query(sql, values) { calls.push({ sql, values }); if (sql.startsWith("SELECT f.id")) return { rows: [] }; if (sql.startsWith("SELECT id FROM casefile_ai")) return { rows: [{ id: findingId }] }; if (sql.includes("RETURNING id, decision")) return { rows: [{ id: findingId, decision: values[4] }] }; return { rows: [] }; }, release() {} }; } };
+  const db = pool || { async connect() { return { async query(sql, values) { calls.push({ sql, values }); if (sql.startsWith("SELECT f.id")) return { rows: [] }; if (sql.startsWith("SELECT id, findings FROM casefile_ai_investigation_findings")) return { rows: [{ id: findingId }] }; if (sql.includes("RETURNING id, decision")) return { rows: [{ id: findingId, decision: values[4] }] }; return { rows: [] }; }, release() {} }; } };
   const handlers = createAIInvestigatorHandlers({
     pool: db, resolveWorkspaceRequest: async ({ action }) => ({ ok: authorized, status: authorized ? 200 : 403, error: "forbidden", context, action }),
     intelligenceRepository: { async load() { return { snapshot: { schemaVersion: 1 } }; } },
