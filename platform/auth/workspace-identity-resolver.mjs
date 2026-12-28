@@ -18,7 +18,7 @@ export function createAuth0WorkspaceResolver({ pool } = {}) {
       const subject = session?.user?.sub ?? session?.userInfo?.sub;
       if (typeof subject !== "string" || !subject.trim() || subject.length > 255) return null;
       const result = await pool.query(
-        "SELECT user_id FROM casefile_user_identities WHERE subject = $1 ORDER BY created_at ASC LIMIT 2",
+        "SELECT identity.user_id FROM casefile_user_identities AS identity JOIN casefile_users AS users ON users.id = identity.user_id WHERE identity.subject = $1 AND users.disabled_at IS NULL ORDER BY identity.created_at ASC LIMIT 2",
         [subject],
       );
       // Auth0 subjects are globally unique within the configured tenant. More
