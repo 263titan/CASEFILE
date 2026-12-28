@@ -100,6 +100,13 @@ test("creates claims as unverified unless an explicit assessment is supplied", a
   assert.equal(record.assessment, "unverified");
 });
 
+test("cannot mark a newly created claim verified before evidence review", async () => {
+  const { handlers, calls } = harness();
+  const res = response();
+  await handlers.createClaim({ params: { workspaceId, investigationId }, body: { text: "Uncorroborated claim", assessment: "verified" } }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(calls.some((call) => call.method === "create"), false);
+});
 test("evidence creation verifies both referenced records belong to the investigation", async () => {
   const { handlers, calls } = harness();
   const res = response();
