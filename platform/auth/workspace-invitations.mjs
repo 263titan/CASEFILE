@@ -156,6 +156,11 @@ export function createWorkspaceInvitationService({
           workspaceName = workspace.rows[0].name;
 
           await client.query(
+            "UPDATE casefile_workspace_invitations SET status = 'expired' " +
+            "WHERE workspace_id = $1::uuid AND email_normalized = $2 AND status = 'pending' AND expires_at <= $3",
+            [workspaceId, normalizedEmail, now],
+          );
+          await client.query(
             "INSERT INTO casefile_workspace_invitations " +
             "(id, workspace_id, email_normalized, role, token_hash, status, invited_by, created_at, expires_at, request_id) " +
             "VALUES ($1::uuid, $2::uuid, $3, $4, $5, 'pending', $6::uuid, $7, $8, $9)",
