@@ -73,7 +73,13 @@ function fakePool(options = {}) {
         async query(sql, values = []) {
           calls.push({ sql, values });
           if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return { rows: [] };
-          if (sql.startsWith("SELECT set_config")) return { rows: [] };
+          if (sql.startsWith("SELECT set_config")
+            || sql.startsWith("SELECT pg_advisory_xact_lock")
+            || sql.startsWith("UPDATE casefile_user_identities SET email")) return { rows: [] };
+          if (sql.startsWith("SELECT mapping.user_id, users.disabled_at")) {
+            const userId = values[1] === primarySubject ? primaryUserId : secondaryUserId;
+            return { rows: [{ user_id: userId, disabled_at: null }] };
+          }
           if (sql.startsWith("SELECT user_id FROM casefile_user_identities")) {
             return { rows: options.primaryIdentityRows ?? [{ user_id: primaryUserId }] };
           }
