@@ -21,7 +21,7 @@ export function createAuth0WorkspaceResolver({ pool } = {}) {
         if (error?.code === "UNAUTHENTICATED") return null;
         throw error;
       }
-    },,
+    },
 
     async loadMembership({ userId, workspaceId }) {
       if (!UUID.test(userId) || !UUID.test(workspaceId)) return null;
