@@ -8,14 +8,18 @@
 
 CASEFILE will use multiple languages where each provides a measurable engineering advantage. This is not a rewrite of the existing platform and does not create multiple sources of truth.
 
-| Language | Pinned stable version | Intended responsibility | Initial adoption state |
-| --- | --- | --- | --- |
-| JavaScript (Node.js) | 26.15.1 | Existing web application, Auth0 integration, workbench, archive tooling, API orchestration and shared contracts | Primary application runtime |
-| Rust | 1.101.0 | CPU-intensive evidence processing, deterministic parsers, large-scale correlation and memory-sensitive workloads | Approved for measured native components; no production module yet |
-| Go | 1.27.5 | Long-running collection workers, queue consumers, network orchestration and operational agents | Approved for a future collector service; existing collector remains authoritative |
-| Python | 3.15.3 | Research analytics, statistical exploration, entity-resolution experiments, model evaluation and reproducible data science | Approved for offline/analyst tooling; no production authority |
-
-The exact stable versions were checked against the official release sources on the review date. Version pins must be reviewed with security advisories and dependency compatibility before upgrades. A newer release is not adopted automatically.
+- **JavaScript (Node.js) 26.15.1:** existing web application, Auth0 integration,
+  workbench, archive tooling, API orchestration and shared contracts. This
+  remains the primary application runtime.
+- **Rust 1.101.0:** candidate CPU-intensive evidence processing, deterministic
+  parsers, large-scale correlation and memory-sensitive workloads. Approved
+  for measured native components; no production module exists yet.
+- **Go 1.27.5:** candidate long-running collection workers, queue consumers,
+  network orchestration and operational agents. Approved for a future worker
+  service; the existing collector remains authoritative.
+- **Python 3.15.3:** candidate research analytics, statistical exploration,
+  entity-resolution experiments, model evaluation and reproducible data
+  science. Approved for offline/analyst tooling; no production authority.
 
 ## Workload placement
 
@@ -27,7 +31,7 @@ Candidate work:
 - bounded document and archive inspection;
 - memory-efficient transformations over large evidence sets.
 
-The existing JavaScript correlation engine remains the reference implementation. It is conservative, deterministic, bounded to 500 inputs, and emits only unverified human-review suggestions. The current worst-case input has 124,750 possible record pairs. Rust should be introduced only when a representative benchmark demonstrates that the current implementation cannot meet an agreed latency or memory budget at the required scale.
+The existing JavaScript correlation engine remains the reference implementation.\nIt is conservative, deterministic, bounded to 500 inputs, and emits only\nunverified human-review suggestions. The current worst-case input has 124,750\npossible record pairs. Rust should be introduced only when a representative\nbenchmark shows that the current implementation cannot meet an agreed latency\nor memory budget at the required scale.
 
 A Rust implementation must pass cross-language golden tests against the JavaScript reference. For every fixture, candidate IDs, source IDs, ordering, thresholds, topic overlap, date handling, provenance, and unverified assessment must match exactly. A faster engine must never silently omit a candidate or weaken a validation rule.
 
@@ -91,8 +95,8 @@ Performance acceptance is based on both latency and completeness. A performance 
 
 ## Official version sources
 
-- Rust 1.101.0: https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/
-- Go 1.27.5: https://go.dev/doc/devel/release
-- Python 3.15.3: https://www.python.org/downloads/release/python-3153/
+- [Rust 1.101.0 release](https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/)
+- [Go 1.27.5 release history](https://go.dev/doc/devel/release)
+- [Python 3.15.3 release](https://www.python.org/downloads/release/python-3153/)
 
 This strategy is an architecture decision, not a claim that Rust, Go or Python services are already deployed.
