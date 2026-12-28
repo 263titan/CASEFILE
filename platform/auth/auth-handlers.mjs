@@ -2,7 +2,7 @@ import { resolveIdentityMethod } from "../security/identity-providers.mjs";
 import { renderAccountPage } from "./account-page.mjs";
 import { listUserWorkspaces } from "./workspace-service.mjs";
 
-const SAFE_RETURN_PATHS = new Set(["/account", "/workbench"]);
+const SAFE_RETURN_PATHS = new Set(["/account"]);
 
 function safeReturnPath(value) {
   return typeof value === "string" && SAFE_RETURN_PATHS.has(value) ? value : "/account";
