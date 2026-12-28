@@ -12,6 +12,9 @@ test.describe("public crime and abuse research index", () => {
       "Online fraud and financial deception",
       "Scams and social engineering",
       "Abusive platforms and infrastructure",
+      "Data exposure and identity abuse",
+      "Malware and cyber extortion",
+      "Illicit online marketplaces",
     ]) {
       await expect(page.getByRole("heading", { name })).toBeVisible();
     }
