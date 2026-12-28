@@ -85,19 +85,6 @@ export function createAuthHandlers({ catalogue, appBaseUrl } = {}) {
       }
     },
 
-    async callback(req, res, next) {
-      try {
-        const client = req.auth0?.client;
-        if (!client || typeof client.completeInteractiveLogin !== "function") {
-          return res.status(503).send("Identity service is unavailable.");
-        }
-        await client.completeInteractiveLogin(new URL(req.originalUrl, base));
-        return res.redirect(303, "/account?notice=authenticated");
-      } catch (error) {
-        return next(error);
-      }
-    },
-
     async logout(req, res, next) {
       try {
         const origin = req.get("origin");
