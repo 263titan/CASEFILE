@@ -104,7 +104,9 @@ export function validateIntelligenceSnapshot(snapshot) {
         || item.id !== `cisa-kev:${vulnerability.cveID}`
         || !["Known", "Unknown"].includes(vulnerability.knownRansomwareCampaignUse)
         || !Array.isArray(vulnerability.cwes)
-        || !/^\d{4}\.\d{2}\.\d{2}$/.test(item.provenance.catalogueVersion ?? "")) {
+        || vulnerability.cwes.some((cwe) => typeof cwe !== "string" || !/^CWE-\d+$/.test(cwe))
+        || !/^\d{4}\.\d{2}\.\d{2}$/.test(item.provenance.catalogueVersion ?? "")
+        || !isIsoDate(item.provenance.catalogueReleasedAt)) {
         throw new TypeError("CISA KEV item is missing its validated vulnerability record or catalogue provenance");
       }
       for (const field of ["vendorProject", "product", "vulnerabilityName", "shortDescription", "requiredAction", "notes"]) {
