@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SOURCE_TYPES = new Set(["document", "web", "interview", "dataset", "media", "other"]);
-const ASSESSMENTS = new Set(["verified", "documented", "reported", "disputed", "unverified", "unknown"]);
+const INITIAL_ASSESSMENTS = new Set(["documented", "reported", "disputed", "unverified", "unknown"]);
 const RELATIONSHIPS = new Set(["supports", "contradicts", "contextualizes"]);
 
 function sendJson(res, status, payload) {
@@ -194,7 +194,7 @@ export function createResearchRecordHandlers({ repository, resolveWorkspaceReque
     "claim",
     (body) => Object.keys(body).every((key) => ["text", "assessment", "description"].includes(key))
       && typeof body.text === "string" && body.text.trim().length > 0 && body.text.trim().length <= 4000
-      && (body.assessment === undefined || ASSESSMENTS.has(body.assessment))
+      && (body.assessment === undefined || INITIAL_ASSESSMENTS.has(body.assessment))
       && validOptionalText(body.description, 5000),
     (body) => ({
       title: body.text.trim().slice(0, 120),
