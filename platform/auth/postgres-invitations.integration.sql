@@ -122,6 +122,13 @@ SELECT set_config('casefile.actor_id', '62222222-2222-4222-8222-222222222222', t
 
 DO $invitation_replay_integration$
 BEGIN
+  IF EXISTS (
+    SELECT 1 FROM casefile_workspace_invitations
+    WHERE workspace_id = '63333333-3333-4333-8333-333333333333'
+  ) THEN
+    RAISE EXCEPTION 'reader membership must not reveal workspace invitation records';
+  END IF;
+
   BEGIN
     PERFORM casefile_accept_workspace_invitation(
       'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
