@@ -51,12 +51,10 @@ async function withActor(pool, userId, operation) {
 
 async function verifiedSession(request) {
   const session = await request?.auth0?.client?.getSession();
-  {
-    if (typeof session?.user?.sub !== "string" || !session.user.sub.trim()) {
-      throw fail("UNAUTHENTICATED", "A verified CASEFILE session is required");
-    }
-    return session;
+  if (typeof session?.user?.sub !== "string" || !session.user.sub.trim()) {
+    throw fail("UNAUTHENTICATED", "A verified CASEFILE session is required");
   }
+  return session;
 }
 
 export function createWorkspaceInvitationService({
