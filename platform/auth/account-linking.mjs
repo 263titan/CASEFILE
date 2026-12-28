@@ -183,6 +183,14 @@ export function createAccountLinkingService({ pool, catalogue = [], clock = () =
       const primaryUserId = await resolveInternalUser(request, pool);
 
       return withActor(pool, primaryUserId, async (client) => {
+        const primaryProvider = providerForSubject(primarySubject);
+        const primaryIdentity = await client.query(
+          "SELECT user_id FROM casefile_user_identities WHERE provider = $1 AND subject = $2 FOR UPDATE",
+          [primaryProvider, primarySubject],
+        );
+        if (primaryIdentity.rows.length !== 1 || primaryIdentity.rows[0].user_id !== primaryUserId) {
+          throw error("PRIMARY_IDENTITY_CHANGED", "The original CASEFILE identity changed during linking");
+        }
         const attemptResult = await client.query(
           "SELECT * FROM casefile_identity_link_attempts WHERE id = $1::uuid " +
           "AND primary_user_id = $2::uuid AND primary_subject = $3 " +
