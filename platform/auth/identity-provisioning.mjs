@@ -46,14 +46,20 @@ export async function ensureAuthenticatedIdentity({ request, pool } = {}) {
     began = true;
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [identity.provider + "|" + identity.subject]);
     const existing = await client.query(
-      "SELECT mapping.user_id FROM casefile_user_identities AS mapping " +
+      "SELECT mapping.user_id, users.disabled_at FROM casefile_user_identities AS mapping " +
       "JOIN casefile_users AS users ON users.id = mapping.user_id " +
-      "WHERE mapping.provider = $1 AND mapping.subject = $2 AND users.disabled_at IS NULL LIMIT 2",
+      "WHERE mapping.provider = $1 AND mapping.subject = $2 LIMIT 2",
       [identity.provider, identity.subject],
     );
     if (existing.rows.length > 1) {
       const error = new Error("CASEFILE identity mapping is ambiguous");
       error.code = "IDENTITY_MAPPING_AMBIGUOUS";
+      throw error;
+    }
+
+    if (existing.rows.length === 1 && existing.rows[0].disabled_at) {
+      const error = new Error("CASEFILE identity is disabled");
+      error.code = "IDENTITY_DISABLED";
       throw error;
     }
 
