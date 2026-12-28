@@ -4,7 +4,7 @@ import { Pool } from "pg";
 import { createIdentityProviderCatalogue } from "../security/identity-providers.mjs";
 import { createPostgresAuthSessionStore } from "./postgres-session-store.mjs";
 import { createAuthHandlers } from "./auth-handlers.mjs";
-import { createPrivateWorkspace, listUserWorkspaces } from "./workspace-service.mjs";
+import { createPrivateWorkspace, getWorkspaceSummary, listUserWorkspaces } from "./workspace-service.mjs";
 import { createAuth0WorkspaceResolver } from "./workspace-identity-resolver.mjs";
 
 function required(env, key, minimumLength = 1) {
@@ -112,6 +112,20 @@ export function createCasefileAuthServer({
   app.get("/auth/start/:method", handlers.startLogin);
   app.post("/auth/logout", handlers.logout);
   app.get("/api/session", handlers.session);
+  app.get("/api/workspaces/:workspaceId", async (req, res) => {
+    try {
+      const result = await getWorkspaceSummary({
+        request: req,
+        pool,
+        workspaceId: req.params.workspaceId,
+        resolveWorkspaceRequest,
+      });
+      if (!result.ok) return res.set("cache-control", "no-store").status(result.status).json({ error: result.error });
+      return res.set("cache-control", "private, no-store").status(200).json({ data: result.workspace });
+    } catch {
+      return res.set("cache-control", "no-store").status(503).json({ error: "workspace_service_unavailable" });
+    }
+  });
   app.get("/api/workspaces", async (req, res) => {
     try {
       const workspaces = await listUserWorkspaces({ request: req, pool });
