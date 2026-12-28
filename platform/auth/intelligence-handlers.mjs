@@ -47,7 +47,8 @@ export function createIntelligenceHandlers({ repository, resolveWorkspaceRequest
         return sendJson(res, 400, { error: "invalid_intelligence_scope" });
       }
       const { status = "all", text = "", sourceId = null, topic = null } = req.query;
-      if (typeof status !== "string" || typeof text !== "string"
+      if (typeof status !== "string" || !["all", "pending", "accepted", "dismissed", "duplicate"].includes(status)
+        || typeof text !== "string"
         || sourceId !== null && typeof sourceId !== "string"
         || topic !== null && typeof topic !== "string"
         || text.length > 200 || sourceId?.length > 128 || topic?.length > 128) {
