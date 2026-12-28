@@ -50,7 +50,8 @@ test("investigation rows are not hardcoded and are fetched from the authorized w
   assert.match(html, /id="investigation-rows"/);
   assert.match(html, /id="all-investigation-rows"/);
   assert.match(app, /fetch\("\/api\/workspaces\/" \+ encodeURIComponent\(activeWorkspaceId\) \+ "\/investigations"/);
-  assert.match(app, /investigations = payload\.data\.items/);
+  assert.match(app, /const incoming = payload\.data\.items/);
+  assert.match(app, /investigations = incoming/);
   assert.doesNotMatch(html, /CF-2026-00[1-4]/);
   assert.doesNotMatch(html, /data-search="cf 2026/);
 });
