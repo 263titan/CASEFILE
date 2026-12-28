@@ -111,7 +111,7 @@ test("AI analyst review ledger is append-only and bound to the exact tenant find
   assert.match(aiReviewMigration, /REFERENCES casefile_ai_investigation_findings\(workspace_id, investigation_id, id\)/);
   assert.match(aiReviewMigration, /ALTER TABLE casefile_ai_investigation_reviews ENABLE ROW LEVEL SECURITY/);
   assert.match(aiReviewMigration, /ALTER TABLE casefile_ai_investigation_reviews FORCE ROW LEVEL SECURITY/);
-  assert.match(aiReviewMigration, /casefile_has_workspace_access\(workspace_id, ARRAY\['owner', 'administrator', 'investigator', 'editor'\]\)/);
+  assert.match(aiReviewMigration, /casefile_has_workspace_access\(workspace_id, ARRAY\['owner', 'administrator', 'reviewer'\]\)/);
   assert.match(aiReviewMigration, /decision IN \('accept', 'amend', 'dismiss'\)/);
   assert.match(aiReviewMigration, /CREATE TRIGGER casefile_ai_reviews_immutable BEFORE UPDATE OR DELETE/);
   assert.match(aiReviewMigration, /CREATE TRIGGER casefile_ai_reviews_no_truncate/);
