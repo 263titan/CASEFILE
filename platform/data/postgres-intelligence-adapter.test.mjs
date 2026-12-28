@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createPostgresIntelligenceAdapter } from "./postgres-intelligence-adapter.mjs";
+import { createIntelligenceReviewQueue, decideIntelligenceReview } from "../intelligence/review.mjs";
+import { appendSourceHealthRun, createSourceHealthHistory } from "../intelligence/source-health.mjs";
 
 const workspaceId = "11111111-1111-4111-8111-111111111111";
 const actorId = "22222222-2222-4222-8222-222222222222";
@@ -100,4 +102,175 @@ test("rejects invalid identity and actor mismatch before opening a transaction",
     reviewQueue, updatedBy: workspaceId, auditEvent: event,
   }), { code: "ACTOR_MISMATCH" });
   assert.equal(pool.calls.length, 0);
+});
+
+
+function collectionSnapshot(generatedAt, title = "Public advisory requiring review") {
+  return {
+    schemaVersion: 1,
+    generatedAt,
+    collector: {
+      name: "CASEFILE public intelligence intake",
+      version: "1.1.0",
+      scope: "curated-public-sources-only",
+    },
+    summary: {
+      sourcesAttempted: 1,
+      sourcesSucceeded: 1,
+      itemsCollected: 1,
+      correlationCandidates: 0,
+      errors: 0,
+    },
+    sources: [{
+      sourceId: "source-a",
+      status: "ok",
+      count: 1,
+      httpStatus: 200,
+      durationMs: 25,
+      responseBytes: 512,
+    }],
+    items: [{
+      id: "source-a:item-1",
+      sourceId: "source-a",
+      title,
+      url: "https://publisher.example.test/advisory",
+      publishedAt: null,
+      collectedAt: generatedAt,
+      summary: "A public advisory that requires independent corroboration.",
+      tags: ["cybersecurity"],
+      assessment: "unverified",
+      provenance: {
+        method: "public-feed",
+        feedUrl: "https://publisher.example.test/feed",
+        publisher: "Publisher",
+      },
+    }],
+    correlationSuggestions: [],
+    errors: [],
+  };
+}
+
+function collectionRow(snapshot, reviewQueue, revision = 1, sourceHealthHistory = createSourceHealthHistory(snapshot)) {
+  return {
+    workspace_id: workspaceId,
+    investigation_id: investigationId,
+    revision,
+    snapshot,
+    review_queue: reviewQueue,
+    source_health_history: sourceHealthHistory,
+    updated_by: actorId,
+  };
+}
+
+test("ingests a first collection into a tenant-scoped inbox and immutable run history", async () => {
+  const nextSnapshot = collectionSnapshot("2026-12-28T10:00:00.000Z");
+  const queue = createIntelligenceReviewQueue(nextSnapshot);
+  const insertedRow = collectionRow(nextSnapshot, queue);
+  const pool = fakePool([
+    { rows: [] }, // advisory lock
+    { rows: [] }, // no current inbox
+    { rows: [{ snapshot_digest: "a".repeat(64) }] }, // immutable run inserted
+    { rows: [insertedRow] }, // current inbox inserted
+    { rows: [] }, // audit event
+  ]);
+  const adapter = createPostgresIntelligenceAdapter({ pool });
+  const saved = await adapter.ingestCollection({
+    workspaceId, investigationId, actorId, snapshot: nextSnapshot,
+  });
+  assert.equal(saved.revision, 1);
+  assert.equal(saved.reviewQueue.entries.length, 1);
+  const run = pool.calls.find((call) => call.text?.startsWith("INSERT INTO casefile_intelligence_collection_runs"));
+  assert.ok(run);
+  assert.equal(run.values[0], workspaceId);
+  assert.equal(run.values[1], investigationId);
+  assert.equal(JSON.parse(run.values[4]).items.length, 1);
+  assert.equal(JSON.parse(run.values[5]).entries.length, 1);
+  assert.ok(pool.calls.some((call) => call.text?.startsWith("INSERT INTO casefile_audit_events")));
+  assert.ok(pool.calls.some((call) => call.text === "COMMIT"));
+});
+
+test("identical collection retries are idempotent and do not rewind analyst state", async () => {
+  const nextSnapshot = collectionSnapshot("2026-12-28T10:00:00.000Z");
+  const queue = createIntelligenceReviewQueue(nextSnapshot);
+  const current = collectionRow(nextSnapshot, queue);
+  const pool = fakePool([
+    { rows: [] }, { rows: [current] }, { rows: [] }, // lock, current row, duplicate run
+  ]);
+  const saved = await createPostgresIntelligenceAdapter({ pool }).ingestCollection({
+    workspaceId, investigationId, actorId, snapshot: nextSnapshot,
+  });
+  assert.deepEqual(saved.reviewQueue, queue);
+  assert.equal(pool.calls.some((call) => call.text?.startsWith("UPDATE casefile_intelligence_reviews")), false);
+  assert.equal(pool.calls.some((call) => call.text?.startsWith("INSERT INTO casefile_audit_events")), false);
+  assert.ok(pool.calls.some((call) => call.text === "COMMIT"));
+});
+
+test("preserves decisions when only collection timestamps change across runs", async () => {
+  const previousSnapshot = collectionSnapshot("2026-12-28T10:00:00.000Z");
+  const previousQueue = decideIntelligenceReview(createIntelligenceReviewQueue(previousSnapshot), {
+    itemId: previousSnapshot.items[0].id,
+    analystId: actorId,
+    decision: "accept-as-lead",
+    rationale: "Retain as a lead pending independent corroboration.",
+    decidedAt: "2026-12-28T10:01:00.000Z",
+  });
+  const previousHealth = createSourceHealthHistory(previousSnapshot);
+  const current = collectionRow(previousSnapshot, previousQueue, 1, previousHealth);
+  const nextSnapshot = collectionSnapshot("2026-12-28T10:30:00.000Z");
+  const nextQueue = {
+    ...createIntelligenceReviewQueue(nextSnapshot),
+    entries: [{
+      ...createIntelligenceReviewQueue(nextSnapshot).entries[0],
+      status: "accepted",
+      decisions: structuredClone(previousQueue.entries[0].decisions),
+      leadProposal: structuredClone(previousQueue.entries[0].leadProposal),
+    }],
+  };
+  const nextHealth = appendSourceHealthRun(previousHealth, nextSnapshot);
+  const updated = collectionRow(nextSnapshot, nextQueue, 2, nextHealth);
+  const pool = fakePool([
+    { rows: [] }, { rows: [current] },
+    { rows: [{ snapshot_digest: "b".repeat(64) }] },
+    { rows: [updated] }, { rows: [] },
+  ]);
+  const saved = await createPostgresIntelligenceAdapter({ pool }).ingestCollection({
+    workspaceId, investigationId, actorId, snapshot: nextSnapshot,
+  });
+  assert.equal(saved.revision, 2);
+  assert.equal(saved.reviewQueue.entries[0].status, "accepted");
+  assert.equal(saved.reviewQueue.entries[0].item.collectedAt, nextSnapshot.generatedAt);
+  assert.equal(saved.reviewQueue.entries[0].leadProposal.assessment, "unverified");
+  const run = pool.calls.find((call) => call.text?.startsWith("INSERT INTO casefile_intelligence_collection_runs"));
+  assert.equal(JSON.parse(run.values[5]).entries[0].status, "accepted");
+  const audit = pool.calls.find((call) => call.text?.startsWith("INSERT INTO casefile_audit_events"));
+  assert.equal(audit.values[3], "intelligence.collection.ingested");
+});
+
+test("resets a prior decision when substantive source content changes under the same item ID", async () => {
+  const previousSnapshot = collectionSnapshot("2026-12-28T10:00:00.000Z");
+  const previousQueue = decideIntelligenceReview(createIntelligenceReviewQueue(previousSnapshot), {
+    itemId: previousSnapshot.items[0].id,
+    analystId: actorId,
+    decision: "accept-as-lead",
+    rationale: "Retain as a lead pending corroboration.",
+    decidedAt: "2026-12-28T10:01:00.000Z",
+  });
+  const previousHealth = createSourceHealthHistory(previousSnapshot);
+  const current = collectionRow(previousSnapshot, previousQueue, 1, previousHealth);
+  const changedSnapshot = collectionSnapshot("2026-12-28T10:30:00.000Z", "Materially changed advisory title");
+  const changedQueue = createIntelligenceReviewQueue(changedSnapshot);
+  const changedHealth = appendSourceHealthRun(previousHealth, changedSnapshot);
+  const updated = collectionRow(changedSnapshot, changedQueue, 2, changedHealth);
+  const pool = fakePool([
+    { rows: [] }, { rows: [current] },
+    { rows: [{ snapshot_digest: "c".repeat(64) }] },
+    { rows: [updated] }, { rows: [] },
+  ]);
+  const saved = await createPostgresIntelligenceAdapter({ pool }).ingestCollection({
+    workspaceId, investigationId, actorId, snapshot: changedSnapshot,
+  });
+  assert.equal(saved.reviewQueue.entries[0].status, "pending");
+  assert.equal(saved.reviewQueue.entries[0].decisions.length, 0);
+  const run = pool.calls.find((call) => call.text?.startsWith("INSERT INTO casefile_intelligence_collection_runs"));
+  assert.equal(JSON.parse(run.values[5]).entries[0].status, "pending");
 });
