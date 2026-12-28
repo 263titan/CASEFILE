@@ -308,15 +308,15 @@ function parseKev(json, source, collectedAt) {
     }
     const vulnerability = {
       cveID,
-      vendorProject: cleanText(entry.vendorProject),
-      product: cleanText(entry.product),
-      vulnerabilityName: cleanText(entry.vulnerabilityName),
+      vendorProject: entry.vendorProject,
+      product: entry.product,
+      vulnerabilityName: entry.vulnerabilityName,
       dateAdded: entry.dateAdded,
-      shortDescription: cleanText(entry.shortDescription),
-      requiredAction: cleanText(entry.requiredAction),
+      shortDescription: entry.shortDescription,
+      requiredAction: entry.requiredAction,
       dueDate: entry.dueDate,
       knownRansomwareCampaignUse: entry.knownRansomwareCampaignUse,
-      notes: cleanText(entry.notes),
+      notes: entry.notes,
       cwes: [...entry.cwes],
       ...(entry.forensicTriage === undefined ? {} : { forensicTriage: entry.forensicTriage }),
     };
