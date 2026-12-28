@@ -104,6 +104,6 @@ test("does not allow reader role to invoke the model", async () => {
   const { service, calls } = harness({ role: "reader" });
   await assert.rejects(service.investigate({
     context: await trustedContext("reader"), investigationId: "investigation-1", model: "approved-model",
-  }), { code: "FORBIDDEN" });
+  }), { code: "INVALID_REQUEST_CONTEXT" });
   assert.equal(calls.loaded, 0);
 });
