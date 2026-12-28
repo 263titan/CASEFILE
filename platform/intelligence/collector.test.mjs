@@ -217,6 +217,7 @@ test("normalizes the CISA KEV JSON catalogue as documented vulnerability records
   assert.equal(result.items[0].publishedAt, "2026-12-20T00:00:00.000Z");
   assert.equal(result.items[0].collectedAt, "2026-12-22T12:00:00.000Z");
   assert.equal(result.sources[0].catalogue.version, "2026.12.23");
+  assert.equal(result.sources[0].catalogue.releasedAt, "2026-12-23T17:48:01.474Z");
   assert.equal(result.sources[0].catalogue.declaredCount, 1);
   assert.deepEqual(result.items[0].vulnerability, {
     cveID: "CVE-2026-12345",
