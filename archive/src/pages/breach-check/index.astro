@@ -1,0 +1,57 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import "../../styles/global.css";
+---
+<BaseLayout title="Email Breach Check" description="Check an email address against the Have I Been Pwned breach database. CASEFILE does not collect or transmit your email address.">
+  <section class="breach-hero">
+    <span class="eyebrow">CASEFILE / PERSONAL SECURITY</span>
+    <p class="breach-index">FIELD GUIDE 004 · ACCOUNT EXPOSURE</p>
+    <h1>Has your email<br /><em>been exposed?</em></h1>
+    <p class="breach-lede">Check whether an email address appears in known data breaches. Use a trusted breach-notification service, understand what a match means, and take practical steps to secure your accounts.</p>
+    <div class="breach-actions">
+      <a class="breach-primary" href="https://haveibeenpwned.com/" target="_blank" rel="noopener noreferrer">Check on Have I Been Pwned <span aria-hidden="true">↗</span></a>
+      <span class="breach-external-note">Opens the official service in a new tab.</span>
+    </div>
+    <div class="breach-privacy">
+      <span aria-hidden="true">◎</span>
+      <div><strong>Privacy by design</strong><p>Do not enter your email address on this CASEFILE page. We do not collect it, send it to a server, or store lookup history. Enter it directly on Have I Been Pwned instead.</p></div>
+    </div>
+  </section>
+
+  <section class="breach-content">
+    <article>
+      <span class="eyebrow">01 / HOW TO CHECK</span>
+      <h2>Run a lookup safely</h2>
+      <ol class="breach-steps">
+        <li><strong>Open the official checker.</strong><p>Use the button above to visit haveibeenpwned.com. Check the spelling and domain before entering your address.</p></li>
+        <li><strong>Enter the email address there.</strong><p>CASEFILE does not proxy or handle the lookup. You interact directly with the service that maintains the breach database.</p></li>
+        <li><strong>Review each breach.</strong><p>Read the breach name, exposure date and categories of data involved. An exposed email address does not automatically mean a password was exposed.</p></li>
+      </ol>
+    </article>
+    <aside class="breach-side-note">
+      <span class="eyebrow">IMPORTANT DISTINCTION</span>
+      <h3>A match is an exposure signal, not proof of account takeover.</h3>
+      <p>A result means the address appeared in one or more datasets included by the service. It does not establish who accessed an account, whether the data is current, or whether a particular person misused it.</p>
+    </aside>
+  </section>
+
+  <section class="breach-response">
+    <span class="eyebrow">02 / IF YOUR ADDRESS APPEARS</span>
+    <h2>Take these steps first.</h2>
+    <div class="breach-action-grid">
+      <div><span>01</span><h3>Change reused passwords</h3><p>Change the password on the affected service and anywhere else it was reused. Use a unique password for every account.</p></div>
+      <div><span>02</span><h3>Turn on multi-factor authentication</h3><p>Prefer passkeys or an authenticator app where supported. Save recovery codes somewhere secure.</p></div>
+      <div><span>03</span><h3>Review active sessions</h3><p>Sign out unfamiliar devices, check recovery email addresses and phone numbers, and revoke suspicious connected apps.</p></div>
+      <div><span>04</span><h3>Watch for targeted phishing</h3><p>Be cautious of messages that mention the breach, ask you to reset a password through a link, or request verification codes.</p></div>
+    </div>
+  </section>
+
+  <section class="breach-faq">
+    <span class="eyebrow">03 / WHAT THE RESULT CAN TELL YOU</span>
+    <h2>Know the limits.</h2>
+    <details><summary>Does “no pwnage found” mean I am completely safe?</summary><p>No. It means the service did not find the address in the breach corpus it currently tracks. Unreported, private, newly discovered or unindexed incidents may not appear.</p></details>
+    <details><summary>Does a breach result mean my password was stolen?</summary><p>Not necessarily. Breaches can expose different categories of information, such as email addresses, names, phone numbers, passwords or other personal data. Review the categories shown for each incident.</p></details>
+    <details><summary>Can CASEFILE tell me who leaked my data?</summary><p>No. This page is a safety guide and a link to an established breach-notification service. A breach listing alone does not identify the person responsible or prove how an individual account was accessed.</p></details>
+  </section>
+  <p class="breach-disclaimer">CASEFILE is not affiliated with Have I Been Pwned. The external service has its own privacy policy, coverage and terms. This page does not perform an independent breach lookup or guarantee that an address is absent from all exposed datasets.</p>
+</BaseLayout>
