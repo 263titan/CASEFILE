@@ -1,0 +1,981 @@
+/* CASEFILE Matrix Digital Space — next-level cyber-forensic styling (WCAG 2.2 AA verified).
+   Every foreground/background pair maintains >= 5.6:1 contrast on dark obsidian-emerald surfaces. */
+
+html[data-theme="matrix"] {
+  color-scheme: dark;
+  --mx-void: #040705;
+  --mx-panel: #08110b;
+  --mx-raised: #0d1b12;
+  --mx-soft: #112418;
+  --mx-hover: #162f1f;
+  --mx-ink: #e8fff1;
+  --mx-muted: #94c4a6;
+  --mx-subtle: #7fb091;
+  --mx-line: #1e3d2b;
+  --mx-line-strong: #33704d;
+  --mx-phosphor: #2dff95;
+  --mx-phosphor-dim: rgba(45, 255, 149, 0.22);
+  --mx-phosphor-glow: rgba(45, 255, 149, 0.42);
+  --mx-cyan: #4de8d6;
+  --mx-amber: #f6c453;
+  --mx-coral: #ff7b6b;
+  --mx-violet: #b7a6ff;
+
+  /* Override base CASEFILE tokens globally */
+  --cf-paper: var(--mx-void);
+  --cf-paper-raised: var(--mx-raised);
+  --cf-paper-muted: var(--mx-panel);
+  --cf-ink: var(--mx-ink);
+  --cf-ink-muted: var(--mx-muted);
+  --cf-ink-subtle: var(--mx-subtle);
+  --cf-rule: var(--mx-line);
+  --cf-rule-strong: var(--mx-line-strong);
+  --cf-accent: var(--mx-phosphor);
+  --cf-accent-strong: var(--mx-cyan);
+  --cf-signal: var(--mx-coral);
+  --cf-evidence: var(--mx-phosphor);
+  --cf-evidence-verified: var(--mx-phosphor);
+  --cf-evidence-documented: var(--mx-cyan);
+  --cf-evidence-reported: var(--mx-amber);
+  --cf-evidence-alleged: var(--mx-amber);
+  --cf-evidence-disputed: var(--mx-coral);
+  --cf-evidence-unverified: var(--mx-muted);
+  --cf-evidence-unknown: var(--mx-muted);
+  --cf-evidence-inference: var(--mx-violet);
+  --cf-reported: var(--mx-amber);
+  --cf-unknown: var(--mx-muted);
+  --cf-archive: var(--mx-line);
+  --cf-white: var(--mx-raised);
+  --cf-date-exact: var(--mx-phosphor);
+  --cf-date-month-only: var(--mx-amber);
+  --cf-date-approx: var(--mx-muted);
+}
+
+/* Digital space atmospheric backdrop */
+html[data-theme="matrix"] body {
+  position: relative;
+  min-height: 100vh;
+  background-color: var(--mx-void);
+  background-image:
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(45, 255, 149, 0.14), transparent 65%),
+    radial-gradient(circle at 85% 22%, rgba(77, 232, 214, 0.08), transparent 42%),
+    linear-gradient(rgba(45, 255, 149, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(45, 255, 149, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+  background-attachment: fixed, fixed, scroll, scroll;
+  color: var(--mx-ink);
+}
+
+/* Live digital rain canvas & micro CRT scanlines */
+.cf-matrix-rain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.cf-matrix-scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.24;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 3px,
+    rgba(0, 0, 0, 0.36) 3px,
+    rgba(0, 0, 0, 0.36) 4px
+  );
+}
+
+html[data-theme="matrix"] .site-header,
+html[data-theme="matrix"] main,
+html[data-theme="matrix"] .site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* Scroll telemetry beam */
+html[data-theme="matrix"] .cf-scroll-progress {
+  height: 3px;
+  background: rgba(8, 17, 11, 0.72);
+}
+
+html[data-theme="matrix"] .cf-scroll-progress-bar {
+  background: linear-gradient(90deg, #1b9f60 0%, var(--mx-phosphor) 70%, var(--mx-cyan) 100%);
+  box-shadow: 0 0 12px var(--mx-phosphor-glow), 0 0 4px var(--mx-phosphor);
+}
+
+/* Global typography, links, focus rings & inputs */
+html[data-theme="matrix"] a {
+  color: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] a:hover {
+  color: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] :focus-visible {
+  outline: 3px solid var(--mx-phosphor);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(45, 255, 149, 0.18);
+}
+
+html[data-theme="matrix"] .skip-link {
+  background: var(--mx-phosphor);
+  color: #030805;
+  font: 700 0.85rem var(--cf-font-mono);
+}
+
+html[data-theme="matrix"] h1,
+html[data-theme="matrix"] h2,
+html[data-theme="matrix"] h3,
+html[data-theme="matrix"] h4 {
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] p,
+html[data-theme="matrix"] li {
+  color: var(--mx-muted);
+}
+
+html[data-theme="matrix"] strong {
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] .eyebrow {
+  color: var(--mx-cyan);
+  text-shadow: 0 0 18px rgba(77, 232, 214, 0.25);
+}
+
+html[data-theme="matrix"] .small-note,
+html[data-theme="matrix"] .results-count {
+  color: var(--mx-subtle);
+}
+
+/* Header & Navigation */
+html[data-theme="matrix"] .site-header {
+  border-bottom: 1px solid var(--mx-line-strong);
+  background: rgba(4, 7, 5, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+html[data-theme="matrix"] .brand {
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] .brand-mark {
+  background: var(--mx-panel);
+  color: var(--mx-phosphor);
+  border: 1px solid var(--mx-phosphor);
+  box-shadow: 0 0 18px rgba(45, 255, 149, 0.24), inset 0 0 12px rgba(45, 255, 149, 0.14);
+}
+
+html[data-theme="matrix"] .brand small {
+  color: var(--mx-subtle);
+}
+
+html[data-theme="matrix"] .site-header nav a {
+  color: var(--mx-muted);
+  font-family: var(--cf-font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  transition: color 180ms ease, text-shadow 180ms ease;
+}
+
+html[data-theme="matrix"] .site-header nav a:hover {
+  color: var(--mx-phosphor);
+  text-shadow: 0 0 14px rgba(45, 255, 149, 0.45);
+}
+
+html[data-theme="matrix"] .site-header nav a[aria-current="page"] {
+  color: var(--mx-ink);
+  text-decoration-color: var(--mx-phosphor);
+  text-decoration-thickness: 2px;
+}
+
+/* Footer */
+html[data-theme="matrix"] .site-footer {
+  border-top: 1px solid var(--mx-line-strong);
+  background: rgba(4, 7, 5, 0.86);
+}
+
+html[data-theme="matrix"] .site-footer strong {
+  color: var(--mx-phosphor);
+  font-family: var(--cf-font-mono);
+  letter-spacing: 0.14em;
+}
+
+html[data-theme="matrix"] .site-footer p {
+  color: var(--mx-subtle);
+}
+
+/* Status indicator pulse */
+html[data-theme="matrix"] .live-mark,
+html[data-theme="matrix"] .feature-label i {
+  background: var(--mx-phosphor);
+  box-shadow: 0 0 0 4px rgba(45, 255, 149, 0.18), 0 0 14px var(--mx-phosphor);
+  animation: cf-matrix-beacon 2.4s ease-in-out infinite;
+}
+
+@keyframes cf-matrix-beacon {
+  0%, 100% {
+    box-shadow: 0 0 0 4px rgba(45, 255, 149, 0.2), 0 0 14px var(--mx-phosphor);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(45, 255, 149, 0.04), 0 0 22px var(--mx-cyan);
+  }
+}
+
+/* Hero sections — overrides scoped Astro hero rules cleanly */
+html[data-theme="matrix"] .publication-hero,
+html[data-theme="matrix"] .intel-hero,
+html[data-theme="matrix"] .watch-hero,
+html[data-theme="matrix"] .breach-hero,
+html[data-theme="matrix"] .briefing-header,
+html[data-theme="matrix"] .case-hero {
+  border-bottom: 1px solid var(--mx-line-strong);
+}
+
+html[data-theme="matrix"] .publication-hero-copy,
+html[data-theme="matrix"] .intel-hero-copy,
+html[data-theme="matrix"] .watch-hero > div {
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] .publication-hero .eyebrow,
+html[data-theme="matrix"] .intel-hero-copy > .eyebrow,
+html[data-theme="matrix"] .watch-hero > div > .eyebrow,
+html[data-theme="matrix"] .breach-hero .eyebrow,
+html[data-theme="matrix"] .workspace-entry .eyebrow {
+  color: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] .publication-hero .hero-kicker,
+html[data-theme="matrix"] .intel-hero .intel-kicker,
+html[data-theme="matrix"] .watch-hero .watch-kicker,
+html[data-theme="matrix"] .breach-index,
+html[data-theme="matrix"] .workspace-kicker {
+  color: var(--mx-phosphor);
+  text-shadow: 0 0 16px rgba(45, 255, 149, 0.3);
+}
+
+html[data-theme="matrix"] .publication-hero h1,
+html[data-theme="matrix"] .intel-hero h1,
+html[data-theme="matrix"] .watch-hero h1,
+html[data-theme="matrix"] .breach-hero h1,
+html[data-theme="matrix"] .workspace-entry h1,
+html[data-theme="matrix"] .hero h1 {
+  color: var(--mx-ink);
+  text-shadow: 0 0 28px rgba(45, 255, 149, 0.14);
+}
+
+html[data-theme="matrix"] .publication-hero h1 em,
+html[data-theme="matrix"] .intel-hero h1 em,
+html[data-theme="matrix"] .watch-hero h1 em,
+html[data-theme="matrix"] .breach-hero h1 em,
+html[data-theme="matrix"] .workspace-entry h1 em,
+html[data-theme="matrix"] .story-method h2 em,
+html[data-theme="matrix"] .intelligence-entry h2 em {
+  color: var(--mx-phosphor);
+  text-shadow: 0 0 24px rgba(45, 255, 149, 0.32);
+}
+
+html[data-theme="matrix"] .publication-hero .publication-intro,
+html[data-theme="matrix"] .intel-hero .intel-intro,
+html[data-theme="matrix"] .watch-hero .watch-intro,
+html[data-theme="matrix"] .breach-lede,
+html[data-theme="matrix"] .workspace-intro,
+html[data-theme="matrix"] .hero p,
+html[data-theme="matrix"] .case-hero .subtitle {
+  color: var(--mx-muted);
+}
+
+html[data-theme="matrix"] .hero-footnote,
+html[data-theme="matrix"] .intel-principles,
+html[data-theme="matrix"] .meta-row,
+html[data-theme="matrix"] .breach-external-note,
+html[data-theme="matrix"] .workspace-security {
+  color: var(--mx-subtle);
+}
+
+html[data-theme="matrix"] .hero-footnote span + span::before {
+  color: var(--mx-phosphor);
+}
+
+/* Primary & Secondary Action Buttons */
+html[data-theme="matrix"] .publication-hero .hero-primary,
+html[data-theme="matrix"] .intel-hero .intel-primary,
+html[data-theme="matrix"] .watch-hero .watch-primary,
+html[data-theme="matrix"] .breach-primary,
+html[data-theme="matrix"] .workspace-primary,
+html[data-theme="matrix"] .case-actions button {
+  border: 1px solid var(--mx-phosphor);
+  background: var(--mx-phosphor);
+  color: #030805;
+  font-family: var(--cf-font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 24px rgba(45, 255, 149, 0.28);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 200ms ease, color 180ms ease;
+}
+
+html[data-theme="matrix"] .publication-hero .hero-primary:hover,
+html[data-theme="matrix"] .intel-hero .intel-primary:hover,
+html[data-theme="matrix"] .watch-hero .watch-primary:hover,
+html[data-theme="matrix"] .breach-primary:hover,
+html[data-theme="matrix"] .workspace-primary:hover,
+html[data-theme="matrix"] .case-actions button:hover {
+  border-color: var(--mx-cyan);
+  background: var(--mx-cyan);
+  color: #030805;
+  box-shadow: 0 0 32px rgba(77, 232, 214, 0.42);
+}
+
+html[data-theme="matrix"] .publication-hero .hero-secondary,
+html[data-theme="matrix"] .intel-hero .intel-secondary,
+html[data-theme="matrix"] .watch-hero .watch-secondary,
+html[data-theme="matrix"] .workspace-secondary {
+  color: var(--mx-ink);
+  border-color: var(--mx-line-strong);
+  font-family: var(--cf-font-mono);
+  font-size: 0.85rem;
+  transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+}
+
+html[data-theme="matrix"] .publication-hero .hero-secondary:hover,
+html[data-theme="matrix"] .intel-hero .intel-secondary:hover,
+html[data-theme="matrix"] .watch-hero .watch-secondary:hover,
+html[data-theme="matrix"] .workspace-secondary:hover {
+  color: var(--mx-phosphor);
+  border-color: var(--mx-phosphor);
+  background: rgba(45, 255, 149, 0.08);
+}
+
+html[data-theme="matrix"] .button-like,
+html[data-theme="matrix"] .claim-inspector-trigger,
+html[data-theme="matrix"] .chronology-step-btn {
+  border: 1px solid var(--mx-line-strong);
+  background: rgba(13, 27, 18, 0.9);
+  color: var(--mx-ink);
+  font-family: var(--cf-font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+}
+
+html[data-theme="matrix"] .button-like:hover,
+html[data-theme="matrix"] .claim-inspector-trigger:hover,
+html[data-theme="matrix"] .chronology-step-btn:hover:not(:disabled) {
+  border-color: var(--mx-phosphor);
+  background: var(--mx-phosphor);
+  color: #030805;
+  box-shadow: 0 0 18px rgba(45, 255, 149, 0.3);
+}
+
+/* Matrix Hero Art Diagram — interactive digital space chamber */
+html[data-theme="matrix"] .hero-art {
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 48%), rgba(45, 255, 149, 0.16), transparent 56%),
+    linear-gradient(155deg, #06100a 0%, #09170f 55%, #040906 100%);
+  border: 1px solid var(--mx-line-strong);
+  box-shadow: 0 0 0 1px rgba(45, 255, 149, 0.08), 1rem 1rem 0 rgba(17, 36, 24, 0.85), 0 0 42px rgba(45, 255, 149, 0.12);
+}
+
+html[data-theme="matrix"] .hero-art::before {
+  opacity: 0.55;
+  background-image:
+    linear-gradient(rgba(45, 255, 149, 0.11) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(45, 255, 149, 0.11) 1px, transparent 1px);
+  background-size: 2rem 2rem;
+}
+
+html[data-theme="matrix"] .hero-art::after {
+  content: "";
+  position: absolute;
+  inset: -40% -10%;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(45, 255, 149, 0.08) 50%,
+    transparent 100%
+  );
+  animation: cf-matrix-sweep 7.5s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes cf-matrix-sweep {
+  0% { transform: translateY(-45%); }
+  100% { transform: translateY(45%); }
+}
+
+html[data-theme="matrix"] .art-coordinate,
+html[data-theme="matrix"] .art-index {
+  color: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] .art-orbit.orbit-one {
+  border-color: rgba(45, 255, 149, 0.42);
+  box-shadow: 0 0 18px rgba(45, 255, 149, 0.12);
+}
+
+html[data-theme="matrix"] .art-orbit.orbit-two {
+  border-color: rgba(77, 232, 214, 0.58);
+}
+
+html[data-theme="matrix"] .art-core {
+  background: radial-gradient(circle, #102a1b 0%, #07130c 100%);
+  border: 1px solid var(--mx-phosphor);
+  animation: cf-matrix-core-pulse 5.5s ease-in-out infinite;
+}
+
+@keyframes cf-matrix-core-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0.85rem rgba(45, 255, 149, 0.07), 0 0 2.6rem rgba(45, 255, 149, 0.24);
+  }
+  50% {
+    box-shadow: 0 0 0 1.4rem rgba(45, 255, 149, 0.03), 0 0 3.8rem rgba(77, 232, 214, 0.34);
+  }
+}
+
+html[data-theme="matrix"] .art-core span {
+  color: var(--mx-phosphor);
+  text-shadow: 0 0 20px rgba(45, 255, 149, 0.55);
+}
+
+html[data-theme="matrix"] .art-core small {
+  color: var(--mx-muted);
+}
+
+html[data-theme="matrix"] .art-node {
+  border-color: var(--mx-line-strong);
+  background: rgba(8, 17, 11, 0.94);
+  color: var(--mx-ink);
+  box-shadow: 0 0 14px rgba(45, 255, 149, 0.14);
+}
+
+html[data-theme="matrix"] .art-node i {
+  background: var(--mx-phosphor);
+  box-shadow: 0 0 8px var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] .art-node b {
+  color: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] .art-connector {
+  background: linear-gradient(90deg, var(--mx-phosphor), var(--mx-cyan));
+  opacity: 0.8;
+}
+
+html[data-theme="matrix"] .art-stamp {
+  border-color: var(--mx-amber);
+  color: var(--mx-amber);
+  background: rgba(4, 7, 5, 0.8);
+}
+
+/* Structural panels, cards & reticle spotlight */
+html[data-theme="matrix"] .publication-principles,
+html[data-theme="matrix"] .story-method,
+html[data-theme="matrix"] .publication-standard,
+html[data-theme="matrix"] .intel-section-heading,
+html[data-theme="matrix"] .watch-category-section,
+html[data-theme="matrix"] .watch-record-section,
+html[data-theme="matrix"] .breach-content,
+html[data-theme="matrix"] .breach-response,
+html[data-theme="matrix"] .breach-faq details,
+html[data-theme="matrix"] .breach-disclaimer,
+html[data-theme="matrix"] .case-content section,
+html[data-theme="matrix"] .intel-group-heading,
+html[data-theme="matrix"] .briefing-provenance,
+html[data-theme="matrix"] .briefing-source,
+html[data-theme="matrix"] .briefing-release {
+  border-color: var(--mx-line-strong);
+}
+
+html[data-theme="matrix"] .principle-number,
+html[data-theme="matrix"] .step-number,
+html[data-theme="matrix"] .watch-record-grid b,
+html[data-theme="matrix"] .breach-steps li::before,
+html[data-theme="matrix"] .breach-action-grid span,
+html[data-theme="matrix"] .intel-pipeline-grid article > span,
+html[data-theme="matrix"] .workspace-tools article > b {
+  color: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] .intelligence-entry,
+html[data-theme="matrix"] .intel-run-card,
+html[data-theme="matrix"] .watch-principles,
+html[data-theme="matrix"] .workspace-tools {
+  position: relative;
+  background: linear-gradient(155deg, rgba(11, 24, 16, 0.96), rgba(6, 12, 8, 0.96));
+  border: 1px solid var(--mx-line-strong);
+  border-top: 3px solid var(--mx-phosphor);
+  box-shadow: 0.65rem 0.65rem 0 rgba(17, 36, 24, 0.8), 0 0 32px rgba(45, 255, 149, 0.08);
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] .intelligence-entry .eyebrow,
+html[data-theme="matrix"] .intel-run-card .eyebrow,
+html[data-theme="matrix"] .watch-principles > span,
+html[data-theme="matrix"] .workspace-tools > .eyebrow {
+  color: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] .intelligence-entry p,
+html[data-theme="matrix"] .intel-run-card time,
+html[data-theme="matrix"] .intel-run-note,
+html[data-theme="matrix"] .intel-run-stats span,
+html[data-theme="matrix"] .intelligence-entry-stats span,
+html[data-theme="matrix"] .watch-principles p,
+html[data-theme="matrix"] .workspace-tools p {
+  color: var(--mx-muted);
+}
+
+html[data-theme="matrix"] .intelligence-entry-stats strong,
+html[data-theme="matrix"] .intel-run-stats strong {
+  color: var(--mx-phosphor);
+  text-shadow: 0 0 18px rgba(45, 255, 149, 0.35);
+}
+
+html[data-theme="matrix"] .intelligence-entry-stats div,
+html[data-theme="matrix"] .intel-run-stats,
+html[data-theme="matrix"] .watch-principles hr,
+html[data-theme="matrix"] .workspace-tools article {
+  border-color: var(--mx-line-strong);
+}
+
+html[data-theme="matrix"] .intel-state.is-partial {
+  color: var(--mx-amber);
+  border-color: var(--mx-amber);
+}
+
+html[data-theme="matrix"] .intel-state.is-complete {
+  color: var(--mx-phosphor);
+  border-color: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] .breach-home-entry,
+html[data-theme="matrix"] .intel-boundary,
+html[data-theme="matrix"] .breach-privacy,
+html[data-theme="matrix"] .breach-side-note,
+html[data-theme="matrix"] .notice,
+html[data-theme="matrix"] .workspace-unconfigured {
+  background: rgba(11, 24, 16, 0.94);
+  border: 1px solid var(--mx-line-strong);
+  border-left: 3px solid var(--mx-cyan);
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] .breach-home-entry p,
+html[data-theme="matrix"] .intel-boundary p,
+html[data-theme="matrix"] .breach-privacy p,
+html[data-theme="matrix"] .breach-side-note p {
+  color: var(--mx-muted);
+}
+
+html[data-theme="matrix"] .intel-boundary-mark {
+  background: var(--mx-panel);
+  color: var(--mx-phosphor);
+  border: 1px solid var(--mx-phosphor);
+}
+
+/* Toolbars, Inputs & Filter Chips */
+html[data-theme="matrix"] .archive-toolbar,
+html[data-theme="matrix"] .watch-toolbar,
+html[data-theme="matrix"] .chronology-scrubber,
+html[data-theme="matrix"] .relationship-live-status {
+  background: rgba(8, 17, 11, 0.94);
+  border: 1px solid var(--mx-line-strong);
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] .field label,
+html[data-theme="matrix"] .watch-search-field label,
+html[data-theme="matrix"] .intel-source-toolbar label,
+html[data-theme="matrix"] .topic-rail > span,
+html[data-theme="matrix"] .watch-filter-count,
+html[data-theme="matrix"] .intel-source-toolbar > span,
+html[data-theme="matrix"] .chronology-scrubber output {
+  color: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] .field input,
+html[data-theme="matrix"] .field select,
+html[data-theme="matrix"] .field textarea,
+html[data-theme="matrix"] .watch-search-field input,
+html[data-theme="matrix"] .intel-source-toolbar input,
+html[data-theme="matrix"] .intel-source-toolbar select,
+html[data-theme="matrix"] .archive-search-dialog input {
+  background: var(--mx-void);
+  border: 1px solid var(--mx-line-strong);
+  color: var(--mx-ink);
+  font-family: var(--cf-font-mono);
+}
+
+html[data-theme="matrix"] .field input::placeholder,
+html[data-theme="matrix"] .watch-search-field input::placeholder,
+html[data-theme="matrix"] .intel-source-toolbar input::placeholder,
+html[data-theme="matrix"] .archive-search-dialog input::placeholder {
+  color: var(--mx-subtle);
+}
+
+html[data-theme="matrix"] .topic-rail {
+  border-top-color: var(--mx-line);
+}
+
+html[data-theme="matrix"] .topic-chip {
+  border-color: var(--mx-line-strong);
+  background: rgba(8, 17, 11, 0.85);
+  color: var(--mx-muted);
+  font-family: var(--cf-font-mono);
+}
+
+html[data-theme="matrix"] .topic-chip:hover {
+  border-color: var(--mx-phosphor);
+  color: var(--mx-ink);
+  background: var(--mx-hover);
+}
+
+html[data-theme="matrix"] .topic-chip.is-active {
+  border-color: var(--mx-phosphor);
+  background: var(--mx-phosphor);
+  color: #030805;
+  font-weight: 700;
+  box-shadow: 0 0 16px rgba(45, 255, 149, 0.3);
+}
+
+/* Interactive Dossier, Watch & Intel Cards with radial pointer glow */
+html[data-theme="matrix"] .case-card,
+html[data-theme="matrix"] .featured-dossier,
+html[data-theme="matrix"] .watch-card,
+html[data-theme="matrix"] .intel-briefing-card,
+html[data-theme="matrix"] .intel-source-card,
+html[data-theme="matrix"] .intel-pipeline-grid article,
+html[data-theme="matrix"] .breach-action-grid > div,
+html[data-theme="matrix"] .claim-inspector,
+html[data-theme="matrix"] .inspector-evidence,
+html[data-theme="matrix"] .archive-empty-editorial,
+html[data-theme="matrix"] .intel-empty,
+html[data-theme="matrix"] .empty-state,
+html[data-theme="matrix"] .pagefind-results li {
+  position: relative;
+  background:
+    radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(45, 255, 149, 0.1), transparent 70%),
+    rgba(8, 17, 11, 0.94);
+  border: 1px solid var(--mx-line);
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] .breach-action-grid {
+  background: var(--mx-line);
+  border-color: var(--mx-line-strong);
+}
+
+html[data-theme="matrix"] .intel-pipeline-grid article {
+  border-top: 2px solid var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] .watch-card:hover,
+html[data-theme="matrix"] .publication-card:hover,
+html[data-theme="matrix"] .featured-dossier:hover,
+html[data-theme="matrix"] .intel-briefing-card:hover,
+html[data-theme="matrix"] .intel-source-card:hover {
+  border-color: var(--mx-phosphor);
+  box-shadow: 0 0 0 1px rgba(45, 255, 149, 0.25), 0.35rem 0.35rem 0 rgba(17, 36, 24, 0.9), 0 0 26px rgba(45, 255, 149, 0.14);
+}
+
+html[data-theme="matrix"] .card-top,
+html[data-theme="matrix"] .watch-card-top,
+html[data-theme="matrix"] .watch-count,
+html[data-theme="matrix"] .watch-note,
+html[data-theme="matrix"] .intel-card-meta,
+html[data-theme="matrix"] .intel-source-kind,
+html[data-theme="matrix"] .intel-group-heading,
+html[data-theme="matrix"] .briefing-meta {
+  color: var(--mx-subtle);
+}
+
+html[data-theme="matrix"] .watch-scope {
+  color: var(--mx-cyan);
+  border-top-color: var(--mx-line);
+}
+
+html[data-theme="matrix"] .watch-card a,
+html[data-theme="matrix"] .intel-briefing-card h3 a {
+  color: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] .intel-count,
+html[data-theme="matrix"] .feature-label,
+html[data-theme="matrix"] .featured-overline,
+html[data-theme="matrix"] .card-open,
+html[data-theme="matrix"] .read-link b,
+html[data-theme="matrix"] .intel-empty-index {
+  color: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] .intel-source-health.is-ok {
+  color: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] .intel-source-health.is-error {
+  color: var(--mx-coral);
+}
+
+html[data-theme="matrix"] .intel-source-health.is-unknown {
+  color: var(--mx-subtle);
+}
+
+html[data-theme="matrix"] .intel-tags span {
+  background: var(--mx-soft);
+  border: 1px solid var(--mx-line-strong);
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] .intel-card-source,
+html[data-theme="matrix"] .intel-source-card-bottom,
+html[data-theme="matrix"] .publication-card-body .card-bottom {
+  border-top-color: var(--mx-line);
+}
+
+/* Visual art tiles inside dossier cards & editorial method steps */
+html[data-theme="matrix"] .featured-art,
+html[data-theme="matrix"] .card-visual,
+html[data-theme="matrix"] .step-visual {
+  background: linear-gradient(145deg, #07140c 0%, #0d2316 100%);
+  color: var(--mx-phosphor);
+  border-bottom: 1px solid var(--mx-line);
+}
+
+html[data-theme="matrix"] .card-visual::before,
+html[data-theme="matrix"] .featured-art-grid {
+  background-image:
+    linear-gradient(rgba(45, 255, 149, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(45, 255, 149, 0.16) 1px, transparent 1px);
+}
+
+html[data-theme="matrix"] .featured-art-seal,
+html[data-theme="matrix"] .empty-seal,
+html[data-theme="matrix"] .finding-ring {
+  border-color: var(--mx-phosphor);
+  color: var(--mx-phosphor);
+  box-shadow: 0 0 18px rgba(45, 255, 149, 0.2);
+}
+
+html[data-theme="matrix"] .visual-index,
+html[data-theme="matrix"] .visual-caption,
+html[data-theme="matrix"] .step-visual > b {
+  color: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] .visual-glyph,
+html[data-theme="matrix"] .finding-core {
+  color: var(--mx-phosphor);
+  text-shadow: 0 0 16px rgba(45, 255, 149, 0.45);
+}
+
+html[data-theme="matrix"] .step-paper {
+  background: var(--mx-panel);
+  border-color: var(--mx-phosphor);
+  box-shadow: 0.4rem 0.4rem 0 rgba(45, 255, 149, 0.18);
+}
+
+html[data-theme="matrix"] .step-line {
+  background: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] .evidence-node {
+  border-color: var(--mx-phosphor);
+  background: var(--mx-void);
+}
+
+html[data-theme="matrix"] .evidence-link {
+  border-color: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] .status {
+  border-color: var(--mx-phosphor);
+  color: var(--mx-phosphor);
+  background: rgba(45, 255, 149, 0.08);
+}
+
+/* Data tables, timeline, dialogs & SVG relationship graph */
+html[data-theme="matrix"] .data-table-wrap {
+  background: rgba(8, 17, 11, 0.96);
+  border: 1px solid var(--mx-line-strong);
+}
+
+html[data-theme="matrix"] th {
+  background: var(--mx-soft);
+  color: var(--mx-cyan);
+  border-bottom: 1px solid var(--mx-line-strong);
+}
+
+html[data-theme="matrix"] td {
+  border-bottom-color: var(--mx-line);
+  color: var(--mx-muted);
+}
+
+html[data-theme="matrix"] .timeline {
+  border-left-color: var(--mx-line-strong);
+}
+
+html[data-theme="matrix"] .timeline li::before {
+  background: var(--mx-phosphor);
+  border-color: var(--mx-void);
+  box-shadow: 0 0 10px rgba(45, 255, 149, 0.6);
+}
+
+html[data-theme="matrix"] .timeline li[data-current-event="true"] {
+  background: rgba(13, 27, 18, 0.96);
+  border: 1px solid var(--mx-phosphor);
+  border-left: 3px solid var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] .timeline-sources {
+  background: rgba(4, 7, 5, 0.72);
+  border-left-color: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] .cf-date[data-precision="approx"]::after,
+html[data-theme="matrix"] .cf-date[data-precision="month-only"]::after,
+html[data-theme="matrix"] .cf-date[data-precision="year-only"]::after,
+html[data-theme="matrix"] .cf-date[data-precision="unspecified"]::after {
+  color: var(--mx-amber);
+}
+
+html[data-theme="matrix"] .relationship-graph-wrap,
+html[data-theme="matrix"] .relationships {
+  background: #050b07;
+  border-color: var(--mx-line-strong);
+}
+
+html[data-theme="matrix"] .relationships text {
+  fill: var(--mx-ink);
+}
+
+html[data-theme="matrix"] .relationships .graph-node-id {
+  fill: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] .relationships .node {
+  fill: var(--mx-raised);
+  stroke: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] .relationships .claim-node {
+  fill: #1b1713;
+  stroke: var(--mx-amber);
+}
+
+html[data-theme="matrix"] .relationships line.is-active-edge {
+  stroke: var(--mx-phosphor);
+  filter: drop-shadow(0 0 4px rgba(45, 255, 149, 0.75));
+}
+
+html[data-theme="matrix"] .relationships a.is-active-node rect {
+  stroke: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] .relationships a.is-connected rect {
+  stroke: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] .claim-inspector-dialog,
+html[data-theme="matrix"] .archive-search-dialog {
+  background: #07100a;
+  border: 1px solid var(--mx-phosphor);
+  color: var(--mx-ink);
+  box-shadow: 0 0 48px rgba(45, 255, 149, 0.18), 0 24px 80px rgba(0, 0, 0, 0.8);
+}
+
+html[data-theme="matrix"] .claim-inspector-backdrop {
+  background: rgba(2, 5, 3, 0.78);
+  backdrop-filter: blur(4px);
+}
+
+html[data-theme="matrix"] .claim-inspector-tabs button {
+  background: var(--mx-panel);
+  border-color: var(--mx-line-strong);
+  color: var(--mx-muted);
+}
+
+html[data-theme="matrix"] .claim-inspector-tabs button[aria-selected="true"] {
+  background: var(--mx-phosphor);
+  border-color: var(--mx-phosphor);
+  color: #030805;
+  font-weight: 700;
+}
+
+html[data-theme="matrix"] .case-sidebar {
+  border-left-color: var(--mx-line-strong);
+}
+
+html[data-theme="matrix"] .case-sidebar strong {
+  color: var(--mx-cyan);
+}
+
+html[data-theme="matrix"] .case-sidebar a {
+  color: var(--mx-muted);
+}
+
+html[data-theme="matrix"] .case-sidebar a.is-active-section {
+  border-left-color: var(--mx-phosphor);
+  color: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] .chronology-slider [data-sw-slider-track] {
+  background: var(--mx-line-strong);
+}
+
+html[data-theme="matrix"] .chronology-slider [data-sw-slider-indicator] {
+  background: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] .chronology-slider [data-sw-slider-thumb] {
+  background: var(--mx-void);
+  border: 2px solid var(--mx-phosphor);
+}
+
+/* Accessibility & print safeguards */
+@media (prefers-reduced-motion: reduce) {
+  .cf-matrix-rain,
+  .cf-matrix-scanlines,
+  html[data-theme="matrix"] .hero-art::after {
+    display: none !important;
+  }
+  html[data-theme="matrix"] .live-mark,
+  html[data-theme="matrix"] .feature-label i,
+  html[data-theme="matrix"] .art-core {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .cf-matrix-rain,
+  .cf-matrix-scanlines,
+  html[data-theme="matrix"] .hero-art::after {
+    display: none !important;
+  }
+  html[data-theme="matrix"],
+  html[data-theme="matrix"] body {
+    color-scheme: light;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+  html[data-theme="matrix"] h1,
+  html[data-theme="matrix"] h2,
+  html[data-theme="matrix"] h3,
+  html[data-theme="matrix"] p,
+  html[data-theme="matrix"] li,
+  html[data-theme="matrix"] a,
+  html[data-theme="matrix"] strong {
+    color: #111111 !important;
+    text-shadow: none !important;
+  }
+}

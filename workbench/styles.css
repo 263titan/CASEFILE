@@ -70,3 +70,54 @@
 .team-session-summary dd{margin:4px 0 0;font-size:11px;color:var(--ink);overflow-wrap:anywhere}
 .team-actions{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 12px}
 .team-action-link{display:inline-flex;align-items:center;text-decoration:none}
+
+/* Matrix digital space theme for Obsidian Record workbench */
+:root{
+  --bg:#040806;
+  --panel:#08120c;
+  --panel-2:#0d1c13;
+  --panel-3:#12271b;
+  --ink:#e8fff1;
+  --muted:#94c4a6;
+  --faint:#7fb091;
+  --line:#1d3c2a;
+  --line-strong:#2f6b49;
+  --amber:#2dff95;
+  --amber-soft:#0d291a;
+  --cyan:#4de8d6;
+  --cyan-soft:#0d2624;
+  --red:#ff7b6b;
+  --green:#2dff95;
+}
+body{
+  background-color:#040806;
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% -10%,rgba(45,255,149,.12),transparent 65%),
+    linear-gradient(rgba(45,255,149,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(45,255,149,.03) 1px,transparent 1px);
+  background-size:100% 100%,40px 40px,40px 40px;
+}
+.rail{background:#050b07;border-right:1px solid var(--line-strong)}
+.brand-mark{border-color:#2dff95;box-shadow:0 0 16px rgba(45,255,149,.22)}
+.nav-item.active{background:#0d2216;border-color:#2f6b49;color:#e8fff1}
+.rail-active-indicator{background:#2dff95;box-shadow:0 0 14px rgba(45,255,149,.65)}
+.integrity-indicator>span{background:#2dff95;box-shadow:0 0 0 3px rgba(45,255,149,.18)}
+.environment-tag i{background:#2dff95;box-shadow:0 0 8px #2dff95}
+.primary-button{background:#2dff95;border-color:#2dff95;color:#030805;box-shadow:0 0 18px rgba(45,255,149,.24)}
+.primary-button:hover{background:#4de8d6;border-color:#4de8d6;color:#030805}
+.preview-banner,.intelligence-notice,.caseboard-notice{background:#0a1810;border-color:#2f6b49;color:#b8e2c7}
+.metric-card:hover,.intelligence-item:hover,.entity-card:hover,.ai-finding-card:hover{border-color:#2dff95;box-shadow:0 0 0 1px rgba(45,255,149,.22),0 12px 28px rgba(0,0,0,.45)}
+.case-table th,.panel-footer-link{background:#060e09}
+.case-table td,.record-list li,.attention-list li,.source-watch-item,.caseboard-accessible li{border-top-color:#1a3625}
+.case-table tbody tr:hover{background:#0f2116}
+.search-field,.record-form,.record-form input,.record-form select,.record-form textarea,.caseboard-toolbar input,.caseboard-toolbar select,.intel-select,.new-dialog input,.intel-rationale,.ai-finding-card textarea,.task-status-select,.team-session-summary{background:#040806;border-color:#2f6b49}
+.caseboard-stage{background:#040806;border-color:#2f6b49;box-shadow:inset 0 0 40px rgba(45,255,149,.05)}
+.new-dialog{border-color:#2dff95;box-shadow:0 0 42px rgba(45,255,149,.18),0 24px 80px #000000}
+.attention-icon.amber,.review-pill{background:#0e2519;border-color:#2f6b49;color:#f6c453}
+.stage-pill.review{border-color:#7d6628;color:#f6c453}
+.seg.verified,.dot.verified{background:#2dff95}
+.seg.documented,.dot.documented{background:#4de8d6}
+.seg.reported,.dot.reported{background:#f6c453}
+.seg.disputed,.dot.disputed{background:#ff7b6b}
+.seg.unresolved,.dot.unresolved{background:#7fb091}
+@keyframes cf-obsidian-pulse{0%,100%{box-shadow:0 0 0 3px rgba(45,255,149,.22)}50%{box-shadow:0 0 0 7px rgba(45,255,149,.05)}}

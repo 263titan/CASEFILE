@@ -12,11 +12,11 @@ if (canvas) {
   const cards = [];
   const links = [];
   const palette = {
-    question: { fill: "#28251e", line: "#b88d50", glow: "rgba(184, 141, 80, 0.28)", label: "QUESTION" },
-    evidence: { fill: "#1c2b2d", line: "#7eafb4", glow: "rgba(126, 175, 180, 0.28)", label: "EVIDENCE" },
-    entity: { fill: "#202b25", line: "#83b49a", glow: "rgba(131, 180, 154, 0.28)", label: "ENTITY" },
-    uncertainty: { fill: "#302426", line: "#d17b73", glow: "rgba(209, 123, 115, 0.28)", label: "UNCERTAINTY" },
-    task: { fill: "#292c34", line: "#a4a9c5", glow: "rgba(164, 169, 197, 0.28)", label: "NEXT ACTION" },
+    question: { fill: "#132018", line: "#f6c453", glow: "rgba(246, 196, 83, 0.3)", label: "QUESTION" },
+    evidence: { fill: "#0c221d", line: "#4de8d6", glow: "rgba(77, 232, 214, 0.3)", label: "EVIDENCE" },
+    entity: { fill: "#0b2416", line: "#2dff95", glow: "rgba(45, 255, 149, 0.32)", label: "ENTITY" },
+    uncertainty: { fill: "#231416", line: "#ff7b6b", glow: "rgba(255, 123, 107, 0.3)", label: "UNCERTAINTY" },
+    task: { fill: "#151728", line: "#b7a6ff", glow: "rgba(183, 166, 255, 0.28)", label: "NEXT ACTION" },
   };
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const cardWidth = 170;
@@ -157,14 +157,14 @@ if (canvas) {
     const activeFocusId = selectedId ?? hoveredId;
     const reduce = prefersReducedMotion();
     context.clearRect(0, 0, width, height);
-    context.fillStyle = "#0c1013";
+    context.fillStyle = "#040806";
     context.fillRect(0, 0, width, height);
 
-    context.fillStyle = "#242c31";
+    context.fillStyle = "rgba(45, 255, 149, 0.22)";
     for (let x = 20; x < width; x += gridStep) {
       for (let y = 20; y < height; y += gridStep) {
         context.beginPath();
-        context.arc(x, y, 0.9, 0, Math.PI * 2);
+        context.arc(x, y, 0.95, 0, Math.PI * 2);
         context.fill();
       }
     }
@@ -182,16 +182,16 @@ if (canvas) {
       context.beginPath();
       context.moveTo(p0.x, p0.y);
       context.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
-      context.strokeStyle = isHighlighted ? "#e1b876" : activeFocusId !== null ? "#3b4346" : "#8e7959";
-      context.lineWidth = isHighlighted ? 2.2 : 1.5;
+      context.strokeStyle = isHighlighted ? "#2dff95" : activeFocusId !== null ? "#1d3829" : "#2f7a53";
+      context.lineWidth = isHighlighted ? 2.4 : 1.5;
       context.globalAlpha = isHighlighted ? 1 : activeFocusId !== null ? 0.55 : 0.85;
       context.stroke();
 
       if (isHighlighted && !reduce) {
         const dot = bezierPoint(p0, p1, p2, p3, pulsePhase);
         context.beginPath();
-        context.arc(dot.x, dot.y, 3.2, 0, Math.PI * 2);
-        context.fillStyle = "#f4cf91";
+        context.arc(dot.x, dot.y, 3.6, 0, Math.PI * 2);
+        context.fillStyle = "#a8ffd0";
         context.fill();
       }
       context.restore();
@@ -207,7 +207,7 @@ if (canvas) {
         context.beginPath();
         context.moveTo(p0.x, p0.y);
         context.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, pointerPoint.x, pointerPoint.y);
-        context.strokeStyle = "#e1b876";
+        context.strokeStyle = "#2dff95";
         context.lineWidth = 1.8;
         context.stroke();
         context.restore();
@@ -234,13 +234,13 @@ if (canvas) {
       context.translate(-cardWidth / 2, -cardHeight / 2);
 
       if (lift > 0.05) {
-        context.shadowColor = isSelected ? "rgba(240, 196, 125, 0.25)" : tone.glow;
-        context.shadowBlur = 14 * lift;
+        context.shadowColor = isSelected ? "rgba(45, 255, 149, 0.36)" : tone.glow;
+        context.shadowBlur = 16 * lift;
         context.shadowOffsetY = 6 * lift;
       }
 
       context.fillStyle = tone.fill;
-      context.strokeStyle = isSelected ? "#f0c47d" : isHovered || isConnected ? "#d8d1c2" : tone.line;
+      context.strokeStyle = isSelected ? "#2dff95" : isHovered || isConnected ? "#4de8d6" : tone.line;
       context.lineWidth = isSelected ? 2.5 : isHovered ? 1.8 : 1;
       context.beginPath();
       context.roundRect(0, 0, cardWidth, cardHeight, 5);
