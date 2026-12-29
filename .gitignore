@@ -35,6 +35,11 @@ raw-personal-data/
 /archive/dist/
 /archive/.astro/
 
+# Node.js dependency directories (keep lockfiles tracked)
+/platform/auth/node_modules/
+/packages/*/node_modules/
+/workbench/node_modules/
+
 # Polyglot engine build and cache artifacts
 /engines/rust/target/
 __pycache__/

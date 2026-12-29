@@ -6,8 +6,8 @@ WORKDIR /app
 # Refresh Alpine security fixes in the base image (including BusyBox) at build time.
 RUN apk upgrade --no-cache
 
-COPY platform/auth/package.json ./package.json
-RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund \
+COPY platform/auth/package.json platform/auth/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
     && npm cache clean --force \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
