@@ -1,6 +1,7 @@
 @import "./starwind.css";
 @import "./research-ui.css";
 @import "./obsidian-workbench.css";
+@import "./motion-ux.css";
 
 :root { --cf-content-width: 76rem; }
 html { scroll-behavior: smooth; }
@@ -574,3 +575,6 @@ button:focus-visible, .button-like:focus-visible { outline: 3px solid var(--cf-s
 .breach-home-entry p { max-width: 52ch; margin: 0; color: #59636c; }
 .breach-home-entry a { flex: 0 0 auto; font-weight: 700; }
 @media (max-width: 720px) { .breach-home-entry { align-items: flex-start; flex-direction: column; } }
+
+/* Keep the public editorial hero readable if a nested workbench theme is active. */
+.publication-hero-copy{color:#171817}.publication-hero .eyebrow{color:#315c55}.publication-hero .hero-kicker{color:#8c2d19}.publication-hero h1{color:#171817}.publication-hero h1 em{color:#8c2d19}.publication-hero .publication-intro{color:#48535d}.publication-hero .hero-primary{background:#171817;color:#faf8f3}.publication-hero .hero-secondary{color:#171817}

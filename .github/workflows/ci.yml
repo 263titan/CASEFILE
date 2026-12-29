@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: casefile-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   governance:
@@ -424,3 +424,21 @@ jobs:
             fi
           done
           echo "All CASEFILE CI domains passed."
+
+  deploy-pages:
+    name: Build and deploy GitHub Pages archive
+    if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: quality-gate
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/astro.yml
+
+  publish-archive:
+    name: Publish approved archive artifact
+    if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: quality-gate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/publish-archive.yml

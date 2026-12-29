@@ -361,7 +361,7 @@ export function createCasefileAuthServer({
     try {
       const workspace = await createPrivateWorkspace({ request: req, pool, name: body.name });
       res.set("cache-control", "private, no-store");
-      if ((req.get("accept") ?? "").includes("text/html")) return res.redirect(303, "/account?notice=workspace-created");
+      if ((req.get("accept") ?? "").includes("text/html")) return res.redirect(303, "/account?notice=workspace-created&workspaceId=" + encodeURIComponent(workspace.id));
       return res.status(201).json({ data: workspace });
     } catch (error) {
       const status = error.code === "UNAUTHENTICATED" ? 401 : error.code === "INVALID_WORKSPACE_NAME" ? 400 : error.code === "42501" ? 403 : 503;

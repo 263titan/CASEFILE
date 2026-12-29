@@ -1,18 +1,7 @@
 name: Deploy CASEFILE archive to GitHub Pages
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - "archive/**"
-      - ".github/workflows/astro.yml"
-      - ".nvmrc"
-      - ".git-version"
-      - ".tool-versions"
-      - "brand/tokens.css"
-      - "TOOLCHAIN.md"
-      - ".github/workflows/archive-build.yml"
-      - ".github/workflows/publish-archive.yml"
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -26,6 +15,8 @@ jobs:
   build:
     name: Validate and build archive
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

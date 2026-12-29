@@ -34,6 +34,7 @@ export function renderAccountPage({
   linkAttemptId = "",
   returnTo = "",
   pendingLink = null,
+  highlightedWorkspaceId = "",
   linkingEnabled = false,
 } = {}) {
   const validLinkAttemptId = typeof linkAttemptId === "string" && LINK_ID.test(linkAttemptId)
@@ -58,6 +59,10 @@ export function renderAccountPage({
   };
   const noticeText = noticeMessages[notice] ?? "";
   const signedIn = user && typeof user.sub === "string";
+  const emailVerified = signedIn && user.email_verified === true;
+  const highlightedWorkspace = signedIn && typeof highlightedWorkspaceId === "string" && LINK_ID.test(highlightedWorkspaceId)
+    ? workspaces.find((workspace) => workspace.id === highlightedWorkspaceId) ?? null
+    : null;
   const userLabel = signedIn
     ? (typeof user.name === "string" && user.name.trim()
       ? user.name
@@ -95,12 +100,13 @@ export function renderAccountPage({
         + (pendingInvitations.length ? "<ul>" + invitationItems + "</ul>" : "<p>No pending invitations.</p>")
         + "</div>"
       : "";
-    return "<li><span><strong>" + escapeHtml(workspace.name) + "</strong><small>"
+    const isHighlighted = highlightedWorkspace !== null && workspace.id === highlightedWorkspace.id;
+    return "<li" + (isHighlighted ? ' class="workspace-item-highlighted"' : "") + "><span><strong>" + escapeHtml(workspace.name) + "</strong><small>"
       + escapeHtml(workspace.kind) + " workspace</small></span><em>" + escapeHtml(role)
       + "</em><a class=\"workspace-open-link\" href=\"/?workspaceId=" + encodeURIComponent(workspace.id) + "\">Open workspace</a>"
       + inviteForm + invitationList + "</li>";
   }).join("");
-  const workspacePanel = `<section class="workspace-panel"><h2>Your workspaces</h2>${workspaces.length
+  const workspacePanel = `<section class="workspace-panel" id="workspaces"><h2>Your workspaces</h2>${workspaces.length
     ? `<ul>${workspaceItems}</ul>`
     : `<p>You have no active workspace memberships yet. Create a private workspace or accept an invitation from an authorized owner.</p>`}
     <form method="post" action="/api/workspaces">
@@ -138,7 +144,7 @@ export function renderAccountPage({
     const reauthenticate = primaryMethod
       ? `<a class="method" href="/auth/start/${primaryMethod}?mode=login&amp;linkAttemptId=${encodeURIComponent(pendingLink.id)}">Re-authenticate primary account</a>`
       : "";
-    linkingPanel = `<section class="link-panel"><h2>Confirm identity link</h2>
+    linkingPanel = `<section class="link-panel" id="link-methods"><h2>Confirm identity link</h2>
       <p>${escapeHtml(providerName)} has been verified as a second sign-in method. Re-authenticate your original account, then explicitly confirm the link. Matching email addresses never link accounts automatically.</p>
       ${reauthenticate}
       <form method="post" action="/api/account/links/${encodeURIComponent(pendingLink.id)}/confirm">
@@ -146,7 +152,7 @@ export function renderAccountPage({
       </form>
     </section>`;
   } else if (signedIn && linkingEnabled) {
-    linkingPanel = `<section class="link-panel"><h2>Additional sign-in methods</h2>
+    linkingPanel = `<section class="link-panel" id="link-methods"><h2>Additional sign-in methods</h2>
       <p>Linking requires a fresh sign-in to both identities. Matching email addresses never link accounts automatically. Accounts with existing workspace access must be reviewed separately.</p>
       ${linkProviderOptions ? `<form method="post" action="/api/account/links">
         <label for="link-provider">Sign-in method to link</label>
@@ -162,6 +168,12 @@ export function renderAccountPage({
     ? '<p class="notice" role="status">The second identity was verified. Sign in with your original CASEFILE account to finish linking.</p>'
     : "";
 
+  const noticeLaunch = highlightedWorkspace && (notice === "workspace-created" || notice === "invitation-accepted")
+    ? `<p class="workspace-quick-launch"><a class="workspace-open-link" href="/?workspaceId=${encodeURIComponent(highlightedWorkspace.id)}">Open ${escapeHtml(highlightedWorkspace.name)} →</a></p>`
+    : "";
+  const verifiedBadge = signedIn
+    ? `<span class="verification-pill ${emailVerified ? "is-verified" : "is-unverified"}">${emailVerified ? "EMAIL VERIFIED" : "EMAIL UNVERIFIED"}</span>`
+    : "";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -185,9 +197,10 @@ export function renderAccountPage({
         ${validLinkAttemptId ? "" : `<a href="/account?mode=signup${returnQuery}" ${selectedMode === "signup" ? 'aria-current="page"' : ""}>Create account</a>`}
       </nav>
       ${noticeText ? `<p class="notice" role="status">${escapeHtml(noticeText)}</p>` : ""}
+      ${noticeLaunch}
       ${pendingLinkNote}
       ${signedIn
-        ? `<div class="signed-in"><span class="signed-in-dot"></span><div><strong>Signed in</strong><small>${escapeHtml(userLabel)}</small></div><form method="post" action="/auth/logout"><button type="submit">Sign out</button></form></div>${workspacePanel}${safeReturnTo === "/invitations/accept" ? `<p><a href="/invitations/accept">Continue to your workspace invitation</a></p>` : ""}${linkingPanel}`
+        ? `<div class="signed-in"><span class="signed-in-dot"></span><div><strong>Signed in</strong><small>${escapeHtml(userLabel)}</small>${verifiedBadge}</div><form method="post" action="/auth/logout"><button type="submit">Sign out</button></form></div>${workspacePanel}${safeReturnTo === "/invitations/accept" ? `<p><a href="/invitations/accept">Continue to your workspace invitation</a></p>` : ""}${linkingPanel}`
         : `<div class="method-list">${buttons}</div><p class="recovery">Forgot your password? Use the recovery link on the secure hosted sign-in page.</p>`}
       <div class="security-note"><span aria-hidden="true">◈</span><p><strong>Identity is not workspace permission.</strong> Signing in never grants access to an existing investigation. Workspace membership and roles are checked independently on every private request.</p></div>
     </section>

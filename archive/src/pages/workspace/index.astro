@@ -1,7 +1,18 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import "../../styles/global.css";
-const workspaceUrl = import.meta.env.PUBLIC_WORKSPACE_URL || "";
+const rawWorkspaceUrl = (import.meta.env.PUBLIC_WORKSPACE_URL || "").trim();
+let workspaceUrl = "";
+if (rawWorkspaceUrl) {
+  try {
+    const parsed = new URL(rawWorkspaceUrl);
+    if (parsed.protocol === "https:" || (parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname))) {
+      workspaceUrl = parsed.origin;
+    }
+  } catch {
+    workspaceUrl = "";
+  }
+}
 ---
 <BaseLayout title="Private Creative Workspace" description="Enter the private CASEFILE workspace for dossiers, AI-assisted research, caseboards, stories and investigative presentations." indexable={false}>
   <section class="workspace-entry">

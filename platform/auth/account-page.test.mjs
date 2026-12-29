@@ -58,3 +58,27 @@ test("preserves a safe workbench return path and links only listed memberships",
   assert.match(signedIn, new RegExp("/\\?workspaceId=" + workspaceId));
   assert.match(signedIn, /Open workspace/);
 });
+
+test("highlights and quick-launches only an authorized workspace matching workspaceId", () => {
+  const authorizedId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const forgedId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const html = renderAccountPage({
+    user: { sub: "github|primary", name: "Analyst", email_verified: true },
+    notice: "workspace-created",
+    highlightedWorkspaceId: authorizedId,
+    workspaces: [{ id: authorizedId, name: "New Research Desk", kind: "individual", role: "owner" }],
+  });
+  assert.match(html, /EMAIL VERIFIED/);
+  assert.match(html, /workspace-item-highlighted/);
+  assert.match(html, /Open New Research Desk →/);
+
+  const unverifiedForged = renderAccountPage({
+    user: { sub: "github|primary", name: "Analyst", email_verified: false },
+    notice: "workspace-created",
+    highlightedWorkspaceId: forgedId,
+    workspaces: [{ id: authorizedId, name: "New Research Desk", kind: "individual", role: "owner" }],
+  });
+  assert.match(unverifiedForged, /EMAIL UNVERIFIED/);
+  assert.doesNotMatch(unverifiedForged, /workspace-quick-launch/);
+  assert.doesNotMatch(unverifiedForged, new RegExp(forgedId));
+});

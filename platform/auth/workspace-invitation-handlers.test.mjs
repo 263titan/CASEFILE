@@ -163,3 +163,22 @@ test("revokes invitations only through same-origin requests", async () => {
   await handler.revoke(request({ origin: "https://attacker.example", params: { workspaceId, invitationId } }), denied, () => {});
   assert.equal(denied.statusCode, 403);
 });
+
+test("invitation cookie omits Secure flag only on HTTP localhost development origins", async () => {
+  const localBase = "http://localhost:3000";
+  const localHandler = createWorkspaceInvitationHandlers({
+    appBaseUrl: localBase,
+    service: {
+      async create() {},
+      async exchangeToken() { return cookieToken; },
+      async preview() {},
+      async accept() { return { workspaceId }; },
+      async revoke() {},
+    },
+  });
+  const res = response();
+  await localHandler.acceptPage(request({ origin: localBase, query: { token } }), res, (error) => { throw error; });
+  assert.equal(res.redirectCode, 303);
+  assert.match(res.cookies[0][1], /HttpOnly; SameSite=Lax/);
+  assert.doesNotMatch(res.cookies[0][1], /; Secure/);
+});

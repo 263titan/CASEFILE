@@ -1,0 +1,163 @@
+/* Editorial Motion UX enhancements — respects archival contrast, reduced motion and print */
+.cf-scroll-progress {
+  position: fixed;
+  z-index: 60;
+  inset: 0 0 auto;
+  height: 2px;
+  pointer-events: none;
+  background: transparent;
+}
+.cf-scroll-progress-bar {
+  width: 100%;
+  height: 100%;
+  background: var(--cf-signal);
+  transform: scaleX(0);
+  transform-origin: 0% 50%;
+}
+
+.case-sidebar a {
+  border-left: 2px solid transparent;
+  padding-left: 0.65rem;
+  margin-left: -0.65rem;
+  transition: border-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+.case-sidebar a:hover {
+  color: var(--cf-signal);
+}
+.case-sidebar a.is-active-section {
+  border-left-color: var(--cf-signal);
+  color: var(--cf-ink);
+  font-weight: 700;
+}
+
+/* Interactive relationship graph path tracing */
+.relationships line,
+.relationships a {
+  transition: opacity 220ms ease, stroke-width 220ms ease;
+}
+.relationships.has-active-node .is-dimmed {
+  opacity: 0.22;
+}
+.relationships line.is-active-edge {
+  stroke: #8c2d19;
+  stroke-width: 2.6;
+  opacity: 1;
+}
+.relationships a.is-active-node rect {
+  stroke: #8c2d19;
+  stroke-width: 3;
+}
+.relationships a.is-connected rect {
+  stroke: #236b63;
+  stroke-width: 2.4;
+}
+.relationship-live-status {
+  margin: 0.6rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 2px solid var(--cf-evidence);
+  background: #efece4;
+  color: #39434b;
+  font: 0.76rem var(--cf-font-mono);
+}
+
+/* Chronology stepper controls */
+.chronology-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+.chronology-step-btn {
+  min-height: 2.3rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--cf-ink);
+  border-radius: 0;
+  background: var(--cf-paper-raised);
+  color: var(--cf-ink);
+  cursor: pointer;
+  font: 600 0.75rem var(--cf-font-mono);
+}
+.chronology-step-btn:hover:not(:disabled) {
+  background: var(--cf-ink);
+  color: var(--cf-paper);
+}
+.chronology-step-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.timeline li {
+  transition: background-color 220ms ease, border-color 220ms ease, padding 220ms ease;
+}
+
+/* Crime Watch interactive area filter */
+.watch-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+  margin-bottom: 1.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #d5d0c6;
+  background: #ece7dc;
+}
+.watch-search-field {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.watch-search-field label {
+  font: 700 0.68rem var(--cf-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #39434b;
+}
+.watch-search-field input {
+  width: 100%;
+  min-height: 2.65rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #9b9a91;
+  border-radius: 2px;
+  background: #ffffff;
+  color: var(--cf-ink);
+}
+.watch-filter-count {
+  font: 700 0.68rem var(--cf-font-mono);
+  letter-spacing: 0.08em;
+  color: #48535d;
+  white-space: nowrap;
+}
+.watch-card[hidden] {
+  display: none !important;
+}
+.watch-card {
+  transition: border-color 200ms ease, box-shadow 220ms ease;
+}
+.watch-card:hover {
+  border-color: #8c2d19;
+  box-shadow: 0.35rem 0.35rem 0 #e0dad0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-scroll-progress {
+    display: none;
+  }
+  .case-sidebar a,
+  .relationships line,
+  .relationships a,
+  .timeline li,
+  .watch-card {
+    transition: none;
+  }
+}
+
+@media print {
+  .cf-scroll-progress,
+  .chronology-stepper,
+  .watch-toolbar,
+  .relationship-live-status {
+    display: none !important;
+  }
+}
