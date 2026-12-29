@@ -10,17 +10,19 @@ const baseUrl = import.meta.env.BASE_URL;
 const indexablePage = indexableProp ?? true;
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="matrix">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#f4f1e9" />
+    <meta name="theme-color" content="#040705" />
     <meta name="cf-base-url" content={import.meta.env.BASE_URL} />
     <title>{title} · CASEFILE</title>
     <link rel="icon" type="image/svg+xml" href={`${baseUrl}favicon.svg`} />
   </head>
   <body>
+    <canvas class="cf-matrix-rain" aria-hidden="true"></canvas>
+    <div class="cf-matrix-scanlines" aria-hidden="true"></div>
     <div class="cf-scroll-progress" aria-hidden="true"><div class="cf-scroll-progress-bar"></div></div>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
