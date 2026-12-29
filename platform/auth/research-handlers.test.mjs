@@ -105,6 +105,14 @@ test("lists, creates and updates investigation-scoped research records with stri
   assert.equal(calls[0].input.action, "source.read");
   assert.equal(calls[1].input.type, "source");
 
+  const evidenceRes = response();
+  await handlers.listRecords({
+    params: { workspaceId, investigationId, recordType: "evidence" }, query: {},
+  }, evidenceRes);
+  assert.equal(evidenceRes.statusCode, 200);
+  assert.equal(calls[2].input.action, "evidence.read");
+  assert.equal(calls[3].input.type, "evidence");
+
   const createRes = response();
   await handlers.createRecord({
     params: { workspaceId, investigationId, recordType: "sources" },
