@@ -35,8 +35,8 @@ Security automation is a detection layer, not a guarantee. Review alerts and dep
 
 ## Continuous delivery and release
 
-- `.github/workflows/astro.yml` builds and deploys the approved static archive to GitHub Pages after changes affecting the archive or its deployment configuration reach `main`.
-- `.github/workflows/publish-archive.yml` creates the approved archive release artifact on its configured release trigger.
+- `.github/workflows/astro.yml` builds and deploys the approved static archive to GitHub Pages. It is called by `.github/workflows/ci.yml` after `CASEFILE required CI quality gate` passes on every push to `main` (without path filtering), and remains manually dispatchable (including by `.github/workflows/intelligence-collection.yml` after sanitized status updates).
+- `.github/workflows/publish-archive.yml` creates the approved archive release artifact. It is called by `.github/workflows/ci.yml` after `CASEFILE required CI quality gate` passes on every push to `main` (without path filtering), and remains manually dispatchable.
 - `.github/workflows/publish-validator.yml` publishes the validator to GitHub Packages when its version tag is pushed.
 - `.github/workflows/publish-containers.yml` builds, scans, and attests the validator and archive container images on their respective version tags.
 

@@ -73,8 +73,7 @@ human editorial/legal review remain authoritative.
 4. Record a reviewer, review date, and approval notes in the dossier only after human review.
 5. Set `fictional: false` and status `Approved` to pass the release gate.
 6. Set status `Published` and a publication date to include it in the public archive.
-7. On a push to `main`, GitHub Actions validates candidates, runs tests, builds the static site,
-uploads the Pages artifact, and deploys it to GitHub Pages.
+7. On every push to `main`, after `CASEFILE required CI quality gate` passes, `.github/workflows/ci.yml` invokes `.github/workflows/astro.yml` to validate candidates, run tests, build the static site, upload the Pages artifact, and deploy it to GitHub Pages.
 
 The GitHub Pages deployment workflow is `.github/workflows/astro.yml`. In repository settings, set
 **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The workflow uses the
