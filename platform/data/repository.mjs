@@ -83,7 +83,7 @@ const ACTIONS = Object.freeze({
   investigation: { read: "investigation.read", create: "investigation.create", update: "investigation.update" },
   source: { read: "source.read", create: "source.create", update: "source.update" },
   claim: { read: "claim.read", create: "claim.create", update: "claim.update" },
-  evidence: { read: "claim.read", create: "claim.create", update: "claim.update" },
+  evidence: { read: "evidence.read", create: "evidence.create", update: "evidence.update" },
   chronology_event: { read: "chronology.read", create: "chronology.update", update: "chronology.update" },
   entity: { read: "entity.read", create: "entity.update", update: "entity.update" },
   task: { read: "task.read", create: "task.create", update: "task.update" },
