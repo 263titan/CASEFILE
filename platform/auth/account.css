@@ -422,3 +422,42 @@ a{
 .workspace-quick-launch{margin:0 0 16px}
 .workspace-quick-launch .workspace-open-link{width:100%;margin-left:0;padding:11px 14px;border-color:var(--amber);background:var(--amber);color:#16130e;font:600 11px ui-monospace,monospace}
 .workspace-quick-launch .workspace-open-link:hover,.workspace-quick-launch .workspace-open-link:focus-visible{background:#e2bb82;color:#16130e}
+
+/* Matrix digital space theme for private account portal */
+:root{
+  --bg:#040806;
+  --panel:#08120c;
+  --ink:#e8fff1;
+  --muted:#94c4a6;
+  --line:#1f432e;
+  --amber:#2dff95;
+  --cyan:#4de8d6;
+}
+body{
+  background-color:#040806;
+  background-image:
+    radial-gradient(ellipse 65% 42% at 50% 10%,rgba(45,255,149,.16),transparent 62%),
+    linear-gradient(rgba(45,255,149,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(45,255,149,.035) 1px,transparent 1px);
+  background-size:100% 100%,42px 42px,42px 42px;
+}
+.brand-mark{border-color:#2dff95;background:#07120b;box-shadow:0 0 18px rgba(45,255,149,.26)}
+.auth-card{
+  background:linear-gradient(155deg,#0b1911,#060d09);
+  border:1px solid #2f6b49;
+  box-shadow:0 0 42px rgba(45,255,149,.12),0 28px 90px #00000099;
+}
+.method{background:#09150e;border-color:#295d40}
+.method:hover{background:#102519;border-color:#2dff95;box-shadow:0 0 16px rgba(45,255,149,.18)}
+.security-note{background:#081610;border-color:#295d40}
+.notice,.signed-in{background:#0a1c13;border-color:#2f6b49;color:#d6f9e3}
+.signed-in-dot{background:#2dff95;box-shadow:0 0 0 4px rgba(45,255,149,.2)}
+.workspace-panel,.link-panel,.workspace-invite-form{background:#07110b;border-color:#224731}
+.workspace-panel input,.link-panel select,.workspace-invite-form input,.workspace-invite-form select{background:#040806;border-color:#2f6b49}
+.workspace-panel button,.workspace-quick-launch .workspace-open-link{background:#2dff95;border-color:#2dff95;color:#030805}
+.workspace-panel button:hover,.workspace-quick-launch .workspace-open-link:hover,.workspace-quick-launch .workspace-open-link:focus-visible{background:#4de8d6;border-color:#4de8d6;color:#030805}
+.workspace-open-link{border-color:#2f6b49;color:#e8fff1}
+.workspace-item-highlighted{background:#0e2217;border-left-color:#2dff95}
+.verification-pill.is-verified{border-color:#2dff95;color:#2dff95}
+.verification-pill.is-unverified{border-color:#f6c453;color:#f6c453}
+:focus-visible{outline:2px solid #2dff95;outline-offset:3px}

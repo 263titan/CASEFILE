@@ -2,6 +2,7 @@
 @import "./research-ui.css";
 @import "./obsidian-workbench.css";
 @import "./motion-ux.css";
+@import "./matrix-theme.css";
 
 :root { --cf-content-width: 76rem; }
 html { scroll-behavior: smooth; }
