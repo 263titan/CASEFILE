@@ -41,9 +41,9 @@ const RECORD_TYPE_SLUGS = Object.freeze({
   }),
   evidence: Object.freeze({
     type: "evidence",
-    read: "claim.read",
-    create: "claim.create",
-    update: "claim.update",
+    read: "evidence.read",
+    create: "evidence.create",
+    update: "evidence.update",
     fields: Object.freeze(["title", "description", "claimId", "sourceId", "relationship", "excerpt", "locator"]),
   }),
   "chronology-events": Object.freeze({
