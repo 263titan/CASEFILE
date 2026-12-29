@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { validateEngineRecords } from "../src/polyglot-records.js";
 
 const fixtureUrl = new URL("../../../engines/fixtures/record-validation.tsv", import.meta.url);
-const rows = (await readFile(fixtureUrl, "utf8")).trimEnd().split("\n").slice(1).map((line) => {
+const rows = (await readFile(fixtureUrl, "utf8")).trimEnd().split(/\r?\n/).slice(1).map((line) => {
   const [batch, id, sourceId, title, tags, expected] = line.split("\t");
   return { batch, record: { id, sourceId, title, tags: tags === "" ? [] : tags.split(",") }, expected };
 });

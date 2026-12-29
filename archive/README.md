@@ -7,7 +7,7 @@ truth; the public archive includes only dossiers that have passed the explicit p
 
 - Node.js **26.15.1**, pinned in the repository-root and archive `.nvmrc` files.
 - Git **2.56.1**, recorded in `.git-version` and installed from source in GitHub Actions.
-- Astro 7.5.2, pinned exactly.
+- Astro 7.5.3, pinned exactly.
 - npm dependencies are locked in `package-lock.json`.
 
 ## Run locally

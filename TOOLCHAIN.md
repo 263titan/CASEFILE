@@ -7,7 +7,7 @@ Actions reproducible.
 
 - Node.js 26.15.1 — `.nvmrc` and `.tool-versions`.
 - Git 2.56.1 — `.git-version` and `.tool-versions`.
-- Astro 7.5.2 — `archive/package.json` and `archive/package-lock.json`.
+- Astro 7.5.3 — `archive/package.json` and `archive/package-lock.json`.
 - Rust 1.101.0 — `rust-toolchain.toml` and `.tool-versions`.
 - Go 1.27.5 — `.tool-versions`.
 - Python 3.15.3 — `.python-version` and `.tool-versions`.
