@@ -979,3 +979,91 @@ html[data-theme="matrix"] .chronology-slider [data-sw-slider-thumb] {
     text-shadow: none !important;
   }
 }
+
+/* High-specificity overrides for Astro scoped descendant rules on /intelligence, /crime-watch and /workspace. */
+html[data-theme="matrix"] #main .intel-source-toolbar input,
+html[data-theme="matrix"] #main .intel-source-toolbar select {
+  background: var(--mx-void);
+  border: 1px solid var(--mx-line-strong);
+  color: var(--mx-ink);
+  font-family: var(--cf-font-mono);
+}
+
+html[data-theme="matrix"] #main .intel-pipeline-grid article {
+  background: rgba(8, 17, 11, 0.96);
+  border: 1px solid var(--mx-line);
+  border-top: 2px solid var(--mx-phosphor);
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] #main .intel-pipeline-grid article > span {
+  color: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] #main .intel-pipeline-grid article h3 {
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] #main .intel-pipeline-grid article p {
+  color: var(--mx-muted);
+}
+
+html[data-theme="matrix"] #main .intel-briefing-card h3 a,
+html[data-theme="matrix"] #main .watch-card a {
+  color: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] #main .intel-tags span {
+  background: var(--mx-soft);
+  border: 1px solid var(--mx-line-strong);
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] #main .intel-source-card,
+html[data-theme="matrix"] #main .intel-briefing-card,
+html[data-theme="matrix"] #main .intel-empty,
+html[data-theme="matrix"] #main .watch-card {
+  background:
+    radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(45, 255, 149, 0.1), transparent 70%),
+    rgba(8, 17, 11, 0.94);
+  border: 1px solid var(--mx-line);
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] #main .intel-boundary {
+  background: rgba(11, 24, 16, 0.94);
+  border: 1px solid var(--mx-line-strong);
+  border-left: 3px solid var(--mx-cyan);
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] #main .intel-boundary p {
+  color: var(--mx-muted);
+}
+
+html[data-theme="matrix"] #main .intel-run-card,
+html[data-theme="matrix"] #main .watch-principles,
+html[data-theme="matrix"] #main .workspace-tools {
+  background: linear-gradient(155deg, rgba(11, 24, 16, 0.96), rgba(6, 12, 8, 0.96));
+  border: 1px solid var(--mx-line-strong);
+  border-top: 3px solid var(--mx-phosphor);
+  color: var(--mx-ink);
+}
+
+html[data-theme="matrix"] #main .intel-hero h1 em,
+html[data-theme="matrix"] #main .watch-hero h1 em,
+html[data-theme="matrix"] #main .workspace-entry h1 em {
+  color: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] #main .intel-source-health.is-ok {
+  color: var(--mx-phosphor);
+}
+
+html[data-theme="matrix"] #main .intel-source-health.is-error {
+  color: var(--mx-coral);
+}
+
+html[data-theme="matrix"] #main .intel-source-health.is-unknown {
+  color: var(--mx-subtle);
+}
