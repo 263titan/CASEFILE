@@ -25,13 +25,13 @@ function initHeroChoreography(): void {
   if (!hero || isReducedMotion()) return;
 
   const copyParts = [...hero.querySelectorAll<HTMLElement>(
-    ".eyebrow, .hero-kicker, .intel-kicker, .watch-kicker, h1, .publication-intro, .intel-intro, .watch-intro, .hero-actions, .intel-hero-actions, .watch-actions, .hero-footnote, .intel-principles",
+    ".publication-hero-copy > .eyebrow, .intel-hero-copy > .eyebrow, .watch-hero > div > .eyebrow, .hero-kicker, .intel-kicker, .watch-kicker, h1, .publication-intro, .intel-intro, .watch-intro, .hero-actions, .intel-hero-actions, .watch-actions, .hero-footnote, .intel-principles",
   )];
   if (copyParts.length > 0) {
     animate(
       copyParts,
-      { opacity: [0.01, 1], transform: ["translate3d(0, 14px, 0)", "translate3d(0, 0, 0)"] },
-      { duration: 0.58, delay: stagger(0.055), ease: ARCHIVAL_EASE },
+      { transform: ["translate3d(0, 12px, 0)", "translate3d(0, 0, 0)"] },
+      { duration: 0.52, delay: stagger(0.05), ease: ARCHIVAL_EASE },
     );
   }
 
@@ -42,8 +42,8 @@ function initHeroChoreography(): void {
   if (layers.length > 0) {
     animate(
       layers,
-      { opacity: [0.01, 1], transform: ["scale(0.94)", "scale(1)"] },
-      { duration: 0.62, delay: stagger(0.07, { startDelay: 0.14 }), ease: ARCHIVAL_EASE },
+      { transform: ["scale(0.95)", "scale(1)"] },
+      { duration: 0.58, delay: stagger(0.07, { startDelay: 0.12 }), ease: ARCHIVAL_EASE },
     );
   }
 
@@ -131,8 +131,8 @@ function initScrollReveals(): void {
       () => {
         animate(
           items.filter((el) => !el.hidden),
-          { opacity: [0.01, 1], transform: ["translate3d(0, 14px, 0)", "translate3d(0, 0, 0)"] },
-          { duration: 0.48, delay: stagger(0.055), ease: ARCHIVAL_EASE },
+          { transform: ["translate3d(0, 14px, 0)", "translate3d(0, 0, 0)"] },
+          { duration: 0.46, delay: stagger(0.05), ease: ARCHIVAL_EASE },
         );
       },
       { amount: 0.08 },
@@ -149,8 +149,8 @@ function initScrollReveals(): void {
       () => {
         animate(
           section,
-          { opacity: [0.01, 1], transform: ["translate3d(0, 16px, 0)", "translate3d(0, 0, 0)"] },
-          { duration: 0.56, ease: ARCHIVAL_EASE },
+          { transform: ["translate3d(0, 14px, 0)", "translate3d(0, 0, 0)"] },
+          { duration: 0.52, ease: ARCHIVAL_EASE },
         );
       },
       { amount: 0.1 },
@@ -242,7 +242,7 @@ function initTopicRailFeedback(): void {
     if (visibleCards.length > 0) {
       animate(
         visibleCards,
-        { opacity: [0.35, 1], transform: ["translate3d(0, 8px, 0)", "translate3d(0, 0, 0)"] },
+        { transform: ["translate3d(0, 8px, 0)", "translate3d(0, 0, 0)"] },
         { duration: 0.28, delay: stagger(0.03), ease: ARCHIVAL_EASE },
       );
     }
