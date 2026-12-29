@@ -127,7 +127,7 @@ test("lists, creates and updates investigation-scoped research records with stri
     body: { expectedRevision: 1, patch: { relationship: "contradicts" } },
   }, evidenceUpdateRes);
   assert.equal(evidenceUpdateRes.statusCode, 200);
-  assert.equal(calls[8].input.action, "evidence.update");
+  assert.equal(calls.find((call) => call.method === "authorize" && call.input.action === "evidence.update")?.input.action, "evidence.update");
 
 
   const createRes = response();
