@@ -176,5 +176,6 @@ test("account screen preserves workspace-required and choose-workspace notices",
     query: { notice: "<script>alert(1)</script>" },
     auth0: { client: { getSession: async () => null } },
   }, unknownRes, (error) => { throw error; });
-  assert.doesNotMatch(unknownRes.body, /<script>/);
+  assert.equal(unknownRes.body.toLowerCase().includes("<script"), false);
+  assert.equal(unknownRes.body.includes("alert(1)"), false);
 });
