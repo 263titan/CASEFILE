@@ -4,8 +4,8 @@
 
 The release workflow publishes these public artifacts to GitHub Container Registry:
 
-- `ghcr.io/virtuewise/casefile-validator:latest`
-- `ghcr.io/virtuewise/casefile-archive:latest`
+- `ghcr.io/<repository-owner>/casefile-validator:latest`
+- `ghcr.io/<repository-owner>/casefile-archive:latest`
 
 A successful push to `main` refreshes both `latest` tags only after the
 `CASEFILE required CI quality gate` has passed. Version release tags
