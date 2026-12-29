@@ -28,7 +28,7 @@ jobs:
       id-token: write
       attestations: write
     name: Build, scan and attest validator image
-    if: startsWith(github.ref, 'refs/tags/validator-v') || github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.repository == 'virtuewise/CASEFILE' && (startsWith(github.ref, 'refs/tags/validator-v') || github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -149,7 +149,7 @@ jobs:
       id-token: write
       attestations: write
     name: Build, scan and attest archive image
-    if: startsWith(github.ref, 'refs/tags/archive-v') || github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.repository == 'virtuewise/CASEFILE' && (startsWith(github.ref, 'refs/tags/archive-v') || github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
