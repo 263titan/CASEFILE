@@ -38,7 +38,7 @@ const graphHeight = Math.max(190, graphTop + Math.max(item.sources.length, item.
     <article class="case-content">
       <section id="summary"><h2>Executive summary</h2><p>{item.summary}</p><p><strong>Finding:</strong> {item.finding}</p></section>
       <section id="scope"><h2>Scope and limitations</h2><h3>Included in this review</h3><ul>{item.scope.map((entry) => <li>{entry}</li>)}</ul><h3>Excluded</h3><ul>{item.exclusions.map((entry) => <li>{entry}</li>)}</ul><h3>Limitations</h3><ul>{item.limitations.map((entry) => <li>{entry}</li>)}</ul></section>
-      <section id="chronology"><h2>Chronology</h2><p class="small-note">Date precision is preserved as recorded. The scrubber highlights one event at a time; the complete ordered list remains available below.</p><div class="chronology-scrubber"><Slider.Root id="chronology-scrubber" class="chronology-slider" defaultValue={0} min={0} max={Math.max(item.events.length - 1, 0)} step={1} disabled={item.events.length < 2}><Slider.Label>Focus chronology event</Slider.Label><Slider.Control><Slider.Track><Slider.Indicator /><Slider.Thumb /></Slider.Track></Slider.Control></Slider.Root><output id="chronology-scrubber-output" aria-live="polite">{item.events[0]?.label ?? "No events recorded"}</output></div><ol class="timeline" id="chronology-events">{item.events.map((event, index) => <li id={event.id} data-chronology-index={index}><PrecisionDisclosure date={event.date} precision={event.precision} caveat={event.notes} /><h3>{event.label}</h3><p>{event.notes}</p><div class="timeline-sources"><span class="small-note">Recorded sources:</span>{event.sourceIds.length ? <ul aria-label={`Sources for ${event.label}`}>{event.sourceIds.map((sourceId) => <li><a href={`#${sourceId}`}><code>{sourceId}</code> — {sourceTitle(sourceId)}</a></li>)}</ul> : <span class="small-note">No source reference recorded for this event.</span>}</div></li>)}</ol></section>
+      <section id="chronology"><h2>Chronology</h2><p class="small-note">Date precision is preserved as recorded. The scrubber highlights one event at a time; the complete ordered list remains available below.</p><div class="chronology-scrubber"><div><Slider.Root id="chronology-scrubber" class="chronology-slider" defaultValue={0} min={0} max={Math.max(item.events.length - 1, 0)} step={1} disabled={item.events.length < 2}><Slider.Label>Focus chronology event</Slider.Label><Slider.Control><Slider.Track><Slider.Indicator /><Slider.Thumb /></Slider.Track></Slider.Control></Slider.Root><div class="chronology-stepper"><button type="button" class="chronology-step-btn" id="chronology-prev" disabled={item.events.length < 2}>← Previous event</button><button type="button" class="chronology-step-btn" id="chronology-next" disabled={item.events.length < 2}>Next event →</button></div></div><output id="chronology-scrubber-output" aria-live="polite">{item.events[0]?.label ?? "No events recorded"}</output></div><ol class="timeline" id="chronology-events">{item.events.map((event, index) => <li id={event.id} data-chronology-index={index}><PrecisionDisclosure date={event.date} precision={event.precision} caveat={event.notes} /><h3>{event.label}</h3><p>{event.notes}</p><div class="timeline-sources"><span class="small-note">Recorded sources:</span>{event.sourceIds.length ? <ul aria-label={`Sources for ${event.label}`}>{event.sourceIds.map((sourceId) => <li><a href={`#${sourceId}`}><code>{sourceId}</code> — {sourceTitle(sourceId)}</a></li>)}</ul> : <span class="small-note">No source reference recorded for this event.</span>}</div></li>)}</ol></section>
       <section id="sources"><h2>Source register</h2><p class="small-note">Source links open the cited material at its recorded location. Availability and authenticity should be assessed alongside the provenance and limitations recorded here.</p><div class="data-table-wrap"><table><thead><tr><th>Source ID</th><th>Record</th><th>Type / origin</th><th>Provenance and limitation</th><th>Access</th></tr></thead><tbody>{item.sources.map((source) => <tr id={source.id}><td><code>{source.id}</code></td><td>{source.title}</td><td>{source.type}<br />{source.originDate}</td><td>{source.provenance}<br /><span class="small-note">{source.limitations}</span></td><td>{source.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">Open source ↗</a> : <span class="small-note">No public URL recorded</span>}</td></tr>)}</tbody></table></div></section>
       <section id="evidence"><h2>Evidence register</h2><div class="data-table-wrap"><table><thead><tr><th>Evidence ID</th><th>Description</th><th>Supports</th><th>Status / confidence</th><th>Notes</th></tr></thead><tbody>{item.evidence.map((entry) => <tr id={entry.id}><td><code>{entry.id}</code><br /><span class="small-note">{entry.sourceId}</span></td><td>{entry.description}</td><td>{entry.supports}</td><td>{entry.status}<br />{entry.confidence}</td><td>{entry.notes}</td></tr>)}</tbody></table></div></section>
       <section id="claims"><h2>Claim assessment</h2><p class="small-note">Open the evidence inspector to trace supporting records, counter-evidence, source provenance and unresolved limitations for each claim.</p>{item.claims.map((claim) => <ClaimInspector claim={claim} evidence={item.evidence} sources={item.sources} />)}</section>
@@ -51,14 +51,15 @@ const graphHeight = Math.max(190, graphTop + Math.max(item.sources.length, item.
             <desc id="rel-desc">{`${item.sources.length} sources, ${item.evidence.length} evidence records, ${item.claims.length} claims and ${graphEdges.length} recorded relationships. Nodes link to their register entries below.`}</desc>
             <defs><marker id="relationship-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#66717c" stroke-width="1" /></marker></defs>
             <text x="24" y="28">SOURCES</text><text x="300" y="28">EVIDENCE</text><text x="576" y="28">CLAIMS</text>
-            {graphEdges.map((edge) => <line x1={edge.fromNode.x + graphNodeWidth} y1={edge.fromNode.y + graphNodeHeight / 2} x2={edge.toNode.x} y2={edge.toNode.y + graphNodeHeight / 2} stroke="#66717c" stroke-width="1.5" marker-end="url(#relationship-arrow)" />)}
-            {graphNodes.map((node) => <a href={`#${node.id}`} aria-label={`Open ${node.kind}: ${node.label}`}>
+            {graphEdges.map((edge) => <line data-edge-from={edge.fromNode.id} data-edge-to={edge.toNode.id} x1={edge.fromNode.x + graphNodeWidth} y1={edge.fromNode.y + graphNodeHeight / 2} x2={edge.toNode.x} y2={edge.toNode.y + graphNodeHeight / 2} stroke="#66717c" stroke-width="1.5" marker-end="url(#relationship-arrow)" />)}
+            {graphNodes.map((node) => <a href={`#${node.id}`} data-node-id={node.id} data-node-label={node.label} aria-label={`Open ${node.kind}: ${node.label}`}>
               <rect class={node.kind === "claim" ? "claim-node" : "node"} x={node.x} y={node.y} width={graphNodeWidth} height={graphNodeHeight} rx="2" />
               <text x={node.x + 10} y={node.y + 17} class="graph-node-id">{node.id}</text>
               <text x={node.x + 10} y={node.y + 32} class="graph-node-label">{node.label.length > 28 ? `${node.label.slice(0, 25)}…` : node.label}</text>
             </a>)}
           </svg>
         </div>
+        <p id="relationship-live-status" class="relationship-live-status" aria-live="polite">Hover or focus a node to trace connected sources, evidence and claims.</p>
         <h3>Relationship register (text alternative)</h3>
         {item.relationships.length ? <ul class="relationship-list">{item.relationships.map((link) => <li><a href={`#${link.from}`}><code>{link.from}</code></a> {link.type} <a href={`#${link.to}`}><code>{link.to}</code></a></li>)}</ul> : <p class="empty-state">No source-to-evidence or evidence-to-claim relationships have been recorded for this dossier.</p>}
         <p class="small-note">The map excludes unresolved references; publication validation must reject those records before release. Use the text register to inspect each recorded edge.</p>
@@ -74,19 +75,28 @@ const graphHeight = Math.max(190, graphTop + Math.max(item.sources.length, item.
 
     const chronologyScrubber = document.querySelector("#chronology-scrubber");
     const chronologyOutput = document.querySelector("#chronology-scrubber-output");
+    const chronologyPrev = document.querySelector("#chronology-prev");
+    const chronologyNext = document.querySelector("#chronology-next");
     const chronologyItems = [...document.querySelectorAll("[data-chronology-index]")];
+    let currentChronologyIndex = 0;
     function focusChronologyEvent(index, shouldScroll = true) {
       if (!chronologyScrubber || chronologyItems.length === 0) return;
-      const active = chronologyItems[Number(index)];
+      const clamped = Math.max(0, Math.min(chronologyItems.length - 1, Number(index) || 0));
+      currentChronologyIndex = clamped;
+      const active = chronologyItems[clamped];
       if (!active) return;
-      chronologyItems.forEach((item, itemIndex) => {
+      chronologyItems.forEach((item) => {
         if (item === active) item.setAttribute("data-current-event", "true");
         else item.removeAttribute("data-current-event");
       });
       const heading = active.querySelector("h3");
       if (chronologyOutput) chronologyOutput.textContent = heading?.textContent ?? "Selected event";
+      if (chronologyPrev) chronologyPrev.disabled = clamped <= 0;
+      if (chronologyNext) chronologyNext.disabled = clamped >= chronologyItems.length - 1;
       if (shouldScroll) active.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
+    chronologyPrev?.addEventListener("click", () => focusChronologyEvent(currentChronologyIndex - 1));
+    chronologyNext?.addEventListener("click", () => focusChronologyEvent(currentChronologyIndex + 1));
     chronologyScrubber?.addEventListener("starwind:value-change", (event) => {
       const value = event.detail?.value ?? event.detail ?? chronologyScrubber.querySelector("[data-sw-slider-input]")?.value ?? chronologyScrubber.dataset.value ?? 0;
       focusChronologyEvent(Array.isArray(value) ? value[0] : value);

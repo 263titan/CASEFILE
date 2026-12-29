@@ -23,9 +23,34 @@ const countFor = (category) => published.filter((item) => category.topics.some((
     <aside class="watch-principles"><span>PUBLIC RECORD / 01</span><strong>Allegation is not proof.</strong><p>Reports, indicators, attribution and confirmed findings are kept separate.</p><hr /><strong>No piracy directory.</strong><p>We do not host infringing works or link to services that facilitate illegal access.</p><hr /><strong>Uncertainty stays visible.</strong><p>Missing corroboration and unresolved questions are part of every responsible assessment.</p></aside>
   </section>
   <section class="watch-category-section" id="watch-categories"><div class="watch-section-head"><div><span class="eyebrow">RESEARCH TAXONOMY / {categories.length.toString().padStart(2,"0")} AREAS</span><h2>Investigative coverage</h2><p>Choose a research area to see the public record that has cleared editorial review.</p></div><span class="watch-count">{published.length.toString().padStart(2,"0")} PUBLISHED DOSSIERS</span></div>
+    <div class="watch-toolbar" role="search">
+      <div class="watch-search-field">
+        <label for="watch-search">Filter research areas</label>
+        <input id="watch-search" type="search" placeholder="Search piracy, fraud, phishing, malware or marketplaces" autocomplete="off" />
+      </div>
+      <span class="watch-filter-count" id="watch-filter-count" aria-live="polite">{categories.length} AREAS</span>
+    </div>
     <div class="watch-grid">{categories.map((category) => <article class="watch-card" data-watch-card data-search={(category.title + " " + category.description + " " + category.scope).toLowerCase()}><div class="watch-card-top"><span>{category.number} / RESEARCH AREA</span><span>{countFor(category).toString().padStart(2,"0")} FILES</span></div><h3>{category.title}</h3><p>{category.description}</p><div class="watch-scope">{category.scope}</div><a href={import.meta.env.BASE_URL + "#investigation-archive"} aria-label={"Explore published record for " + category.title}>Explore published record ↗</a></article>)}</div>
+    <p class="empty-state" id="watch-empty" hidden>No research areas match that filter. Clear the search field to browse all coverage areas.</p>
     <p class="watch-note">Category totals are based only on currently published dossier metadata. A zero count means no matching dossier has cleared publication review; it does not imply that no activity exists.</p>
   </section>
+  <script is:inline>
+    const watchSearch = document.querySelector("#watch-search");
+    const watchCards = [...document.querySelectorAll("[data-watch-card]")];
+    const watchCount = document.querySelector("#watch-filter-count");
+    const watchEmpty = document.querySelector("#watch-empty");
+    watchSearch?.addEventListener("input", () => {
+      const term = watchSearch.value.trim().toLowerCase();
+      let visible = 0;
+      for (const card of watchCards) {
+        const match = !term || (card.dataset.search || "").includes(term);
+        card.hidden = !match;
+        if (match) visible++;
+      }
+      if (watchCount) watchCount.textContent = `${visible} ${visible === 1 ? "AREA" : "AREAS"}`;
+      if (watchEmpty) watchEmpty.hidden = visible !== 0;
+    });
+  </script>
   <section class="watch-record-section"><div><span class="eyebrow">THE EVIDENCE STANDARD</span><h2>What you will find in a CASEFILE.</h2></div><div class="watch-record-grid"><article><b>01 / SOURCE</b><h3>Origin and provenance</h3><p>Where a statement came from, when it was accessed and what the source can actually establish.</p></article><article><b>02 / CLAIM</b><h3>Confidence and challenge</h3><p>Supported, contested and unverified claims are distinguished. Correlation is not attribution.</p></article><article><b>03 / CONTEXT</b><h3>Impact and uncertainty</h3><p>Victim impact, jurisdiction, alternative explanations, missing evidence and limitations.</p></article><article><b>04 / REVIEW</b><h3>Corrections and accountability</h3><p>Editorial decisions, correction history and publication dates remain visible to readers.</p></article></div></section>
 </BaseLayout>
 <style>

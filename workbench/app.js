@@ -1,26 +1,88 @@
 const navButtons = [...document.querySelectorAll("[data-view]")];
 const panels = [...document.querySelectorAll("[data-panel]")];
 const breadcrumb = document.querySelector("#breadcrumb-current");
+const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+const railElement = document.querySelector(".rail");
+let railIndicator = null;
+
+function ensureRailIndicator() {
+  if (!railElement || railIndicator) return railIndicator;
+  railIndicator = document.createElement("span");
+  railIndicator.className = "rail-active-indicator";
+  railIndicator.setAttribute("aria-hidden", "true");
+  railElement.append(railIndicator);
+  return railIndicator;
+}
+
+function updateRailIndicator(activeButton) {
+  const indicator = ensureRailIndicator();
+  if (!indicator || !railElement || !activeButton || window.innerWidth <= 680) {
+    if (indicator) indicator.style.opacity = "0";
+    return;
+  }
+  const railRect = railElement.getBoundingClientRect();
+  const buttonRect = activeButton.getBoundingClientRect();
+  const top = buttonRect.top - railRect.top + railElement.scrollTop + 6;
+  const height = Math.max(18, buttonRect.height - 12);
+  indicator.style.opacity = "1";
+  indicator.style.height = height + "px";
+  indicator.style.transform = "translate3d(0, " + top + "px, 0)";
+}
 
 function showView(name) {
   const selected = panels.find((panel) => panel.dataset.panel === name);
   if (!selected) return;
+  const wasActive = selected.classList.contains("active-view") && !selected.hidden;
   panels.forEach((panel) => {
     const active = panel === selected;
     panel.hidden = !active;
     panel.classList.toggle("active-view", active);
   });
+  let activeNavButton = null;
   navButtons.forEach((button) => {
     const active = button.dataset.view === name;
     button.classList.toggle("active", active);
-    if (active) button.setAttribute("aria-current", "page");
-    else button.removeAttribute("aria-current");
+    if (active) {
+      button.setAttribute("aria-current", "page");
+      activeNavButton = button;
+    } else button.removeAttribute("aria-current");
   });
-  const label = navButtons.find((button) => button.dataset.view === name)?.textContent.trim()
+  updateRailIndicator(activeNavButton);
+  const label = activeNavButton?.textContent.trim()
     || (name === "overview" ? "Overview" : name === "investigation-detail" ? "Investigation detail" : name);
   breadcrumb.textContent = label;
   window.scrollTo(0, 0);
+  if (!wasActive && !reducedMotionQuery.matches && typeof selected.animate === "function") {
+    selected.animate(
+      [
+        { opacity: 0, transform: "translate3d(0, 10px, 0)" },
+        { opacity: 1, transform: "translate3d(0, 0, 0)" },
+      ],
+      { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" },
+    );
+  }
 }
+
+window.addEventListener("resize", () => {
+  updateRailIndicator(navButtons.find((button) => button.classList.contains("active")) || null);
+});
+window.requestAnimationFrame(() => {
+  updateRailIndicator(navButtons.find((button) => button.classList.contains("active")) || null);
+});
+document.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    const target = document.activeElement;
+    if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+    event.preventDefault();
+    const overviewActive = !panels.find((panel) => panel.dataset.panel === "overview")?.hidden;
+    if (overviewActive) {
+      document.querySelector("#investigation-search")?.focus();
+    } else {
+      showView("investigations");
+      document.querySelector("#all-investigation-search")?.focus();
+    }
+  }
+});
 
 navButtons.forEach((button) => button.addEventListener("click", () => {
   const url = new URL(window.location.href);

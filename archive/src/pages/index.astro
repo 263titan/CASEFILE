@@ -138,6 +138,7 @@ const remaining = investigations.slice(1);
       if (featuredWrap) featuredWrap.hidden = Boolean(featuredWrap.querySelector(".featured-dossier")?.hidden);
       count.textContent = `${visible} ${visible === 1 ? "RECORD" : "RECORDS"}`;
       if (empty) empty.hidden = visible !== 0;
+      window.dispatchEvent(new CustomEvent("cf:archive-filtered", { detail: { visible } }));
     }
     search?.addEventListener("input", filterArchive);
     topic?.addEventListener("change", () => {

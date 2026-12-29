@@ -21,7 +21,8 @@
     "integrity-report": "node scripts/integrity-report.mjs"
   },
   "dependencies": {
-    "astro": "7.5.3"
+    "astro": "7.5.3",
+    "motion": "15.0.3"
   },
   "devDependencies": {
     "@starwind-ui/astro": "1.6.0",

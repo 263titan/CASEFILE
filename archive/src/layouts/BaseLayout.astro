@@ -21,6 +21,7 @@ const indexablePage = indexableProp ?? true;
     <link rel="icon" type="image/svg+xml" href={`${baseUrl}favicon.svg`} />
   </head>
   <body>
+    <div class="cf-scroll-progress" aria-hidden="true"><div class="cf-scroll-progress-bar"></div></div>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <a class="brand" href={baseUrl}>
@@ -42,5 +43,6 @@ const indexablePage = indexableProp ?? true;
       <div><strong>CASEFILE</strong><p>Investigate carefully. Verify transparently. Show the evidence.</p></div>
       <p>Independent research archive · Evidence first. Conclusions second.</p>
     </footer>
+    <script src="../scripts/casefile-motion.ts"></script>
   </body>
 </html>
