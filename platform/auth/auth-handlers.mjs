@@ -4,6 +4,19 @@ import { listUserWorkspaces } from "./workspace-service.mjs";
 
 const SAFE_RETURN_PATHS = new Set(["/", "/account", "/invitations/accept"]);
 const LINK_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ALLOWED_NOTICES = new Set([
+  "signed-out",
+  "authenticated",
+  "provider-unavailable",
+  "workspace-created",
+  "link-secondary-verified",
+  "account-linked",
+  "invitation-pending",
+  "invitation-accepted",
+  "invitation-revoked",
+  "workspace-required",
+  "choose-workspace",
+]);
 
 function safeReturnPath(value) {
   return typeof value === "string" && SAFE_RETURN_PATHS.has(value) ? value : "/account";
@@ -58,25 +71,11 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinking
         return next(error);
       }
       const mode = req.query.mode === "signup" ? "signup" : "login";
-      const notice = req.query.notice === "signed-out"
-        ? "signed-out"
-        : req.query.notice === "authenticated"
-          ? "authenticated"
-          : req.query.notice === "provider-unavailable"
-            ? "provider-unavailable"
-            : req.query.notice === "workspace-created"
-              ? "workspace-created"
-              : req.query.notice === "link-secondary-verified"
-                ? "link-secondary-verified"
-                : req.query.notice === "account-linked"
-                  ? "account-linked"
-                  : req.query.notice === "invitation-pending"
-                    ? "invitation-pending"
-                    : req.query.notice === "invitation-accepted"
-                      ? "invitation-accepted"
-                      : req.query.notice === "invitation-revoked"
-                        ? "invitation-revoked"
-                        : "";
+      const rawNotice = typeof req.query.notice === "string" ? req.query.notice : "";
+      const notice = ALLOWED_NOTICES.has(rawNotice) ? rawNotice : "";
+      const highlightedWorkspaceId = typeof req.query.workspaceId === "string" && LINK_ID.test(req.query.workspaceId)
+        ? req.query.workspaceId
+        : "";
       res.set({
         "cache-control": "private, no-store, max-age=0",
         "content-type": "text/html; charset=utf-8",
@@ -87,6 +86,7 @@ export function createAuthHandlers({ catalogue, appBaseUrl, pool, accountLinking
       });
       return res.status(200).send(renderAccountPage({
         catalogue, mode, notice, user, workspaces, linkAttemptId, returnTo, pendingLink,
+        highlightedWorkspaceId,
         linkingEnabled: Boolean(accountLinkingService),
       }));
     },

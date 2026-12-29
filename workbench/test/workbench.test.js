@@ -159,3 +159,14 @@ test("sources, chronology, entities, tasks and audit views connect to live priva
   assert.match(app, /\/audit\?/);
   assert.doesNotMatch(app, /\.innerHTML\s*=/);
 });
+
+test("workbench provides same-origin sign-out, workspace switcher and live team session summary", () => {
+  assert.match(html, /action="\/auth\/logout"/);
+  assert.match(html, /method="post"/);
+  assert.match(html, /href="\/account\?notice=choose-workspace#workspaces"/);
+  for (const id of ["team-account-name", "team-account-email", "team-email-verified", "team-workspace-name", "team-workspace-role"]) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+  }
+  assert.match(app, /teamEmailVerified/);
+  assert.match(app, /session\.data\.emailVerified === true/);
+});

@@ -61,3 +61,12 @@
 .integrity-indicator>span,.source-health-dot.healthy{animation:cf-obsidian-pulse 2.8s ease-in-out infinite}
 @keyframes cf-obsidian-pulse{0%,100%{box-shadow:0 0 0 3px rgba(210,164,94,.16)}50%{box-shadow:0 0 0 6px rgba(210,164,94,.05)}}
 @media(prefers-reduced-motion:reduce){.rail-active-indicator{transition:none}.integrity-indicator>span,.source-health-dot.healthy{animation:none}.metric-card:hover,.intelligence-item:hover,.entity-card:hover,.ai-finding-card:hover{transform:none;box-shadow:none}}
+/* Live auth controls and Team & access session summary */
+.rail-logout-form{margin:6px 0 0}
+.rail-signout-button{width:100%;min-height:30px;border:1px solid var(--line);background:transparent;color:var(--muted);font:9px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.rail-signout-button:hover{border-color:var(--red);color:var(--red);background:rgba(209,123,115,.08)}
+.team-session-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0;padding:14px;border:1px solid var(--line);background:#0f1316}
+.team-session-summary dt{font:8px var(--mono);letter-spacing:.09em;color:var(--muted)}
+.team-session-summary dd{margin:4px 0 0;font-size:11px;color:var(--ink);overflow-wrap:anywhere}
+.team-actions{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 12px}
+.team-action-link{display:inline-flex;align-items:center;text-decoration:none}

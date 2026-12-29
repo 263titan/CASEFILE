@@ -415,3 +415,10 @@ a{
   border-color: var(--cyan);
   color: var(--cyan);
 }
+.verification-pill{display:inline-block;margin-top:6px;padding:2px 6px;border:1px solid var(--line);font:8px ui-monospace,monospace;letter-spacing:.08em}
+.verification-pill.is-verified{border-color:#4b7660;color:#9cd1b5}
+.verification-pill.is-unverified{border-color:#7a6035;color:#e1be7c}
+.workspace-item-highlighted{padding-left:10px!important;padding-right:10px!important;border-left:2px solid var(--amber);background:#1a1e20}
+.workspace-quick-launch{margin:0 0 16px}
+.workspace-quick-launch .workspace-open-link{width:100%;margin-left:0;padding:11px 14px;border-color:var(--amber);background:var(--amber);color:#16130e;font:600 11px ui-monospace,monospace}
+.workspace-quick-launch .workspace-open-link:hover,.workspace-quick-launch .workspace-open-link:focus-visible{background:#e2bb82;color:#16130e}

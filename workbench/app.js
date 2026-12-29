@@ -766,6 +766,21 @@ async function loadAuthenticatedWorkspaceContext() {
     if (avatar) avatar.textContent = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("en-US");
     if (workspaceName) workspaceName.textContent = workspace.data.name;
     if (workspaceKind) workspaceKind.textContent = workspace.data.kind + " workspace · " + workspace.data.role;
+    const teamAccountName = document.querySelector("#team-account-name");
+    const teamAccountEmail = document.querySelector("#team-account-email");
+    const teamEmailVerified = document.querySelector("#team-email-verified");
+    const teamWorkspaceName = document.querySelector("#team-workspace-name");
+    const teamWorkspaceRole = document.querySelector("#team-workspace-role");
+    const sessionState = document.querySelector("#session-state");
+    if (teamAccountName) teamAccountName.textContent = name;
+    if (teamAccountEmail) teamAccountEmail.textContent = session.data.email || "Not provided";
+    if (teamEmailVerified) teamEmailVerified.textContent = session.data.emailVerified === true ? "VERIFIED" : "UNVERIFIED";
+    if (teamWorkspaceName) teamWorkspaceName.textContent = workspace.data.name;
+    if (teamWorkspaceRole) teamWorkspaceRole.textContent = String(workspace.data.role).toLocaleUpperCase("en-US");
+    if (sessionState) {
+      const dot = document.createElement("i");
+      sessionState.replaceChildren(dot, " " + String(workspace.data.role).toLocaleUpperCase("en-US") + " · AUTHENTICATED WORKSPACE");
+    }
     activeWorkspaceRole = workspace.data.role;
     const runAIButton = document.querySelector("#run-ai-investigation");
     if (runAIButton) {

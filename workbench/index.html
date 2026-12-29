@@ -18,7 +18,7 @@
         <span class="brand-mark">C<span>F</span></span>
         <span class="brand-copy"><strong>CASEFILE</strong><small>RESEARCH SYSTEMS</small></span>
       </a>
-      <a class="workspace-switcher" href="/account" aria-label="Switch workspace or manage account">
+      <a class="workspace-switcher" href="/account?notice=choose-workspace#workspaces" aria-label="Switch workspace or manage account">
         <span class="switcher-icon">C</span>
         <span><strong id="workspace-name">Loading workspace…</strong><small id="workspace-kind">Verifying membership</small></span>
         <span class="chevron">⌄</span>
@@ -42,7 +42,8 @@
       </nav>
       <div class="rail-bottom">
         <div class="integrity-indicator"><span></span><div><strong id="integrity-status">CHECKING ACCESS</strong><small id="integrity-detail">Server-side workspace verification</small></div></div>
-        <a class="profile-button" href="/account" aria-label="Manage CASEFILE account"><span class="avatar" id="account-avatar">CF</span><span><strong id="account-name">Authenticated account</strong><small>Account & membership</small></span><span class="chevron">↗</span></a>
+        <a class="profile-button" href="/account#link-methods" aria-label="Manage CASEFILE account"><span class="avatar" id="account-avatar">CF</span><span><strong id="account-name">Authenticated account</strong><small>Account & membership</small></span><span class="chevron">↗</span></a>
+        <form class="rail-logout-form" method="post" action="/auth/logout"><button class="rail-signout-button" type="submit">Sign out</button></form>
       </div>
     </aside>
 
@@ -223,7 +224,7 @@
         </section>
       </section>
       <section class="view placeholder-view" data-panel="reviews" hidden><p class="eyebrow">GOVERNANCE / EDITORIAL</p><h1>Editorial review<span class="heading-period">.</span></h1><p class="lede">Separate validation, factual review, legal and privacy review, editorial approval and release.</p><div class="placeholder-panel"><span class="placeholder-index">06 / REVIEW QUEUE</span><h2>Publication controls</h2><p>Only an explicit authorized human decision plus a passing canonical validator can create a publication handoff. No approval action is available in this preview.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
-      <section class="view placeholder-view" data-panel="team" hidden><p class="eyebrow">GOVERNANCE / ACCESS</p><h1>Team & access<span class="heading-period">.</span></h1><p class="lede">Individual workspaces, invitation-only teams and scoped roles.</p><div class="placeholder-panel"><span class="placeholder-index">07 / MEMBERSHIP</span><h2>Identity integration not connected</h2><p>There is no sign-in, invitation acceptance, user directory or permission enforcement in this preview. Team controls will not be simulated as secure.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
+      <section class="view placeholder-view" data-panel="team" hidden><p class="eyebrow">GOVERNANCE / ACCESS</p><h1>Team & access<span class="heading-period">.</span></h1><p class="lede">Individual workspaces, invitation-only teams and scoped roles.</p><div class="placeholder-panel"><span class="placeholder-index">07 / MEMBERSHIP</span><h2>Authenticated session & workspace</h2><dl class="team-session-summary"><div><dt>ACCOUNT</dt><dd id="team-account-name">Verifying…</dd></div><div><dt>EMAIL</dt><dd id="team-account-email">—</dd></div><div><dt>VERIFICATION</dt><dd id="team-email-verified">—</dd></div><div><dt>WORKSPACE</dt><dd id="team-workspace-name">—</dd></div><div><dt>ACTIVE ROLE</dt><dd id="team-workspace-role">—</dd></div></dl><div class="team-actions"><a class="primary-button team-action-link" href="/account#workspaces">Manage workspaces & invitations ↗</a><a class="secondary-button team-action-link" href="/account#link-methods">Linked sign-in methods ↗</a></div><p class="footnote">Team controls will not be simulated as secure inside the static workbench shell. Invitations, role checks and account linking are enforced exclusively by the private identity runtime.</p><button class="secondary-button" data-go="overview">Return to overview</button></div></section>
       <section class="view" data-panel="audit" hidden>
         <div class="page-heading"><div><p class="eyebrow">GOVERNANCE / ACCOUNTABILITY</p><h1>Audit trail<span class="heading-period">.</span></h1><p class="lede">Append-only records of consequential workspace, evidence and publication actions.</p></div><span class="subtle-tag">READ-ONLY LEDGER</span></div>
         <section class="panel">

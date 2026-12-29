@@ -154,3 +154,27 @@ test("session endpoint returns profile claims only, never OAuth tokens", async (
   assert.equal(res.body.data.authenticated, true);
   assert.equal(JSON.stringify(res.body).includes("must-not-leak"), false);
 });
+
+test("account screen preserves workspace-required and choose-workspace notices", async () => {
+  const handlers = createAuthHandlers({ catalogue, appBaseUrl: base });
+  const requiredRes = response();
+  await handlers.account({
+    query: { notice: "workspace-required" },
+    auth0: { client: { getSession: async () => null } },
+  }, requiredRes, (error) => { throw error; });
+  assert.match(requiredRes.body, /Create a private workspace or accept an invitation before opening the workbench/);
+
+  const chooseRes = response();
+  await handlers.account({
+    query: { notice: "choose-workspace" },
+    auth0: { client: { getSession: async () => null } },
+  }, chooseRes, (error) => { throw error; });
+  assert.match(chooseRes.body, /Choose one of your authorized workspaces below to continue/);
+
+  const unknownRes = response();
+  await handlers.account({
+    query: { notice: "<script>alert(1)</script>" },
+    auth0: { client: { getSession: async () => null } },
+  }, unknownRes, (error) => { throw error; });
+  assert.doesNotMatch(unknownRes.body, /<script>/);
+});

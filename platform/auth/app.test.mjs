@@ -231,7 +231,7 @@ test("workspace creation is an explicit same-origin action and creates owner mem
       redirect: "manual",
     });
     assert.equal(response.status, 303);
-    assert.equal(response.headers.get("location"), "/account?notice=workspace-created");
+    assert.match(response.headers.get("location"), /^\/account\?notice=workspace-created&workspaceId=[0-9a-f-]+$/i);
     assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspaces")).length, 1);
     assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_workspace_memberships")).length, 1);
     assert.equal(harness.pool.calls.filter((call) => call.sql.startsWith("INSERT INTO casefile_audit_events")).length, 1);

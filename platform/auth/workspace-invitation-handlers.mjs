@@ -38,18 +38,18 @@ function appendCookie(res, value) {
   res.append("Set-Cookie", value);
 }
 
-function setInvitationCookie(res, token) {
+function setInvitationCookie(res, token, secure) {
   appendCookie(
     res,
     COOKIE_NAME + "=" + token + "; Max-Age=" + COOKIE_MAX_AGE
-      + "; Path=/; HttpOnly; Secure; SameSite=Lax",
+      + "; Path=/; HttpOnly" + (secure ? "; Secure" : "") + "; SameSite=Lax",
   );
 }
 
-function clearInvitationCookie(res) {
+function clearInvitationCookie(res, secure) {
   appendCookie(
     res,
-    COOKIE_NAME + "=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax",
+    COOKIE_NAME + "=; Max-Age=0; Path=/; HttpOnly" + (secure ? "; Secure" : "") + "; SameSite=Lax",
   );
 }
 
@@ -151,6 +151,7 @@ export function createWorkspaceInvitationHandlers({ service, appBaseUrl } = {}) 
     throw new TypeError("A complete workspace-invitation service is required");
   }
   const base = new URL(appBaseUrl);
+  const secureCookie = base.protocol === "https:";
 
   return Object.freeze({
     async create(req, res, next) {
@@ -179,7 +180,7 @@ export function createWorkspaceInvitationHandlers({ service, appBaseUrl } = {}) 
         if (typeof req.query.token === "string" && req.query.token) {
           const cookieToken = await service.exchangeToken({ token: req.query.token });
           res.set("Cache-Control", "no-store").set("Referrer-Policy", "no-referrer");
-          setInvitationCookie(res, cookieToken);
+          setInvitationCookie(res, cookieToken, secureCookie);
           return res.redirect(303, "/invitations/accept");
         }
         const cookieToken = readCookie(req, COOKIE_NAME);
@@ -192,7 +193,7 @@ export function createWorkspaceInvitationHandlers({ service, appBaseUrl } = {}) 
         return safeHtml(res, renderAcceptPage(invitation));
       } catch (error) {
         if (error?.code === "INVALID_INVITATION_TOKEN") {
-          clearInvitationCookie(res);
+          clearInvitationCookie(res, secureCookie);
           return safeHtml(res, renderInvalidPage(), 410);
         }
         if (error?.code) return safeError(res, error);
@@ -208,7 +209,7 @@ export function createWorkspaceInvitationHandlers({ service, appBaseUrl } = {}) 
         }
         const cookieToken = readCookie(req, COOKIE_NAME);
         const result = await service.accept({ request: req, cookieToken });
-        clearInvitationCookie(res);
+        clearInvitationCookie(res, secureCookie);
         return res.redirect(303, "/account?notice=invitation-accepted&workspaceId=" + encodeURIComponent(result.workspaceId));
       } catch (error) {
         if (error?.code) return safeError(res, error);
