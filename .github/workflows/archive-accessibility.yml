@@ -37,9 +37,6 @@ jobs:
         working-directory: .
         run: test "$(node --version)" = "v$(cat .nvmrc)"
 
-      - name: Resolve pinned accessibility dependencies into the npm lockfile
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
       - name: Install locked archive and accessibility dependencies
         run: npm ci --no-audit --no-fund
 
