@@ -429,7 +429,7 @@ jobs:
 
   deploy-pages:
     name: Build and deploy GitHub Pages archive
-    if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: success() && github.repository == 'virtuewise/CASEFILE' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: quality-gate
     permissions:
       contents: read
