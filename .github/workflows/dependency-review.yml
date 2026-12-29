@@ -14,6 +14,8 @@ concurrency:
 jobs:
   dependency-review:
     name: Review introduced dependency vulnerabilities
+    # Dependency graph review runs on the canonical repository; contributor forks retain audit checks in required CI.
+    if: github.repository == 'virtuewise/CASEFILE'
     runs-on: ubuntu-latest
     permissions:
       contents: read

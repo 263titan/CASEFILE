@@ -64,7 +64,7 @@ test("unknown actions and empty workspace identifiers are denied", () => {
 });
 
 test("investigator can work on research but cannot administer members or approve publication", () => {
-  for (const action of ["investigation.read", "investigation.create", "source.create", "claim.update", "evidence.read", "evidence.create", "evidence.integrity.verify", "chronology.update", "task.create"]) {
+  for (const action of ["investigation.read", "investigation.create", "source.create", "claim.update", "evidence.read", "evidence.create", "evidence.update", "evidence.integrity.verify", "chronology.update", "task.create"]) {
     assert.equal(authorizeWorkspaceAction({
       actor, membership: membership(), workspaceId: workspaceA, action,
     }).allowed, true, action);
@@ -79,7 +79,7 @@ test("investigator can work on research but cannot administer members or approve
 
 test("editor may submit review and request publication but cannot approve or release", () => {
   const editor = membership({ role: "editor" });
-  for (const action of ["review.submit", "publication.request", "investigation.update"]) {
+  for (const action of ["review.submit", "publication.request", "investigation.update", "evidence.update"]) {
     assert.equal(authorizeWorkspaceAction({ actor, membership: editor, workspaceId: workspaceA, action }).allowed, true);
   }
   for (const action of ["review.decide", "intelligence.ingest", "publication.release", "membership.invite"]) {
@@ -93,6 +93,7 @@ test("reviewer can decide reviews and ingest collections without gaining researc
   assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "audit.read" }).allowed, true);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "intelligence.ingest" }).allowed, true);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "source.update" }).allowed, false);
+  assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "evidence.update" }).allowed, false);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reviewer, workspaceId: workspaceA, action: "membership.invite" }).allowed, false);
 });
 
@@ -101,6 +102,7 @@ test("reader is read-only", () => {
   assert.equal(authorizeWorkspaceAction({ actor, membership: reader, workspaceId: workspaceA, action: "investigation.read" }).allowed, true);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reader, workspaceId: workspaceA, action: "evidence.read" }).allowed, true);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reader, workspaceId: workspaceA, action: "evidence.create" }).allowed, false);
+  assert.equal(authorizeWorkspaceAction({ actor, membership: reader, workspaceId: workspaceA, action: "evidence.update" }).allowed, false);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reader, workspaceId: workspaceA, action: "source.create" }).allowed, false);
   assert.equal(authorizeWorkspaceAction({ actor, membership: reader, workspaceId: workspaceA, action: "export.create" }).allowed, false);
 });

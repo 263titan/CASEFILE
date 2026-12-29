@@ -105,6 +105,31 @@ test("lists, creates and updates investigation-scoped research records with stri
   assert.equal(calls[0].input.action, "source.read");
   assert.equal(calls[1].input.type, "source");
 
+  const evidenceRes = response();
+  await handlers.listRecords({
+    params: { workspaceId, investigationId, recordType: "evidence" }, query: {},
+  }, evidenceRes);
+  assert.equal(evidenceRes.statusCode, 200);
+  assert.equal(calls[2].input.action, "evidence.read");
+  assert.equal(calls[3].input.type, "evidence");
+
+  const evidenceCreateRes = response();
+  await handlers.createRecord({
+    params: { workspaceId, investigationId, recordType: "evidence" },
+    body: { title: "Supporting document", claimId: "claim-1", sourceId: "source-1", relationship: "supports" },
+  }, evidenceCreateRes);
+  assert.equal(evidenceCreateRes.statusCode, 201);
+  assert.equal(calls[4].input.action, "evidence.create");
+
+  const evidenceUpdateRes = response();
+  await handlers.updateRecord({
+    params: { workspaceId, investigationId, recordType: "evidence", recordId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" },
+    body: { expectedRevision: 1, patch: { relationship: "contradicts" } },
+  }, evidenceUpdateRes);
+  assert.equal(evidenceUpdateRes.statusCode, 200);
+  assert.equal(calls.find((call) => call.method === "authorize" && call.input.action === "evidence.update")?.input.action, "evidence.update");
+
+
   const createRes = response();
   await handlers.createRecord({
     params: { workspaceId, investigationId, recordType: "sources" },
