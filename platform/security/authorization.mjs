@@ -100,6 +100,7 @@ const permissions = Object.freeze({
     "claim.create",
     "claim.update",
     "evidence.create",
+    "evidence.update",
     "evidence.integrity.verify",
     "chronology.update",
     "entity.update",
