@@ -138,6 +138,8 @@ jobs:
 
       - name: Verify validator SBOM attestation
         if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh attestation verify validator-image.sbom.cdx.json --owner virtuewise
 
   archive:
@@ -243,4 +245,6 @@ jobs:
 
       - name: Verify archive SBOM attestation
         if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh attestation verify archive-image.sbom.cdx.json --owner virtuewise
