@@ -2,29 +2,40 @@
    Every foreground/background pair maintains >= 5.6:1 contrast on dark obsidian-emerald surfaces. */
 
 html[data-theme="matrix"] {
+  /*
+   * Matrix Digital Space palette (canonical). Keep in sync with brand/tokens.css.
+   * Void #040705 | Obsidian #08110B | Panel #0D1B12 | Raised #13281C | Hover #183423
+   * Ink #E8FFF1 | Muted #94C4A6 | Subtle #7FB091
+   * Line #1E3D2B | Line-strong #33704D
+   * Phosphor #2DFF95 | Cyan #4DE8D6 | Amber #F6C453 | Coral #FF7B6B | Violet #B7A6FF
+   */
   color-scheme: dark;
   --mx-void: #040705;
-  --mx-panel: #08110b;
-  --mx-raised: #0d1b12;
+  --mx-obsidian: #08110b;
+  --mx-panel: #0d1b12;
+  --mx-raised: #13281c;
   --mx-soft: #112418;
-  --mx-hover: #162f1f;
+  --mx-hover: #183423;
   --mx-ink: #e8fff1;
   --mx-muted: #94c4a6;
   --mx-subtle: #7fb091;
   --mx-line: #1e3d2b;
   --mx-line-strong: #33704d;
   --mx-phosphor: #2dff95;
+  --mx-phosphor-soft: #1b9f60;
   --mx-phosphor-dim: rgba(45, 255, 149, 0.22);
   --mx-phosphor-glow: rgba(45, 255, 149, 0.42);
   --mx-cyan: #4de8d6;
   --mx-amber: #f6c453;
   --mx-coral: #ff7b6b;
   --mx-violet: #b7a6ff;
+  --mx-grid: rgba(45, 255, 149, 0.035);
+  --mx-scanline: rgba(0, 0, 0, 0.36);
 
   /* Override base CASEFILE tokens globally */
   --cf-paper: var(--mx-void);
-  --cf-paper-raised: var(--mx-raised);
-  --cf-paper-muted: var(--mx-panel);
+  --cf-paper-raised: var(--mx-panel);
+  --cf-paper-muted: var(--mx-obsidian);
   --cf-ink: var(--mx-ink);
   --cf-ink-muted: var(--mx-muted);
   --cf-ink-subtle: var(--mx-subtle);
@@ -45,7 +56,7 @@ html[data-theme="matrix"] {
   --cf-reported: var(--mx-amber);
   --cf-unknown: var(--mx-muted);
   --cf-archive: var(--mx-line);
-  --cf-white: var(--mx-raised);
+  --cf-white: var(--mx-panel);
   --cf-date-exact: var(--mx-phosphor);
   --cf-date-month-only: var(--mx-amber);
   --cf-date-approx: var(--mx-muted);

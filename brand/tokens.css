@@ -1,18 +1,45 @@
-/* CASEFILE design tokens — dependency-free CSS, compatible with modern browsers. */
+/* CASEFILE canonical design tokens.
+   Two surfaces:
+   - Archival Paper: public reading/review (light, editorial-forensic)
+   - Matrix Digital Space / Obsidian Record: live investigative workspace (dark, phosphor trace)
+   Use tokens; do not hardcode ad-hoc hex values in components. */
+
 :root {
+  /* Archival Paper (light) */
   color-scheme: light;
-  --cf-ink: #111820;
-  --cf-paper: #F4F1E9;
-  --cf-archive: #D9D3C6;
-  --cf-signal: #B64A35;
-  --cf-evidence: #236B63;
-  --cf-reported: #9A6A22;
-  --cf-unknown: #66717C;
-  --cf-white: #FFFFFF;
+  --cf-paper: #F8F7F4;
+  --cf-paper-raised: #FFFFFF;
+  --cf-paper-muted: #EEECE6;
+  --cf-ink: #111111;
+  --cf-ink-muted: #555650;
+  --cf-ink-subtle: #77776F;
+  --cf-rule: #D8D6CF;
+  --cf-rule-strong: #AAA79E;
+  --cf-accent: #315C55;
+  --cf-accent-strong: #23463F;
+  --cf-signal: #A13D32;
 
-  --cf-font-sans: "IBM Plex Sans", "Arial", "Helvetica", sans-serif;
-  --cf-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", "Consolas", monospace;
+  /* Evidence/status semantics (shared meaning across surfaces) */
+  --cf-evidence-verified: #246653;
+  --cf-evidence-documented: #315C55;
+  --cf-evidence-reported: #8A5B18;
+  --cf-evidence-alleged: #8A5B18;
+  --cf-evidence-disputed: #A13D32;
+  --cf-evidence-unverified: #686B70;
+  --cf-evidence-unknown: #686B70;
+  --cf-evidence-inference: #5E5684;
 
+  /* Date confidence */
+  --cf-date-exact: #246653;
+  --cf-date-month-only: #8A5B18;
+  --cf-date-approx: #686B70;
+
+  /* Typography */
+  --cf-font-serif: "Newsreader", "Georgia", "Times New Roman", serif;
+  --cf-font-sans: "Inter", "Arial", "Helvetica", sans-serif;
+  --cf-font-mono: "IBM Plex Mono", "SFMono-Regular", "Consolas", monospace;
+
+  /* Spacing / layout */
   --cf-space-1: 0.25rem;
   --cf-space-2: 0.5rem;
   --cf-space-3: 0.75rem;
@@ -20,13 +47,70 @@
   --cf-space-6: 1.5rem;
   --cf-space-8: 2rem;
   --cf-space-12: 3rem;
-
+  --cf-content-width: 72rem;
   --cf-radius-sm: 2px;
   --cf-radius-md: 6px;
-  --cf-rule: 1px solid var(--cf-archive);
-  --cf-content-width: 72rem;
 }
 
+/* Matrix Digital Space (dark) — apply via html[data-theme="matrix"] or a matrix root. */
+:root[data-theme="matrix"],
+.cf-theme-matrix {
+  color-scheme: dark;
+
+  /* Core surfaces */
+  --mx-void: #040705;
+  --mx-obsidian: #08110B;
+  --mx-panel: #0D1B12;
+  --mx-raised: #13281C;
+  --mx-hover: #183423;
+  --mx-line: #1E3D2B;
+  --mx-line-strong: #33704D;
+
+  /* Text */
+  --mx-ink: #E8FFF1;
+  --mx-muted: #94C4A6;
+  --mx-subtle: #7FB091;
+
+  /* Brand signals */
+  --mx-phosphor: #2DFF95;      /* primary action / verified / live trace */
+  --mx-phosphor-soft: #1B9F60;
+  --mx-cyan: #4DE8D6;          /* links / documented / secondary trace */
+  --mx-amber: #F6C453;         /* reported / caution / pending */
+  --mx-coral: #FF7B6B;         /* disputed / danger / critical */
+  --mx-violet: #B7A6FF;        /* inference / analytical */
+
+  /* Atmosphere */
+  --mx-grid: rgba(45, 255, 149, 0.035);
+  --mx-glow: rgba(45, 255, 149, 0.24);
+  --mx-glow-strong: rgba(45, 255, 149, 0.42);
+  --mx-scanline: rgba(0, 0, 0, 0.36);
+
+  /* Mapped CASEFILE tokens */
+  --cf-paper: var(--mx-void);
+  --cf-paper-raised: var(--mx-panel);
+  --cf-paper-muted: var(--mx-obsidian);
+  --cf-ink: var(--mx-ink);
+  --cf-ink-muted: var(--mx-muted);
+  --cf-ink-subtle: var(--mx-subtle);
+  --cf-rule: var(--mx-line);
+  --cf-rule-strong: var(--mx-line-strong);
+  --cf-accent: var(--mx-phosphor);
+  --cf-accent-strong: var(--mx-cyan);
+  --cf-signal: var(--mx-coral);
+  --cf-evidence-verified: var(--mx-phosphor);
+  --cf-evidence-documented: var(--mx-cyan);
+  --cf-evidence-reported: var(--mx-amber);
+  --cf-evidence-alleged: var(--mx-amber);
+  --cf-evidence-disputed: var(--mx-coral);
+  --cf-evidence-unverified: var(--mx-muted);
+  --cf-evidence-unknown: var(--mx-muted);
+  --cf-evidence-inference: var(--mx-violet);
+  --cf-date-exact: var(--mx-phosphor);
+  --cf-date-month-only: var(--mx-amber);
+  --cf-date-approx: var(--mx-muted);
+}
+
+/* Shared primitives */
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -48,11 +132,13 @@ code, pre, time, .cf-id, .cf-data {
   border-radius: var(--cf-radius-sm);
   font: 600 .72rem/1.4 var(--cf-font-mono);
   letter-spacing: .04em;
+  text-transform: uppercase;
 }
-.cf-label--verified, .cf-label--documented { color: var(--cf-evidence); }
-.cf-label--reported, .cf-label--alleged { color: var(--cf-reported); }
-.cf-label--unknown, .cf-label--unverified { color: var(--cf-unknown); }
-.cf-label--disputed { color: var(--cf-signal); }
+.cf-label--verified, .cf-label--documented { color: var(--cf-evidence-verified); }
+.cf-label--reported, .cf-label--alleged { color: var(--cf-evidence-reported); }
+.cf-label--unknown, .cf-label--unverified { color: var(--cf-evidence-unknown); }
+.cf-label--disputed { color: var(--cf-evidence-disputed); }
+.cf-label--inference { color: var(--cf-evidence-inference); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
