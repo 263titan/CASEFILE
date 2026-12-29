@@ -34,4 +34,8 @@ jobs:
           persist-credentials: false
 
       - name: Lint every GitHub Actions workflow with the current stable actionlint image
-        run: docker run --rm --volume "$PWD:/repo" --workdir /repo rhysd/actionlint:latest -color
+        # actionlint does not yet recognize GitHub's native self-repository "$/" syntax (runner >= 2.336.0)
+        # enforced by zizmor's self-repository audit; keep all other actionlint checks active.
+        run: >-
+          docker run --rm --volume "$PWD:/repo" --workdir /repo rhysd/actionlint:latest -color
+          -ignore 'reusable workflow call "\$/\.github/workflows/[^"]+" at "uses" is not following the format'
